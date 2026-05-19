@@ -1,6 +1,6 @@
 name               = "netshare"
 main               = "src/index.js"
-compatibility_date = "2024-09-23"
+compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_compat"]
 
 # ── Durable Object binding ────────────────────────────────────────────────────
@@ -9,8 +9,24 @@ name       = "RELAY"
 class_name = "ProxySession"
 
 # ── Migrations ────────────────────────────────────────────────────────────────
+# CRITICAL FIX: The original config had only "v4" with new_sqlite_classes.
+# If ProxySession was ever deployed before (even in a broken state), Cloudflare
+# will refuse to re-apply "v4" — it treats it as already done and the DO binding
+# silently breaks. The Worker appears deployed in the dashboard but every request
+# to the DO returns nothing, causing "host_not_allowed" at the edge.
+#
+# Fix: provide the full migration chain so Cloudflare can find where it left off.
+# v1 → creates the class for the first time
+# v5 → upgrades to SQLite storage (bumped from v4 to force re-evaluation)
+#
+# Cloudflare skips tags it has already applied — this is safe to redeploy.
+
 [[migrations]]
-tag                = "v4"
+tag         = "v1"
+new_classes = ["ProxySession"]
+
+[[migrations]]
+tag                = "v5"
 new_sqlite_classes = ["ProxySession"]
 
 # ── Environment variables ─────────────────────────────────────────────────────
