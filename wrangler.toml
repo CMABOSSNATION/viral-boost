@@ -9,21 +9,18 @@ name       = "RELAY"
 class_name = "ProxySession"
 
 # ── Migrations ────────────────────────────────────────────────────────────────
-# CRITICAL FIX: The original config had only "v4" with new_sqlite_classes.
-# If ProxySession was ever deployed before (even in a broken state), Cloudflare
-# will refuse to re-apply "v4" — it treats it as already done and the DO binding
-# silently breaks. The Worker appears deployed in the dashboard but every request
-# to the DO returns nothing, causing "host_not_allowed" at the edge.
-#
-# Fix: provide the full migration chain so Cloudflare can find where it left off.
-# v1 → creates the class for the first time
-# v5 → upgrades to SQLite storage (bumped from v4 to force re-evaluation)
-#
-# Cloudflare skips tags it has already applied — this is safe to redeploy.
+# FREE PLAN FIX:
+# - new_classes is NOT allowed on Cloudflare free plan (error code 10097).
+#   Only new_sqlite_classes is permitted.
+# - Build log showed Cloudflare already knows about tag "v4" but it was
+#   missing from wrangler.toml, causing the deploy to abort.
+# - Fix: include v4 (so Cloudflare recognises the existing tag) AND add v5
+#   (so it applies a fresh new_sqlite_classes migration and unbreaks the DO).
+# - Cloudflare skips tags it has already applied — safe to redeploy.
 
 [[migrations]]
-tag         = "v1"
-new_classes = ["ProxySession"]
+tag                = "v4"
+new_sqlite_classes = ["ProxySession"]
 
 [[migrations]]
 tag                = "v5"
