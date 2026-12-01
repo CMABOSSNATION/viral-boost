@@ -11,7 +11,7 @@ not_found_handling = "single-page-application"
 [[d1_databases]]
 binding = "DB"
 database_name = "socialboost"
-database_id = "REPLACE_WITH_YOUR_D1_ID"     # wrangler d1 create socialboost
+database_id = "50022911-198f-4d45-8137-2d440c93bf42"     # wrangler d1 create socialboost
 migrations_dir = "../../migrations"
 
 [triggers]
