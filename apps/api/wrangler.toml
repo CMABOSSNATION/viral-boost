@@ -1,0 +1,50 @@
+name = "socialboost"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# One Worker serves the API (/api/*) AND the built React app, so cookies are same-origin
+# (no CORS, no custom domain needed to start). Build the web app before deploying.
+[assets]
+directory = "../web/dist"
+not_found_handling = "single-page-application"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "socialboost"
+database_id = "REPLACE_WITH_YOUR_D1_ID"     # wrangler d1 create socialboost
+migrations_dir = "../../migrations"
+
+[triggers]
+crons = ["* * * * *"]                        # payment reconcile + housekeeping
+
+[vars]
+ENVIRONMENT = "production"
+APP_URL = "https://socialboost.REPLACE.workers.dev"
+APP_ORIGIN = "https://socialboost.REPLACE.workers.dev"
+LIVEPAY_WEBHOOK_URL = "https://socialboost.REPLACE.workers.dev/api/webhooks/livepay"
+ADMIN_EMAILS = "you@example.com"             # granted admin after verifying this mailbox
+SUPPORT_EMAIL = "support@yourdomain"         # contact-form messages are emailed here (they are always stored in Admin > Inbox)
+# META_GRAPH_VERSION = "v25.0"               # only change when you upgrade your Meta app
+EMAIL_FROM = "VIRAL BOOST <onboarding@resend.dev>"
+
+# Campaign image/video uploads. Optional: campaigns work without it.
+# 1) Create the bucket (Cloudflare dashboard > R2 > Create bucket: socialboost-files)
+# 2) Uncomment the three lines below and push.
+# [[r2_buckets]]
+# binding = "FILES"
+# bucket_name = "socialboost-files"
+
+[observability]
+enabled = true
+
+# Secrets (never in this file):
+#   wrangler secret put IP_HASH_SALT
+#   wrangler secret put RESEND_API_KEY
+#   wrangler secret put SOCIAL_TOKEN_KEY          (base64 of 32 random bytes; required before any social platform can be enabled)
+#   Social platform credentials, only for platforms whose app is approved:
+#     YOUTUBE_CLIENT_ID / YOUTUBE_CLIENT_SECRET, X_CLIENT_ID / X_CLIENT_SECRET, FACEBOOK_APP_ID / FACEBOOK_APP_SECRET,
+#     INSTAGRAM_APP_ID / INSTAGRAM_APP_SECRET, TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET (optional TIKTOK_SCOPES)
+#   wrangler secret put TURNSTILE_SECRET          (optional anti-bot on tasks; also set VITE_TURNSTILE_SITEKEY as a build variable)
+#   wrangler secret put LIVEPAY_API_KEY
+#   wrangler secret put LIVEPAY_ACCOUNT_NUMBER
+#   wrangler secret put LIVEPAY_WEBHOOK_SECRET

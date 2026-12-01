@@ -1,0 +1,122 @@
+import { Link } from 'react-router-dom';
+import site from '../../../site.config.json';
+import faq from '../../content/faq.json';
+import { useSeo } from '../../seo/useSeo';
+import { JsonLd } from '../../components/JsonLd';
+import { HeroPreview } from '../../components/HeroPreview';
+import { CoinChip, CtaBand, Is, Orbit, Section } from '../../components/PublicBits';
+import { Arrow, Bolt, Chart, Coin, Globe, Link2, Lock, Shield, Users, Eye, Phone } from '../../components/Icons';
+import { usePackages, usePlans } from '../../lib/public';
+import { ugx } from '../../lib/ui';
+
+const STEPS = [
+  { t: 'Create an account', d: 'Sign up free and verify your email. A welcome reward is added once, after verification.' },
+  { t: 'Earn coins', d: 'Complete real, verified activities: sponsored visits, surveys and research tasks.' },
+  { t: 'Discover content', d: 'Explore campaigns from creators and businesses that match your country and interests.' },
+  { t: 'Launch a campaign', d: 'Spend coins on your own link, video, product or brand. Set the reward and the budget.' },
+  { t: 'Grow your audience', d: 'Track visits and completions measured inside VIRAL BOOST, with clear data labels.' },
+];
+const FEATURES = [
+  { i: Coin, t: 'Coin rewards', d: 'Earn Social Coins for verified activity. Amounts are visible before you start.' },
+  { i: Globe, t: 'Campaign marketplace', d: 'Browse, filter and join campaigns. Advertisers target the countries they want.' },
+  { i: Link2, t: 'Connect accounts', d: 'Link YouTube, X, Facebook, Instagram or TikTok read-only with the platform\u2019s own sign-in.' },
+  { i: Bolt, t: 'Business promotion', d: 'Fund a budget, set a reward and pay only for verified visits.' },
+  { i: Chart, t: 'Honest analytics', d: 'Every number says where it comes from: measured here, or reported by a platform.' },
+  { i: Users, t: 'Referrals', d: 'Invite real friends. You are rewarded after they verify and complete their first task.' },
+];
+const TRUST = [
+  { i: Coin, t: 'How rewards work', d: 'You are paid only after a task is verified on our servers: a time check, a one-attempt rule and anti-abuse limits. Opening a link alone earns nothing.' },
+  { i: Eye, t: 'Campaign verification', d: 'Every campaign is reviewed before it goes live, reports pause suspicious ones, and we measure only what happens inside VIRAL BOOST.' },
+  { i: Shield, t: 'Account protection', d: 'Passwords are hashed, sessions are protected, sensitive actions are rate-limited, and connected-account tokens are encrypted.' },
+  { i: Lock, t: 'Payment security', d: 'We never see your PIN. Mobile money payments are confirmed by our payment provider before anything is credited.' },
+];
+
+export default function Home() {
+  useSeo('/');
+  const pk = usePackages(); const pl = usePlans();
+  const org = { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'Organization', name: site.name, url: site.url, logo: `${site.url}/icon-512.png`, legalName: site.legalName },
+    { '@type': 'WebSite', name: site.name, url: site.url, description: site.pages[0].description } ] };
+  return (
+    <>
+      <JsonLd id="org" data={org} />
+      <header className="relative overflow-hidden">
+        <Orbit className="-left-48 top-0 h-[640px] w-[640px]" />
+        <div className="wrap relative grid items-center gap-12 py-14 sm:py-24 lg:grid-cols-[1.15fr_0.85fr]">
+          <div>
+            <p className="eyebrow mb-4">Promotion marketplace · Built in Uganda</p>
+            <h1 className="text-5xl font-extrabold leading-[1.02] sm:text-7xl">Your Social Growth <span className="grad-text">Starts Here.</span></h1>
+            <p className="mt-6 max-w-xl text-lg text-slate-600 dark:text-slate-300">Discover amazing content, earn rewards, promote your brand and connect with new audiences through one global promotional marketplace.</p>
+            <div className="mt-8 flex flex-wrap gap-3"><Link to="/register" className="btn-primary">Register free<Arrow /></Link><Link to="/discover" className="btn-ghost">Explore campaigns</Link></div>
+            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-slate-600 dark:text-slate-300">
+              <li className="flex items-center gap-2"><Phone /> MTN MoMo &amp; Airtel Money</li><li className="flex items-center gap-2"><Shield /> No fake followers</li><li className="flex items-center gap-2"><Coin /> Coins never leave the platform</li></ul>
+          </div>
+          <HeroPreview />
+        </div>
+      </header>
+
+      <Section eyebrow="How it works" title="Five steps from sign-up to growth" intro="Earn first or buy coins first. Either way you stay in control of what you spend.">
+        <ol className="grid gap-4 md:grid-cols-5">
+          {STEPS.map((s, i) => (
+            <li key={s.t} className="panel relative"><span className="mb-3 grid h-9 w-9 place-items-center rounded-full bg-boost-btn font-display font-extrabold text-white" aria-hidden="true">{i + 1}</span>
+              <h3 className="text-lg font-bold"><span className="sr-only">Step {i + 1}: </span>{s.t}</h3><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{s.d}</p></li>))}
+        </ol>
+        <p className="mt-6"><Link to="/how-it-works" className="inline-flex items-center gap-2 font-semibold text-brand-600 hover:underline dark:text-sun-400">See the details<Arrow /></Link></p>
+      </Section>
+
+      <Section tone="soft" eyebrow="Our promise" title="What VIRAL BOOST is, and is not" intro="Promotion works best when everyone can trust the numbers. These rules are not negotiable.">
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="panel"><h3 className="mb-4 text-lg font-bold">We do</h3><ul className="grid gap-3">
+            <Is yes>Get real people to like, follow, comment on and share your TikTok, YouTube, Instagram, Facebook and X content</Is><Is yes>Verify tasks on our servers before any coin is paid</Is>
+            <Is yes>Label every statistic as measured here or reported by a platform</Is><Is yes>Connect social accounts read-only with official sign-in</Is></ul></div>
+          <div className="panel"><h3 className="mb-4 text-lg font-bold">We never</h3><ul className="grid gap-3">
+            <Is yes={false}>Use bots, fake accounts or automation</Is><Is yes={false}>Promise exact numbers on other platforms (real people decide)</Is>
+            <Is yes={false}>Ask for your social media passwords</Is><Is yes={false}>Let coins be cashed out or traded between users</Is></ul></div>
+        </div>
+      </Section>
+
+      <Section eyebrow="Features" title="Built for creators, businesses and everyday members">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((f) => (<article key={f.t} className="panel"><span className="mb-3 grid h-11 w-11 place-items-center rounded-xl bg-brand-500/10 text-brand-600 dark:text-sun-400"><f.i width="1.4em" height="1.4em" /></span>
+            <h3 className="text-lg font-bold">{f.t}</h3><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{f.d}</p></article>))}
+        </div>
+      </Section>
+
+      <Section tone="soft" eyebrow="Coin packages" title="Start with the amount that suits you" intro="Prices are in Ugandan shillings and paid with mobile money. Coins you buy never expire.">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {pk.isLoading && Array.from({ length: 5 }).map((_, i) => <div key={i} className="panel h-36 animate-pulse" aria-hidden="true" />)}
+          {pk.data?.packages.map((p) => (
+            <article key={p.id} className="panel flex flex-col"><h3 className="font-bold">{p.name}</h3>
+              <p className="mt-2 font-display text-3xl font-extrabold">{p.coins.toLocaleString()}<span className="text-base font-bold text-slate-500"> SC</span></p>
+              {p.bonusCoins > 0 && <CoinChip>+{p.bonusCoins} bonus</CoinChip>}
+              <p className="mt-auto pt-4 font-semibold">{ugx(p.priceUgx)}</p></article>))}
+        </div>
+        <p className="mt-6"><Link to="/coins" className="btn-ghost">All coin details<Arrow /></Link></p>
+      </Section>
+
+      <Section eyebrow="Trust and safety" title="Built so that you can check our work">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {TRUST.map((t) => (<article key={t.t} className="panel flex gap-4"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"><t.i width="1.4em" height="1.4em" /></span>
+            <div><h3 className="text-lg font-bold">{t.t}</h3><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{t.d}</p></div></article>))}
+        </div>
+      </Section>
+
+      <Section tone="soft" eyebrow="Plans" title="Free to start, simple to grow" intro="Plans are paid per period. Nothing renews automatically.">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {pl.data?.plans.map((p) => (<article key={p.id} className="panel"><h3 className="font-bold">{p.name}</h3><p className="mt-1 font-display text-2xl font-extrabold">{p.priceUgx === 0 ? 'Free' : ugx(p.priceUgx)}{p.priceUgx > 0 && <span className="text-sm font-medium text-slate-500"> / {p.interval}</span>}</p>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Up to {p.limits.maxOpenCampaigns} open campaigns{p.limits.analytics === 'advanced' ? ', advanced analytics' : ''}</p></article>))}
+        </div>
+        <p className="mt-6"><Link to="/pricing" className="btn-ghost">Compare plans<Arrow /></Link></p>
+      </Section>
+
+      <Section eyebrow="FAQ" title="Quick answers">
+        <div className="grid gap-3 md:grid-cols-2">
+          {faq.slice(0, 4).map((f) => (<details key={f.q} className="panel group"><summary className="cursor-pointer list-none font-bold marker:hidden">{f.q}</summary><p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{f.a}</p></details>))}
+        </div>
+        <p className="mt-6"><Link to="/faq" className="font-semibold text-brand-600 hover:underline dark:text-sun-400">Read all questions →</Link></p>
+      </Section>
+
+      <CtaBand title="Ready to grow the honest way?" body="Create a free account, verify your email and claim your welcome reward." secondary={{ to: '/how-it-works', label: 'How it works' }} />
+    </>
+  );
+}
