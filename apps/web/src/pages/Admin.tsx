@@ -351,8 +351,8 @@ function SurveysAdmin() {
     <div className="space-y-3">
       {note && <p className="text-sm">{note}</p>}
       <div className={`${card} space-y-2`}><h2 className="font-medium">New survey or research task</h2>
-        <input aria-label="Title" className={input} placeholder="Title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} aria-label="Title" />
-        <textarea aria-label="Short description" className={input} rows={2} placeholder="Short description" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} aria-label="Description" />
+        <input className={input} placeholder="Title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} aria-label="Title" />
+        <textarea className={input} rows={2} placeholder="Short description" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} aria-label="Description" />
         <div className="grid grid-cols-2 gap-2">
           <select className={input} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })} aria-label="Kind"><option value="survey">Survey (survey reward)</option><option value="market_research">Market research (research reward)</option></select>
           <input type="number" className={input} value={f.maxResponses} onChange={(e) => setF({ ...f, maxResponses: Number(e.target.value) })} aria-label="Maximum responses" />
@@ -361,8 +361,8 @@ function SurveysAdmin() {
           <div key={i} className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
             <div className="flex gap-2"><select className={input} value={q.type} onChange={(e) => setQ(i, { type: e.target.value })} aria-label={`Question ${i + 1} type`}>{['single', 'multi', 'scale', 'text', 'attention'].map((t) => <option key={t}>{t}</option>)}</select>
               {qs.length > 1 && <button className={`${btn2} shrink-0 py-2 text-sm`} onClick={() => setQs(qs.filter((_, k) => k !== i))}>Remove</button>}</div>
-            <input aria-label="Question ${i + 1" className={input} placeholder={`Question ${i + 1}`} value={q.text} onChange={(e) => setQ(i, { text: e.target.value })} aria-label={`Question ${i + 1} text`} />
-            {['single', 'multi', 'attention'].includes(q.type) && <textarea aria-label="One option per line (2 to 8)" className={input} rows={3} placeholder="One option per line (2 to 8)" value={q.optionsText} onChange={(e) => setQ(i, { optionsText: e.target.value })} aria-label={`Question ${i + 1} options`} />}
+            <input className={input} placeholder={`Question ${i + 1}`} value={q.text} onChange={(e) => setQ(i, { text: e.target.value })} aria-label={`Question ${i + 1} text`} />
+            {['single', 'multi', 'attention'].includes(q.type) && <textarea className={input} rows={3} placeholder="One option per line (2 to 8)" value={q.optionsText} onChange={(e) => setQ(i, { optionsText: e.target.value })} aria-label={`Question ${i + 1} options`} />}
             {q.type === 'attention' && <label className="text-xs">Correct option number<input type="number" min={1} className={input} value={q.correct} onChange={(e) => setQ(i, { correct: Number(e.target.value) })} /></label>}
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={q.required} onChange={(e) => setQ(i, { required: e.target.checked })} /> Required</label>
           </div>))}
