@@ -28,7 +28,7 @@ surveyRoutes.get('/surveys', requireAuth, async (c) => {
 
 // Questions are only revealed after the user has started (so nobody can preview answers without an attempt).
 surveyRoutes.get('/surveys/:id', requireAuth, async (c) => {
-  const s = await c.env.DB.prepare(`SELECT id,title,description,kind,questions,min_seconds FROM surveys WHERE id=? AND status='active'`).bind(c.req.param('id')).first<any>();
+  const s = await c.env.DB.prepare(`SELECT id,title,description,kind,questions,min_seconds FROM surveys WHERE id=? AND status='active'`).bind(c.req.param('id')!).first<any>();
   if (!s) return c.json({ error: 'Not found' }, 404);
   const r = await c.env.DB.prepare(`SELECT status, started_at FROM survey_responses WHERE survey_id=? AND user_id=?`).bind(s.id, me(c).id).first<any>();
   const open = r?.status === 'started';
@@ -38,14 +38,14 @@ surveyRoutes.get('/surveys/:id', requireAuth, async (c) => {
 
 surveyRoutes.post('/surveys/:id/start', requireAuth, requireVerified, async (c) => {
   if (!(await rateLimit(c.env.DB, `svstart:${me(c).id}`, 30, 3600))) return c.json({ error: 'Too many attempts. Try again later.' }, 429);
-  const r = await startSurvey(c.env.DB, c.req.param('id'), me(c).id);
+  const r = await startSurvey(c.env.DB, c.req.param('id')!, me(c).id);
   return r.ok ? c.json({ responseId: r.responseId, startedAt: r.startedAt }) : c.json({ error: r.message, code: r.code }, r.status as 400);
 });
 
 surveyRoutes.post('/surveys/:id/submit', requireAuth, requireVerified, async (c) => {
   const b = z.object({ answers: z.record(z.unknown()) }).safeParse(await c.req.json().catch(() => null));
   if (!b.success) return c.json({ error: 'Invalid request' }, 400);
-  const r = await submitSurvey(c.env.DB, { surveyId: c.req.param('id'), userId: me(c).id, answers: b.data.answers });
+  const r = await submitSurvey(c.env.DB, { surveyId: c.req.param('id')!, userId: me(c).id, answers: b.data.answers });
   return r.ok ? c.json({ ok: true, reward: r.reward, rewardStatus: r.rewardStatus }) : c.json({ error: r.message, code: r.code, secondsLeft: r.secondsLeft }, r.status as 400);
 });
 
@@ -91,22 +91,22 @@ adminSurveyRoutes.post('/surveys/:id/status', async (c) => {
   const b = z.object({ status: z.enum(['active', 'closed']) }).safeParse(await c.req.json().catch(() => null));
   if (!b.success) return c.json({ error: 'Invalid request' }, 400);
   const from = b.data.status === 'active' ? "('draft','closed')" : "('active','draft')";
-  const r = await c.env.DB.prepare(`UPDATE surveys SET status=?, updated_at=? WHERE id=? AND status IN ${from}`).bind(b.data.status, iso(), c.req.param('id')).run();
+  const r = await c.env.DB.prepare(`UPDATE surveys SET status=?, updated_at=? WHERE id=? AND status IN ${from}`).bind(b.data.status, iso(), c.req.param('id')!).run();
   if (!r.meta.changes) return c.json({ error: 'Cannot change status' }, 409);
-  await audit(c.env.DB, me(c).id, `survey.${b.data.status}`, 'survey', c.req.param('id'));
+  await audit(c.env.DB, me(c).id, `survey.${b.data.status}`, 'survey', c.req.param('id')!);
   return c.json({ ok: true });
 });
 adminSurveyRoutes.get('/surveys/:id/results', async (c) => {
-  const r = await aggregate(c.env.DB, c.req.param('id'));
+  const r = await aggregate(c.env.DB, c.req.param('id')!);
   return r ? c.json(r) : c.json({ error: 'Not found' }, 404);
 });
 adminSurveyRoutes.get('/surveys/:id/export.csv', async (c) => {
-  const sv = await c.env.DB.prepare(`SELECT title, questions FROM surveys WHERE id=?`).bind(c.req.param('id')).first<any>();
+  const sv = await c.env.DB.prepare(`SELECT title, questions FROM surveys WHERE id=?`).bind(c.req.param('id')!).first<any>();
   if (!sv) return c.json({ error: 'Not found' }, 404);
   const qs: Question[] = JSON.parse(sv.questions);
-  const { results } = await c.env.DB.prepare(`SELECT id, submitted_at, answers FROM survey_responses WHERE survey_id=? AND status='accepted' ORDER BY submitted_at LIMIT 20000`).bind(c.req.param('id')).all<any>();
+  const { results } = await c.env.DB.prepare(`SELECT id, submitted_at, answers FROM survey_responses WHERE survey_id=? AND status='accepted' ORDER BY submitted_at LIMIT 20000`).bind(c.req.param('id')!).all<any>();
   const rows = results.map((r) => { const a = JSON.parse(r.answers); const o: Record<string, unknown> = { response: r.id.slice(0, 8), submitted_at: r.submitted_at };
     for (const q of qs) { const v = a[q.id]; o[q.id] = Array.isArray(v) ? v.map((i: number) => q.options![i]).join('; ') : q.options && typeof v === 'number' ? q.options[v] : v; } return o; });
-  await audit(c.env.DB, me(c).id, 'export.survey', 'survey', c.req.param('id'));
+  await audit(c.env.DB, me(c).id, 'export.survey', 'survey', c.req.param('id')!);
   return csvResponse('survey-responses.csv', [{ key: 'response', label: 'Response' }, { key: 'submitted_at', label: 'Submitted' }, ...qs.map((q) => ({ key: q.id, label: q.text }))], rows);   // anonymised: no user identifiers
 });

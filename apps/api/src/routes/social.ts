@@ -19,14 +19,14 @@ socialRoutes.get('/social/accounts', requireAuth, async (c) => c.json({ accounts
 
 // Returns the provider URL; the browser navigates to it. Nothing is stored in the browser.
 socialRoutes.post('/social/:platform/connect', requireAuth, requireVerified, async (c) => {
-  const p = c.req.param('platform'); if (!isPlatform(p)) return c.json({ error: 'Unknown platform' }, 404);
+  const p = c.req.param('platform')!; if (!isPlatform(p)) return c.json({ error: 'Unknown platform' }, 404);
   if (!(await rateLimit(c.env.DB, `social:${me(c).id}`, 20, 3600))) return c.json({ error: 'Too many attempts. Try again later.' }, 429);
   try { return c.json({ url: await startConnect(c.env, me(c).id, p) }); } catch (e) { return fail(c, e); }
 });
 
 // Provider redirects the browser here. Requires the user's session AND a single-use state issued to them.
 socialRoutes.get('/social/:platform/callback', async (c) => {
-  const p = c.req.param('platform'); const u = c.get('user');
+  const p = c.req.param('platform')!; const u = c.get('user');
   if (!isPlatform(p)) return c.redirect('/social?error=unknown_platform');
   if (!u) return c.redirect('/login');
   const q = c.req.query();
@@ -38,10 +38,10 @@ socialRoutes.get('/social/:platform/callback', async (c) => {
 
 socialRoutes.post('/social/accounts/:id/refresh', requireAuth, async (c) => {
   if (!(await rateLimit(c.env.DB, `socrefresh:${me(c).id}`, 30, 3600))) return c.json({ error: 'Too many refreshes. Try again later.' }, 429);
-  try { await refreshStats(c.env, me(c).id, c.req.param('id')); return c.json({ accounts: await listAccounts(c.env, me(c).id) }); } catch (e) { return fail(c, e); }
+  try { await refreshStats(c.env, me(c).id, c.req.param('id')!); return c.json({ accounts: await listAccounts(c.env, me(c).id) }); } catch (e) { return fail(c, e); }
 });
 socialRoutes.get('/social/accounts/:id/content', requireAuth, async (c) => {
-  try { return c.json({ content: await listContent(c.env, me(c).id, c.req.param('id')) }); } catch (e) { return fail(c, e); }
+  try { return c.json({ content: await listContent(c.env, me(c).id, c.req.param('id')!) }); } catch (e) { return fail(c, e); }
 });
 socialRoutes.delete('/social/accounts/:id', requireAuth, async (c) =>
-  (await disconnect(c.env, me(c).id, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ error: 'Not found' }, 404));
+  (await disconnect(c.env, me(c).id, c.req.param('id')!)) ? c.json({ ok: true }) : c.json({ error: 'Not found' }, 404));

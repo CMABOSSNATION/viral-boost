@@ -96,7 +96,7 @@ campaignRoutes.get('/campaigns/mine', requireAuth, async (c) => {
 });
 
 campaignRoutes.get('/campaigns/:id', requireAuth, async (c) => {
-  const u = me(c); const id = c.req.param('id');
+  const u = me(c); const id = c.req.param('id')!;
   const r = await c.env.DB.prepare(`${SELECT} WHERE c.id=?`).bind(id).first<any>();
   if (!r) return err(c, 404, 'Not found');
   const own = r.owner_id === u.id;
@@ -171,14 +171,14 @@ campaignRoutes.patch('/campaigns/:id', requireAuth, requireVerified, async (c) =
        budget_total=?11,reward_per_completion=?12,cost_per_completion=?13,min_seconds=?14,daily_cap=?15,starts_at=?16,ends_at=?17,updated_at=?18,
        action_type=?19,link_kind=?20,embed_url=?21,target_handle=?22
      WHERE id=?1 AND owner_id=?2 AND status='draft' AND funded_at IS NULL`,
-  ).bind(c.req.param('id'), me(c).id, d.title, d.description, d.categoryId, rules.info.platform, rules.info.url, d.mediaFileId ?? null, JSON.stringify(d.targetCountries),
+  ).bind(c.req.param('id')!, me(c).id, d.title, d.description, d.categoryId, rules.info.platform, rules.info.url, d.mediaFileId ?? null, JSON.stringify(d.targetCountries),
          d.audienceCategory ?? null, d.budgetTotal, d.rewardPerCompletion, rules.cost, rules.minSeconds, d.dailyCap ?? null, rules.start, rules.end, iso(),
          d.actionType, rules.info.kind, rules.info.embedUrl, rules.info.handle).run();
   return r.meta.changes ? c.json({ ok: true }) : err(c, 409, 'Only unsubmitted drafts can be edited');
 });
 
 campaignRoutes.post('/campaigns/:id/submit', requireAuth, requireVerified, async (c) => {
-  const id = c.req.param('id');
+  const id = c.req.param('id')!;
   const row = await c.env.DB.prepare(`SELECT ends_at FROM campaigns WHERE id=? AND owner_id=?`).bind(id, me(c).id).first<{ ends_at: string | null }>();
   if (!row) return err(c, 404, 'Not found');
   if (row.ends_at && row.ends_at <= iso()) return err(c, 400, 'The end date has passed. Edit the campaign first.');
@@ -189,20 +189,20 @@ campaignRoutes.post('/campaigns/:id/submit', requireAuth, requireVerified, async
 });
 
 campaignRoutes.post('/campaigns/:id/pause', requireAuth, async (c) => {
-  const r = await c.env.DB.prepare(`UPDATE campaigns SET status='paused', updated_at=? WHERE id=? AND owner_id=? AND status='active'`).bind(iso(), c.req.param('id'), me(c).id).run();
+  const r = await c.env.DB.prepare(`UPDATE campaigns SET status='paused', updated_at=? WHERE id=? AND owner_id=? AND status='active'`).bind(iso(), c.req.param('id')!, me(c).id).run();
   return r.meta.changes ? c.json({ ok: true }) : err(c, 409, 'Only active campaigns can be paused');
 });
 campaignRoutes.post('/campaigns/:id/resume', requireAuth, async (c) => {
-  const r = await c.env.DB.prepare(`UPDATE campaigns SET status='active', updated_at=? WHERE id=? AND owner_id=? AND status='paused' AND admin_hold=0`).bind(iso(), c.req.param('id'), me(c).id).run();
+  const r = await c.env.DB.prepare(`UPDATE campaigns SET status='active', updated_at=? WHERE id=? AND owner_id=? AND status='paused' AND admin_hold=0`).bind(iso(), c.req.param('id')!, me(c).id).run();
   return r.meta.changes ? c.json({ ok: true }) : err(c, 409, 'This campaign cannot be resumed (it may be on hold by our team)');
 });
 campaignRoutes.post('/campaigns/:id/cancel', requireAuth, async (c) => {
-  const r = await settleCampaign(c.env.DB, c.req.param('id'), 'cancelled', { from: ['draft', 'pending_approval', 'active', 'paused'], ownerId: me(c).id });
+  const r = await settleCampaign(c.env.DB, c.req.param('id')!, 'cancelled', { from: ['draft', 'pending_approval', 'active', 'paused'], ownerId: me(c).id });
   return r === 'settled' ? c.json({ ok: true }) : err(c, 409, 'This campaign cannot be cancelled');
 });
 
 campaignRoutes.get('/campaigns/:id/analytics', requireAuth, async (c) => {
-  const u = me(c); const id = c.req.param('id');
+  const u = me(c); const id = c.req.param('id')!;
   const own = await c.env.DB.prepare(`SELECT owner_id FROM campaigns WHERE id=?`).bind(id).first<{ owner_id: string }>();
   if (!own || (own.owner_id !== u.id && u.role !== 'admin')) return err(c, 404, 'Not found');
   const { results } = await c.env.DB.prepare(`SELECT day,impressions,unique_visitors,clicks,completions,spend,by_country,data_quality FROM campaign_analytics WHERE campaign_id=? ORDER BY day DESC LIMIT 90`).bind(id).all<any>();
@@ -215,7 +215,7 @@ campaignRoutes.get('/campaigns/:id/analytics', requireAuth, async (c) => {
 campaignRoutes.post('/campaigns/:id/report', requireAuth, requireVerified, async (c) => {
   const b = z.object({ reason: z.string().trim().min(5).max(300) }).safeParse(await c.req.json().catch(() => null));
   if (!b.success) return err(c, 400, 'Tell us briefly what is wrong (5+ characters)');
-  const id = c.req.param('id'); const db = c.env.DB;
+  const id = c.req.param('id')!; const db = c.env.DB;
   const camp = await db.prepare(`SELECT owner_id FROM campaigns WHERE id=?`).bind(id).first<{ owner_id: string }>();
   if (!camp || camp.owner_id === me(c).id) return err(c, 404, 'Not found');
   await db.prepare(`INSERT OR IGNORE INTO campaign_reports (id,campaign_id,reporter_id,reason,created_at) VALUES (?,?,?,?,?)`).bind(crypto.randomUUID(), id, me(c).id, b.data.reason, iso()).run();
@@ -236,7 +236,7 @@ campaignRoutes.post('/campaigns/:id/start', requireAuth, requireVerified, async 
   if (!(await verifyTurnstile(c.env, b.turnstileToken, c.req.header('CF-Connecting-IP')))) return err(c, 400, 'Please complete the security check');
   if (!(await rateLimit(db, `start:${u.id}`, 30, 3600))) return err(c, 429, 'You are going too fast. Try again later.');
   const country = (await db.prepare(`SELECT country FROM users WHERE id=?`).bind(u.id).first<{ country: string }>())?.country ?? '';
-  const r = await startParticipation(db, { campaignId: c.req.param('id'), userId: u.id, userCountry: country, ipHash: await ipHash(c), s: await loadCampaignSettings(db) });
+  const r = await startParticipation(db, { campaignId: c.req.param('id')!, userId: u.id, userCountry: country, ipHash: await ipHash(c), s: await loadCampaignSettings(db) });
   if (!r.ok) return err(c, r.status, r.message, { code: r.code });
   return c.json({ participationId: r.participationId, token: r.token, minSeconds: r.minSeconds, destinationUrl: r.destinationUrl, startedAt: r.startedAt, expiresAt: r.expiresAt }, 201);
 });
@@ -244,7 +244,7 @@ campaignRoutes.post('/campaigns/:id/start', requireAuth, requireVerified, async 
 campaignRoutes.get('/participations/mine', requireAuth, async (c) => c.json({ participations: await openParticipations(c.env.DB, me(c).id) }));
 
 campaignRoutes.post('/participations/:id/resume', requireAuth, async (c) => {
-  const r = await resumeParticipation(c.env.DB, c.req.param('id'), me(c).id);
+  const r = await resumeParticipation(c.env.DB, c.req.param('id')!, me(c).id);
   if (!r) return err(c, 404, 'This task is no longer open');
   const p = r.participation;
   return c.json({ participationId: p.id, token: r.token, destinationUrl: p.destination_url, minSeconds: p.min_seconds, startedAt: p.started_at, title: p.title, reward: p.reward_per_completion,
@@ -261,7 +261,7 @@ campaignRoutes.post('/participations/:id/complete', requireAuth, requireVerified
   if (!(await verifyTurnstile(c.env, b.data.turnstileToken, c.req.header('CF-Connecting-IP')))) return err(c, 400, 'Please complete the security check');
   if (!(await rateLimit(db, `complete:${u.id}`, 60, 3600))) return err(c, 429, 'You are going too fast. Try again later.');
   const s = await loadCampaignSettings(db);
-  const r = await completeParticipation(db, { participationId: c.req.param('id'), userId: u.id, token: b.data.token, s,
+  const r = await completeParticipation(db, { participationId: c.req.param('id')!, userId: u.id, token: b.data.token, s,
     proof: { confirm: b.data.confirm, text: b.data.proofText, fileId: b.data.proofFileId ?? null } });
   if (!r.ok) return err(c, r.status, r.message, { code: r.code, secondsLeft: r.secondsLeft });
   if (r.pending) {
@@ -287,7 +287,7 @@ campaignRoutes.get('/participations/history', requireAuth, async (c) => {
 });
 
 campaignRoutes.post('/participations/:id/dispute', requireAuth, async (c) => {
-  const r = await disputeRejection(c.env.DB, c.req.param('id'), me(c).id);
+  const r = await disputeRejection(c.env.DB, c.req.param('id')!, me(c).id);
   if (r === 'ok') return c.json({ ok: true });
   return err(c, r === 'too_late' ? 409 : 404, r === 'too_late' ? 'The dispute window has closed' : 'Nothing to dispute here');
 });
@@ -295,12 +295,12 @@ campaignRoutes.post('/participations/:id/dispute', requireAuth, async (c) => {
 // ── advertiser: review queue ──
 async function ownedOrAdmin(c: any, campaignId: string) {
   const u = me(c);
-  const row = await c.env.DB.prepare(`SELECT owner_id FROM campaigns WHERE id=?`).bind(campaignId).first<{ owner_id: string }>();
+  const row = await c.env.DB.prepare(`SELECT owner_id FROM campaigns WHERE id=?`).bind(campaignId).first() as { owner_id: string } | null;
   return row && (row.owner_id === u.id || u.role === 'admin') ? row : null;
 }
 
 campaignRoutes.get('/campaigns/:id/submissions', requireAuth, async (c) => {
-  const id = c.req.param('id');
+  const id = c.req.param('id')!;
   if (!(await ownedOrAdmin(c, id))) return err(c, 404, 'Not found');
   const status = c.req.query('status') === 'decided' ? `('verified','rejected')` : `('submitted')`;
   const { results } = await c.env.DB.prepare(
@@ -312,14 +312,14 @@ campaignRoutes.get('/campaigns/:id/submissions', requireAuth, async (c) => {
 });
 
 async function reviewable(c: any) {
-  const row = await c.env.DB.prepare(`SELECT p.campaign_id FROM campaign_participations p WHERE p.id=?`).bind(c.req.param('id')).first<{ campaign_id: string }>();
+  const row = await c.env.DB.prepare(`SELECT p.campaign_id FROM campaign_participations p WHERE p.id=?`).bind(c.req.param('id')!).first() as { campaign_id: string } | null;
   return row && (await ownedOrAdmin(c, row.campaign_id)) ? row : null;
 }
 
 campaignRoutes.post('/submissions/:id/approve', requireAuth, async (c) => {
   if (!(await reviewable(c))) return err(c, 404, 'Not found');
   if (!(await rateLimit(c.env.DB, `review:${me(c).id}`, 300, 3600))) return err(c, 429, 'Slow down a little.');
-  const r = await approveSubmission(c.env.DB, c.req.param('id'), await loadCampaignSettings(c.env.DB), me(c).id);
+  const r = await approveSubmission(c.env.DB, c.req.param('id')!, await loadCampaignSettings(c.env.DB), me(c).id);
   if (r === 'approved') return c.json({ ok: true });
   return err(c, 409, r === 'cap' ? "This member has reached today's earning limit; it will be paid automatically tomorrow." : 'This submission was already reviewed');
 });
@@ -329,7 +329,7 @@ campaignRoutes.post('/submissions/:id/reject', requireAuth, async (c) => {
   if (!b.success) return err(c, 400, 'Give the member a short reason (3+ characters)');
   if (!(await reviewable(c))) return err(c, 404, 'Not found');
   if (!(await rateLimit(c.env.DB, `review:${me(c).id}`, 300, 3600))) return err(c, 429, 'Slow down a little.');
-  const r = await rejectSubmission(c.env.DB, c.req.param('id'), me(c).id, b.data.reason);
+  const r = await rejectSubmission(c.env.DB, c.req.param('id')!, me(c).id, b.data.reason);
   return r === 'rejected' ? c.json({ ok: true }) : err(c, 409, 'This submission was already reviewed');
 });
 
