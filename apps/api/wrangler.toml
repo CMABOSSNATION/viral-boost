@@ -1,4 +1,4 @@
-name = "socialboost"
+name = "viralboost"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
@@ -19,11 +19,11 @@ crons = ["* * * * *"]                        # payment reconcile + housekeeping
 
 [vars]
 ENVIRONMENT = "production"
-APP_URL = "https://socialboost.REPLACE.workers.dev"
-APP_ORIGIN = "https://socialboost.REPLACE.workers.dev"
-LIVEPAY_WEBHOOK_URL = "https://socialboost.REPLACE.workers.dev/api/webhooks/livepay"
-ADMIN_EMAILS = "you@example.com"             # granted admin after verifying this mailbox
-SUPPORT_EMAIL = "support@yourdomain"         # contact-form messages are emailed here (they are always stored in Admin > Inbox)
+APP_URL = "https://viralboost.cmaraphael90.workers.dev"
+APP_ORIGIN = "https://viralboost.cmaraphael90.workers.dev"
+LIVEPAY_WEBHOOK_URL = "https://viralboost.cmaraphael90.workers.dev/api/webhooks/livepay"
+ADMIN_EMAILS = "cmaraphael90@gmail.com"             # granted admin after verifying this mailbox
+SUPPORT_EMAIL = "cmaraphael90@gmail.com"         # contact-form messages are emailed here (they are always stored in Admin > Inbox)
 # META_GRAPH_VERSION = "v25.0"               # only change when you upgrade your Meta app
 EMAIL_FROM = "VIRAL BOOST <onboarding@resend.dev>"
 
