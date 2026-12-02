@@ -3,7 +3,7 @@ export const CAMPAIGN_DEFAULTS = {
   campaign_max_open_per_user: 10, participation_min_seconds: 15, participation_window_minutes: 30,
   daily_campaign_earn_cap: 500, campaign_max_per_ip: 5, max_open_participations: 5,
   referral_min_completions: 1, referral_daily_cap: 20, report_autopause_threshold: 3,
-  review_hold_hours: 24, max_rejections_per_week: 3,
+  review_hold_hours: 0, /* 0 = pay the moment a member submits (hours; e.g. 0.5 would hold 30 min) */ max_rejections_per_week: 3,
 };
 export type CampaignSettings = typeof CAMPAIGN_DEFAULTS;
 
@@ -29,10 +29,10 @@ export const utcDay = (d = new Date()) => d.toISOString().slice(0, 10);
 export const ACTION_TYPES = ['view', 'like', 'follow', 'subscribe', 'comment', 'share'] as const;
 export type ActionType = (typeof ACTION_TYPES)[number];
 export const ACTIONS: Record<ActionType, { label: string; minSeconds: number; minReward: number; proof: 'none' | 'confirm' | 'handle' | 'text'; needs: 'any' | 'content' | 'profile' }> = {
-  view:      { label: 'Watch / visit', minSeconds: 15, minReward: 1, proof: 'none',    needs: 'any' },
-  like:      { label: 'Like',          minSeconds: 20, minReward: 2, proof: 'confirm', needs: 'content' },
+  view:      { label: 'Watch / visit', minSeconds: 15, minReward: 2, proof: 'none',    needs: 'any' },
+  like:      { label: 'Like',          minSeconds: 20, minReward: 3, proof: 'confirm', needs: 'content' },
   follow:    { label: 'Follow',        minSeconds: 25, minReward: 5, proof: 'handle',  needs: 'profile' },
-  subscribe: { label: 'Subscribe',     minSeconds: 25, minReward: 5, proof: 'handle',  needs: 'profile' },
+  subscribe: { label: 'Subscribe',     minSeconds: 25, minReward: 6, proof: 'handle',  needs: 'profile' },
   comment:   { label: 'Comment',       minSeconds: 45, minReward: 8, proof: 'text',    needs: 'content' },
-  share:     { label: 'Share',         minSeconds: 30, minReward: 5, proof: 'confirm', needs: 'content' },
+  share:     { label: 'Share',         minSeconds: 30, minReward: 8, proof: 'confirm', needs: 'content' },
 };

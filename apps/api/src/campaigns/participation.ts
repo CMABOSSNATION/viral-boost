@@ -94,9 +94,12 @@ export type Proof = { confirm?: boolean; text?: string; fileId?: string | null }
 /** Verify and pay. Statement 1 is the gate (token, window, dwell time, daily cap); everything after hangs off it. */
 export async function completeParticipation(db: D1Database, a: {
   participationId: string; userId: string; token: string; s: CampaignSettings; proof?: Proof;
+  /** Optional extra proof check (screenshot / YouTube lookup). Returns a message to refuse the claim, or null to continue. */
+  check?: (p: any, proof: Proof) => Promise<string | null>;
 }): Promise<CompleteResult> {
   const p = await db.prepare(
-    `SELECT p.id, p.status, p.token_hash, p.started_at, p.campaign_id, c.status AS cstatus, c.min_seconds, c.action_type, c.reward_per_completion
+    `SELECT p.id, p.status, p.token_hash, p.started_at, p.campaign_id, c.status AS cstatus, c.min_seconds, c.action_type, c.reward_per_completion,
+            c.platform, c.destination_url, c.target_handle
      FROM campaign_participations p JOIN campaigns c ON c.id=p.campaign_id WHERE p.id=? AND p.user_id=?`,
   ).bind(a.participationId, a.userId).first<any>();
   if (!p) return { ok: false, status: 404, code: 'not_found', message: 'Not found' };
@@ -111,7 +114,10 @@ export async function completeParticipation(db: D1Database, a: {
   if (elapsed > a.s.participation_window_minutes * 60) return { ok: false, status: 409, code: 'expired', message: 'This task has expired' };
 
   // Like / follow / subscribe / comment / share: hand the claim to the advertiser instead of paying straight away.
-  if (p.action_type && p.action_type !== 'view') return submitForReview(db, a, p, tokenHash);
+  if (p.action_type && p.action_type !== 'view') {
+    if (a.check) { const bad = await a.check(p, a.proof ?? {}); if (bad) return { ok: false, status: 422, code: 'verify', message: bad }; }
+    return submitForReview(db, a, p, tokenHash);
+  }
 
   const now = uniqueNow(), tx = crypto.randomUUID();
   // One shared positional parameter list; each statement binds the prefix it needs.

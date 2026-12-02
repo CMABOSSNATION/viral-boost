@@ -5,3 +5,6 @@ export const btn2 = 'inline-flex items-center justify-center gap-2 rounded-xl bo
 export const card = 'rounded-2xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-ink-800 dark:shadow-none';
 export const ugx = (n: number) => 'UGX ' + n.toLocaleString('en-US');
 export const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+/** '5 minutes' or '24 hours' for the auto-approval window */
+export const holdText = (h: number) => (h <= 0 ? 'a moment' : h < 1 ? `${Math.max(1, Math.round(h * 60))} minutes` : `${h} hour${h === 1 ? '' : 's'}`);

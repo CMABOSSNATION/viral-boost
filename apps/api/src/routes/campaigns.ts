@@ -13,6 +13,8 @@ import { approveSubmission, rejectSubmission, disputeRejection } from '../campai
 import { submitCampaign, settleCampaign } from '../campaigns/lifecycle';
 import { startParticipation, completeParticipation, resumeParticipation, openParticipations } from '../campaigns/participation';
 import { maybeQualifyReferral } from '../campaigns/referrals';
+import { checkProof } from '../campaigns/verify';
+import { isEnabled as socialEnabled } from '../social/service';
 
 type Ctx = { Bindings: Env; Variables: { user: SessionUser | null } };
 export const campaignRoutes = new Hono<Ctx>();
@@ -68,7 +70,7 @@ campaignRoutes.get('/campaign-config', async (c) => {
   const { results } = await c.env.DB.prepare(`SELECT id,name,platform FROM campaign_categories WHERE is_active=1 ORDER BY sort_order`).all<any>();
   return c.json({ feePercent: s.campaign_fee_percent, rewardMin: s.campaign_reward_min, rewardMax: s.campaign_reward_max, minBudget: s.campaign_min_budget,
     minSeconds: s.participation_min_seconds, categories: results, platforms: PLATFORMS,
-    actions: ACTION_TYPES.map((id) => ({ id, ...ACTIONS[id] })), reviewHoldHours: s.review_hold_hours, uploadsEnabled: !!c.env.FILES, turnstile: !!c.env.TURNSTILE_SECRET });
+    actions: ACTION_TYPES.map((id) => ({ id, ...ACTIONS[id] })), reviewHoldHours: s.review_hold_hours, uploadsEnabled: !!c.env.FILES, youtubeVerify: await socialEnabled(c.env, 'youtube'), turnstile: !!c.env.TURNSTILE_SECRET });
 });
 
 // ── marketplace ──
@@ -262,8 +264,18 @@ campaignRoutes.post('/participations/:id/complete', requireAuth, requireVerified
   if (!(await rateLimit(db, `complete:${u.id}`, 60, 3600))) return err(c, 429, 'You are going too fast. Try again later.');
   const s = await loadCampaignSettings(db);
   const r = await completeParticipation(db, { participationId: c.req.param('id')!, userId: u.id, token: b.data.token, s,
-    proof: { confirm: b.data.confirm, text: b.data.proofText, fileId: b.data.proofFileId ?? null } });
+    proof: { confirm: b.data.confirm, text: b.data.proofText, fileId: b.data.proofFileId ?? null },
+    check: (row, proof) => checkProof(c.env, u.id, row, proof) });
   if (!r.ok) return err(c, r.status, r.message, { code: r.code, secondsLeft: r.secondsLeft });
+  if (r.pending && s.review_hold_hours <= 0) {
+    // Instant payout: approve in the same request. If today's earning cap blocks it, it stays queued and the cron retries later.
+    const paid = await approveSubmission(db, c.req.param('id')!, s, null);
+    if (paid === 'approved') {
+      await notify(db, u.id, 'coins_received', 'Coins received', `You earned ${r.reward} SC for completing a sponsored campaign.`);
+      try { await maybeQualifyReferral(db, u.id, s); } catch (e) { console.error('referral check failed', e); }
+      return c.json({ ok: true, reward: r.reward });
+    }
+  }
   if (r.pending) {
     // Tell the advertiser once when the review queue goes from empty to non-empty (not on every submission).
     const camp = await db.prepare(`SELECT owner_id, title, (SELECT COUNT(*) FROM campaign_participations WHERE campaign_id=? AND status='submitted') n FROM campaigns WHERE id=?`).bind(r.campaignId, r.campaignId).first<any>();

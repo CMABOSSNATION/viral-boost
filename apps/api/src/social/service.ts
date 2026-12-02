@@ -133,3 +133,11 @@ export async function listAccounts(env: Env, userId: string) {
   return results.map((r) => ({ id: r.id, platform: r.platform, handle: r.handle, displayName: r.display_name, status: r.status, lastError: r.last_error,
     stats: r.stats ? JSON.parse(r.stats) : null, statsFetchedAt: r.stats_fetched_at, connectedAt: r.connected_at }));
 }
+
+/** The member's connected YouTube account as a usable access token plus channel id, or null when none is linked or it stopped working. */
+export async function youtubeAccess(env: Env, userId: string): Promise<{ token: string; channelId: string } | null> {
+  const row = await env.DB.prepare(`SELECT * FROM social_accounts WHERE user_id=? AND platform='youtube' AND status='connected' ORDER BY connected_at DESC LIMIT 1`).bind(userId).first<any>();
+  if (!row) return null;
+  try { return { token: await freshToken(env, row), channelId: String(row.provider_account_id) }; }
+  catch (e) { await markFailure(env, row.id, e); return null; }
+}

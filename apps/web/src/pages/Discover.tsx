@@ -3,8 +3,9 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import { api, ApiError } from '../lib/api';
 import type { ActionId, Camp, Config, Task } from '../lib/types';
 import { Embed } from '../components/Embed';
-import { btn, btn2, card, input, when } from '../lib/ui';
+import { btn, btn2, card, holdText, input, when } from '../lib/ui';
 import { Turnstile } from '../components/Turnstile';
+import { appLink } from '../lib/openLink';
 
 const VERB: Record<ActionId, string> = { view: 'Watch', like: 'Like', follow: 'Follow', subscribe: 'Subscribe', comment: 'Comment', share: 'Share' };
 const PLAT: Record<string, string> = { tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook', x: 'X', website: 'a website', other: 'the web' };
@@ -91,7 +92,7 @@ function CampaignSheet({ camp, cfg, onClose }: { camp: Camp; cfg?: Config; onClo
             <span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">
               {camp.actionType === 'view'
                 ? `Open it, look properly for ${camp.minSeconds} seconds, then claim.`
-                : `Do it with your own account (VIRAL BOOST never acts for you). The advertiser checks your claim and pays you within ${cfg?.reviewHoldHours ?? 24} hours. Claims that are not true are rejected.`}
+                : `Do it with your own account (VIRAL BOOST never acts for you). ${(cfg?.reviewHoldHours ?? 0) <= 0 ? 'You are paid the moment you submit.' : `The advertiser checks your claim and pays you within ${holdText(cfg?.reviewHoldHours ?? 0)}.`} Fake claims can get your account restricted.`}
             </span>
           </div>
           {cfg?.turnstile && <Turnstile key={tsKey} onToken={onToken} />}
@@ -120,7 +121,9 @@ function TaskRunner({ task, onClose }: { task: Task; onClose: () => void }) {
   const cfg = useQuery({ queryKey: ['cfg'], queryFn: () => api<Config>('/campaign-config') });
   const act: ActionId = task.actionType ?? 'view'; const def = cfg.data?.actions.find((a) => a.id === act);
   const [confirm, setConfirm] = useState(false); const [text, setText] = useState(''); const [shot, setShot] = useState<string | null>(null); const [pending, setPending] = useState<string | null>(null);
-  const proofOk = !def || def.proof === 'none' || (def.proof === 'confirm' && confirm) || (def.proof === 'handle' && text.trim().length >= 2) || (def.proof === 'text' && text.trim().length >= 3);
+  const ytAuto = task.platform === 'youtube' && !!cfg.data?.youtubeVerify && ['like', 'subscribe', 'comment'].includes(act);   // checked by Google, no screenshot needed
+  const needShot = !!cfg.data?.uploadsEnabled && act !== 'view' && !ytAuto;
+  const proofOk = (!needShot || !!shot) && (!def || def.proof === 'none' || (def.proof === 'confirm' && confirm) || (def.proof === 'handle' && text.trim().length >= 2) || (def.proof === 'text' && text.trim().length >= 3));
   const upload = async (file: File) => {
     const fd = new FormData(); fd.append('file', file);
     const res = await fetch('/api/files', { method: 'POST', body: fd, credentials: 'same-origin' }); const d = await res.json().catch(() => ({}));
@@ -150,11 +153,12 @@ function TaskRunner({ task, onClose }: { task: Task; onClose: () => void }) {
         <li>Tap <b>Open on {PLAT[task.platform ?? ''] ?? 'the site'}</b> {act === 'like' ? 'and like it' : act === 'follow' || act === 'subscribe' ? `and ${act}${task.targetHandle ? ' @' + task.targetHandle : ''}` : act === 'comment' ? 'and write your own comment' : act === 'share' ? 'and share it' : 'and look properly'}.</li>
         <li>Come back here{def && def.proof !== 'none' ? ' and fill in the proof below' : ''}.</li><li>Claim your reward.</li>
       </ol>
-      <a href={task.destinationUrl} target="_blank" rel="noopener noreferrer nofollow" onClick={() => setOpened(true)} className={`${btn} block text-center`}>Open on {PLAT[task.platform ?? ''] ?? 'the site'}</a>
+      <a href={appLink(task.destinationUrl, task.platform).href} {...(appLink(task.destinationUrl, task.platform).external ? { target: '_blank' } : {})} rel="noopener noreferrer nofollow" onClick={() => setOpened(true)} className={`${btn} block text-center`}>Open on {PLAT[task.platform ?? ''] ?? 'the site'}</a>
       {def?.proof === 'confirm' && <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} /> I really did this with my own account.</label>}
       {def?.proof === 'handle' && <label className="block text-xs">Your username on {PLAT[task.platform ?? ''] ?? 'that platform'}<input className={input} value={text} maxLength={41} placeholder="@yourname" onChange={(e) => setText(e.target.value)} /></label>}
       {def?.proof === 'text' && <label className="block text-xs">Paste the exact comment you posted<textarea className={input} rows={3} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} /></label>}
-      {def && def.proof !== 'none' && cfg.data?.uploadsEnabled && <label className="block text-xs">Screenshot (optional, helps get approved faster)<input type="file" accept="image/*" className="block w-full text-sm" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} /></label>}
+      {needShot && <label className="block text-xs font-medium">Screenshot showing you did it (required)<input type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />{shot && <span className="mt-1 block font-semibold text-emerald-600">Screenshot attached</span>}</label>}
+      {ytAuto && <p className="rounded-xl bg-brand-500/10 p-3 text-xs">We check this on YouTube for you, so no screenshot is needed. Connect your YouTube account first in <a href="/social" className="font-semibold underline">Social accounts</a>.</p>}
       {cfg.data?.turnstile && <Turnstile key={tsKey} onToken={onToken} />}
       {err && <p className="text-sm text-red-700 dark:text-red-400" role="alert">{err}</p>}
       <button className={`${btn2} w-full`} disabled={busy || !opened || left > 0 || !proofOk || (!!cfg.data?.turnstile && !ts)} onClick={claim}>

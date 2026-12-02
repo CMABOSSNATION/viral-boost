@@ -10,7 +10,7 @@ export interface Camp {
 }
 export interface Config {
   feePercent: number; rewardMin: number; rewardMax: number; minBudget: number; minSeconds: number;
-  categories: { id: string; name: string; platform: string | null }[]; platforms: string[]; actions: ActionDef[]; reviewHoldHours: number; uploadsEnabled: boolean; turnstile: boolean;
+  categories: { id: string; name: string; platform: string | null }[]; platforms: string[]; actions: ActionDef[]; reviewHoldHours: number; uploadsEnabled: boolean; youtubeVerify?: boolean; turnstile: boolean;
 }
 export interface Task { participationId: string; token: string; destinationUrl: string; minSeconds: number; startedAt: string; title?: string; reward?: number;
   actionType?: ActionId; platform?: string; embedUrl?: string | null; targetHandle?: string | null }

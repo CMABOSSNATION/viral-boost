@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import type { ActionId, Camp, Config } from '../lib/types';
-import { btn, btn2, card, input, when } from '../lib/ui';
+import { btn, btn2, card, holdText, input, when } from '../lib/ui';
 import { Badge, Coins, Field, PageTitle, Section, Stat } from '../components/Ui';
 import { Plus } from '../components/Icons';
 import { appLink, cleanLink } from '../lib/openLink';
@@ -135,7 +135,7 @@ function Form({ cfg, edit, id, onSaved }: { cfg: Config; edit?: Camp; id?: strin
         </div>
       </Section>
 
-      <p className="px-1 text-xs leading-relaxed text-slate-500">Real members do the action with their own accounts, and you approve each claim (anything you leave alone is approved automatically after {cfg.reviewHoldHours} hours). Results depend on real people; nothing is guaranteed. TikTok, YouTube, Instagram, Facebook and X are not affiliated with VIRAL BOOST, and their own rules about promoting accounts apply to you.</p>
+      <p className="px-1 text-xs leading-relaxed text-slate-500">Real members do the action with their own accounts, and are paid automatically the moment they submit, so you have nothing to approve. {cfg.reviewHoldHours > 0 && <>(You can review claims for {holdText(cfg.reviewHoldHours)} before they are paid.) </>}Results depend on real people; nothing is guaranteed. TikTok, YouTube, Instagram, Facebook and X are not affiliated with VIRAL BOOST, and their own rules about promoting accounts apply to you.</p>
       {err && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300" role="alert">{err}</p>}
       <button className={`${btn} w-full !py-3.5`} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save draft'}</button>
     </div>

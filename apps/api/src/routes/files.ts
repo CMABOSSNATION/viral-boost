@@ -34,10 +34,11 @@ fileRoutes.post('/', requireAuth, requireVerified, async (c) => {
   if (!kind) return c.json({ error: 'Only JPG, PNG, WEBP, GIF or MP4 files are allowed' }, 415);
   if (!kind.video && bytes.length > MAX_IMAGE) return c.json({ error: 'Images must be under 5 MB' }, 413);
 
+  const sha = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.buffer as ArrayBuffer))].map((x) => x.toString(16).padStart(2, '0')).join('');
   const id = crypto.randomUUID(); const key = `u/${me.id}/${id}.${kind.ext}`;
   await c.env.FILES.put(key, bytes, { httpMetadata: { contentType: kind.mime } });
-  await c.env.DB.prepare(`INSERT INTO uploaded_files (id,owner_id,r2_key,filename,mime_type,size_bytes,purpose,created_at) VALUES (?,?,?,?,?,?,?,?)`)
-    .bind(id, me.id, key, (f.name || 'upload').slice(0, 100), kind.mime, bytes.length, 'campaign_media', new Date().toISOString()).run();
+  await c.env.DB.prepare(`INSERT INTO uploaded_files (id,owner_id,r2_key,filename,mime_type,size_bytes,purpose,created_at,sha256) VALUES (?,?,?,?,?,?,?,?,?)`)
+    .bind(id, me.id, key, (f.name || 'upload').slice(0, 100), kind.mime, bytes.length, 'campaign_media', new Date().toISOString(), sha).run();
   return c.json({ id, url: `/api/files/${id}` }, 201);
 });
 
