@@ -6,6 +6,7 @@ import type { ActionId, Camp, Config } from '../lib/types';
 import { btn, btn2, card, input, when } from '../lib/ui';
 import { Badge, Coins, Field, PageTitle, Section, Stat } from '../components/Ui';
 import { Plus } from '../components/Icons';
+import { appLink, cleanLink } from '../lib/openLink';
 
 const ACTION_WORD: Record<ActionId, string> = { view: 'Visits', like: 'Likes', follow: 'Follows', subscribe: 'Subscribes', comment: 'Comments', share: 'Shares' };
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Network error');
@@ -84,7 +85,7 @@ function Form({ cfg, edit, id, onSaved }: { cfg: Config; edit?: Camp; id?: strin
   const save = async () => {
     setErr(''); setBusy(true);
     const body = {
-      title: f.title, description: f.description, categoryId: f.categoryId, actionType: f.actionType, destinationUrl: f.destinationUrl,
+      title: f.title, description: f.description, categoryId: f.categoryId, actionType: f.actionType, destinationUrl: cleanLink(f.destinationUrl),
       mediaFileId: f.mediaFileId, targetCountries: f.countries.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean), audienceCategory: f.audienceCategory || null,
       budgetTotal: budget, rewardPerCompletion: reward, dailyCap: f.dailyCap === '' ? null : Number(f.dailyCap),
       startsAt: f.startsAt ? new Date(f.startsAt).toISOString() : undefined, endsAt: f.endsAt ? new Date(f.endsAt).toISOString() : undefined,
@@ -106,7 +107,7 @@ function Form({ cfg, edit, id, onSaved }: { cfg: Config; edit?: Camp; id?: strin
         <Field label="Category"><select className={input} value={f.categoryId} onChange={(e) => set('categoryId', e.target.value)}>{cfg.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
         <Field label="What should people do?"><select className={input} value={f.actionType} onChange={(e) => { const a = e.target.value as ActionId; const d = cfg.actions.find((x) => x.id === a); setF((p) => ({ ...p, actionType: a, reward: Math.max(num(p.reward), d?.minReward ?? 1) })); }}>
           {cfg.actions.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></Field>
-        <Field label={linkLabel} hint={linkHint}><input className={input} type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={f.destinationUrl} onChange={(e) => set('destinationUrl', e.target.value)} /></Field>
+        <Field label={linkLabel} hint={linkHint}><input className={input} type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={f.destinationUrl} onChange={(e) => set('destinationUrl', e.target.value)} onBlur={() => set('destinationUrl', cleanLink(f.destinationUrl))} /></Field>
         {cfg.uploadsEnabled && <Field label="Image or short video (optional)"><input type="file" accept="image/*,video/mp4" className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-500/10 file:px-3 file:py-2 file:font-semibold file:text-brand-600 dark:file:text-brand-400" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
           {up && (up.includes('mp4') ? null : <img src={up} alt="" className="mt-2 h-24 rounded-xl" />)}</Field>}
       </Section>
@@ -170,7 +171,7 @@ export function CampaignReview() {
   return (
     <div className="space-y-3 px-4">
       <Link to="/campaigns" className="inline-block text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">‹ Back</Link><h1 className="font-display text-2xl font-extrabold">Review {act}</h1>
-      {c && <p className="text-sm text-slate-600 dark:text-slate-300">{c.title}. <a className="underline" href={c.destinationUrl} target="_blank" rel="noopener noreferrer nofollow">Open on {c.platform}</a> to check each claim on your own account: look at your {c.actionType === 'follow' || c.actionType === 'subscribe' ? 'followers' : c.actionType === 'comment' ? 'comments' : c.actionType === 'like' ? 'likes' : 'shares'}, then approve or reject. Unreviewed claims are paid automatically when their timer ends.</p>}
+      {c && <p className="text-sm text-slate-600 dark:text-slate-300">{c.title}. <a className="underline" href={appLink(c.destinationUrl, c.platform).href} {...(appLink(c.destinationUrl, c.platform).external ? { target: '_blank' } : {})} rel="noopener noreferrer nofollow">Open on {c.platform}</a> to check each claim on your own account: look at your {c.actionType === 'follow' || c.actionType === 'subscribe' ? 'followers' : c.actionType === 'comment' ? 'comments' : c.actionType === 'like' ? 'likes' : 'shares'}, then approve or reject. Unreviewed claims are paid automatically when their timer ends.</p>}
       <div className="flex gap-2"><button className={tab === 'submitted' ? btn : btn2} onClick={() => setTab('submitted')}>Waiting</button><button className={tab === 'decided' ? btn : btn2} onClick={() => setTab('decided')}>Decided</button></div>
       {note && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300" role="alert">{note}</p>}
       {q.data?.submissions.map((s) => (

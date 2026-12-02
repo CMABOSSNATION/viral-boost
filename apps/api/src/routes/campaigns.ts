@@ -35,7 +35,7 @@ const campaignSchema = z.object({
   categoryId: z.string().max(40),
   platform: z.enum(PLATFORMS).optional(),                       // ignored: the platform is read from the link itself
   actionType: z.enum(ACTION_TYPES).default('view'),
-  destinationUrl: z.string().trim().max(500).refine(isSafeUrl, 'Enter a valid public https:// link'),
+  destinationUrl: z.string().trim().max(2000).refine(isSafeUrl, 'Enter a valid public https:// link'),
   mediaFileId: z.string().uuid().nullable().optional(),
   targetCountries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(60).default([]),
   audienceCategory: z.string().trim().max(40).nullable().optional(),
