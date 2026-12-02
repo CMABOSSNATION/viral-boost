@@ -9,7 +9,13 @@ const OFFICIAL_APP: Record<string, string> = {
   x: 'com.twitter.android',
 };
 
-const isAndroid = () => typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
+/** Android is detected from the user agent, the client-hint platform, or a touch device reporting Linux (Chrome's
+ *  "Desktop site" mode hides the word Android). */
+const isAndroid = () => {
+  if (typeof navigator === 'undefined') return false;
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+  return /android/i.test(nav.userAgent) || nav.userAgentData?.platform === 'Android' || (/linux/i.test(nav.userAgent) && !/cros/i.test(nav.userAgent) && nav.maxTouchPoints > 1);
+};
 
 export function appLink(url: string, platform?: string | null): { href: string; external: boolean } {
   const pkg = platform ? OFFICIAL_APP[platform] : undefined;
