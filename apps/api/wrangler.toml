@@ -30,9 +30,9 @@ EMAIL_FROM = "VIRAL BOOST <onboarding@resend.dev>"
 # Campaign image/video uploads. Optional: campaigns work without it.
 # 1) Create the bucket (Cloudflare dashboard > R2 > Create bucket: socialboost-files)
 # 2) Uncomment the three lines below and push.
-# [[r2_buckets]]
-# binding = "FILES"
-# bucket_name = "socialboost-files"
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "socialboost-files"
 
 [observability]
 enabled = true
