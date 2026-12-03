@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Env } from '../env';
 import { COOKIE, requireAuth, type SessionUser } from '../middleware/auth';
 import { hashPassword, verifyPassword, randomToken, randomCode, sha256Hex } from '../lib/crypto';
-import { rateLimit } from '../lib/ratelimit';
+import { rateLimit, isLimited, clearLimit } from '../lib/ratelimit';
 import { sendEmail } from '../lib/email';
 import { getSetting } from '../lib/settings';
 import { applyLedger } from '../lib/wallet';
@@ -20,11 +20,14 @@ const MSG = {
   badLogin: 'Invalid email or password',
 };
 
+/** Only the most guessable passwords are refused; there are no other composition rules. */
+const COMMON_PASSWORDS = new Set(['123456', '1234567', '12345678', '123456789', '1234567890', '111111', '000000', '654321', 'password', 'password1', 'qwerty', 'qwerty123', 'abc123', 'abcdef', 'iloveyou', 'admin123']);
+
 const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
   username: z.string().trim().regex(/^[A-Za-z0-9_]{3,20}$/, 'Username: 3-20 letters, numbers or underscore'),
   email: z.string().trim().toLowerCase().email().max(254),
-  password: z.string().min(10, 'Password must be at least 10 characters').max(128),
+  password: z.string().min(6, 'Password must be at least 6 characters').max(128),
   country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/),
   phone: z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/).optional().or(z.literal('').transform(() => undefined)),
   referralCode: z.string().trim().toUpperCase().max(16).optional().or(z.literal('').transform(() => undefined)),
@@ -81,9 +84,9 @@ authRoutes.post('/register', async (c) => {
   const db = c.env.DB;
   const ih = await ipHash(c);
 
-  if (!(await rateLimit(db, `reg:${ih}`, 5, 3600))) return c.json({ error: 'Too many sign-ups. Try again later.' }, 429);
+  if (!(await rateLimit(db, `reg:${ih}`, 30, 3600))) return c.json({ error: 'Too many sign-ups. Try again later.' }, 429);
   if (RESERVED.has(d.username.toLowerCase())) return c.json({ error: 'That username is not available' }, 409);
-  if (d.password.toLowerCase().includes(d.username.toLowerCase()) || d.password === d.email) return c.json({ error: 'Choose a stronger password' }, 400);
+  if (COMMON_PASSWORDS.has(d.password.toLowerCase())) return c.json({ error: 'That password is too easy to guess. Add a few more characters.' }, 400);
   const countries = await getSetting<string[]>(db, 'supported_countries', []);
   if (countries.length && !countries.includes(d.country)) return c.json({ error: 'Registration is not open in your country yet' }, 400);
 
@@ -122,12 +125,17 @@ authRoutes.post('/login', async (c) => {
   if (!body.success) return c.json({ error: MSG.badLogin }, 401);
   const { email, password } = body.data; const db = c.env.DB;
   const ih = await ipHash(c);
-  if (!(await rateLimit(db, `login:ip:${ih}`, 20, 900)) || !(await rateLimit(db, `login:em:${email}`, 8, 900)))
-    return c.json({ error: 'Too many attempts. Try again in a few minutes.' }, 429);
+  // Only WRONG passwords count. Many people share one mobile-network IP, so the per-IP allowance is large.
+  if ((await isLimited(db, `loginfail:ip:${ih}`, 100, 600)) || (await isLimited(db, `loginfail:em:${email}`, 10, 600)))
+    return c.json({ error: 'Too many wrong passwords. Wait 10 minutes, or tap "Forgot password?".' }, 429);
 
   const u = await db.prepare(`SELECT * FROM users WHERE email=?`).bind(email).first<any>();
   const ok = await verifyPassword(password, u?.password_hash ?? null);
-  if (!u || !ok) return c.json({ error: MSG.badLogin }, 401);
+  if (!u || !ok) {
+    await rateLimit(db, `loginfail:ip:${ih}`, 100, 600); await rateLimit(db, `loginfail:em:${email}`, 10, 600);
+    return c.json({ error: MSG.badLogin }, 401);
+  }
+  await clearLimit(db, `loginfail:em:${email}`);
   if (u.status !== 'active') return c.json({ error: 'This account is suspended. Contact support.' }, 403);
 
   await createSession(c, u.id);
@@ -172,7 +180,7 @@ authRoutes.post('/verify-email', async (c) => {
 authRoutes.post('/resend-verification', requireAuth, async (c) => {
   const me = c.get('user')!;
   if (me.emailVerified) return c.json({ ok: true });
-  if (!(await rateLimit(c.env.DB, `resend:${me.id}`, 3, 3600))) return c.json({ error: 'Try again later' }, 429);
+  if (!(await rateLimit(c.env.DB, `resend:${me.id}`, 6, 3600))) return c.json({ error: 'Try again later' }, 429);
   const u = await c.env.DB.prepare(`SELECT id,email,full_name FROM users WHERE id=?`).bind(me.id).first<any>();
   c.executionCtx.waitUntil(sendVerification(c.env, u));
   return c.json({ ok: true });
@@ -183,7 +191,7 @@ authRoutes.post('/forgot-password', async (c) => {
   const body = z.object({ email: z.string().trim().toLowerCase().email() }).safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ message: MSG.generic });      // same response either way: no account enumeration
   const { email } = body.data; const db = c.env.DB;
-  if (!(await rateLimit(db, `forgot:ip:${await ipHash(c)}`, 5, 3600)) || !(await rateLimit(db, `forgot:em:${email}`, 3, 3600)))
+  if (!(await rateLimit(db, `forgot:ip:${await ipHash(c)}`, 30, 3600)) || !(await rateLimit(db, `forgot:em:${email}`, 5, 3600)))
     return c.json({ message: MSG.generic });
   const u = await db.prepare(`SELECT id,email,full_name FROM users WHERE email=? AND status='active'`).bind(email).first<any>();
   if (u) {
@@ -199,7 +207,7 @@ authRoutes.post('/forgot-password', async (c) => {
 });
 
 authRoutes.post('/reset-password', async (c) => {
-  const body = z.object({ token: z.string().min(20).max(100), password: z.string().min(10).max(128) })
+  const body = z.object({ token: z.string().min(20).max(100), password: z.string().min(6, 'Password must be at least 6 characters').max(128) })
     .safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: 'Password must be at least 10 characters' }, 400);
   const db = c.env.DB;
