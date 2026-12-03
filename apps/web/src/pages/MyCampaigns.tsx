@@ -8,7 +8,7 @@ import { Badge, Coins, Field, PageTitle, Section, Stat } from '../components/Ui'
 import { Plus } from '../components/Icons';
 import { appLink, cleanLink } from '../lib/openLink';
 
-const ACTION_WORD: Record<ActionId, string> = { view: 'Visits', like: 'Likes', follow: 'Follows', subscribe: 'Subscribes', comment: 'Comments', share: 'Shares' };
+const ACTION_WORD: Record<ActionId, string> = { view: 'Visits', like: 'Likes', follow: 'Follows', subscribe: 'Subscribes', comment: 'Comments', share: 'Shares', custom: 'Custom tasks' };
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Network error');
 
 export default function MyCampaigns() {
@@ -92,7 +92,8 @@ function Form({ cfg, edit, id, onSaved }: { cfg: Config; edit?: Camp; id?: strin
     };
     try { await api(id ? `/campaigns/${id}` : '/campaigns', { method: id ? 'PATCH' : 'POST', body }); onSaved(); } catch (e) { setErr(msg(e)); } finally { setBusy(false); }
   };
-  const linkLabel = def?.needs === 'profile' ? 'Profile or channel link' : def?.needs === 'content' ? 'Video or post link' : 'Link to promote';
+  const custom = f.actionType === 'custom';
+  const linkLabel = custom ? 'Link members need (page, form, app store or chat)' : def?.needs === 'profile' ? 'Profile or channel link' : def?.needs === 'content' ? 'Video or post link' : 'Link to promote';
   const linkHint = def?.needs === 'profile' ? 'TikTok, Instagram, Facebook, X or YouTube' : def?.needs === 'content' ? 'TikTok, YouTube, Spotify, Instagram, Facebook or X' : 'Any public page, video, post or Spotify song';
   return (
     <div className="space-y-4 px-4">
@@ -100,7 +101,7 @@ function Form({ cfg, edit, id, onSaved }: { cfg: Config; edit?: Camp; id?: strin
 
       <Section title="Basics">
         <Field label="Title"><input className={input} value={f.title} maxLength={80} placeholder="e.g. Watch my new music video" onChange={(e) => set('title', e.target.value)} /></Field>
-        <Field label="Description" hint={`${f.description.length}/500`}><textarea className={input} rows={3} maxLength={500} placeholder="What is it, and why should people care?" value={f.description} onChange={(e) => set('description', e.target.value)} /></Field>
+        <Field label={custom ? 'Instructions for members' : 'Description'} hint={custom ? `Say exactly what to do and what proof you need. ${f.description.length}/500` : `${f.description.length}/500`}><textarea className={input} rows={custom ? 5 : 3} maxLength={500} placeholder={custom ? 'e.g. Install the app, open it, and type the name shown on the first screen.' : 'What is it, and why should people care?'} value={f.description} onChange={(e) => set('description', e.target.value)} /></Field>
       </Section>
 
       <Section title="What to promote">

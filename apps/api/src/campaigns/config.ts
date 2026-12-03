@@ -3,6 +3,7 @@ export const CAMPAIGN_DEFAULTS = {
   campaign_max_open_per_user: 10, participation_min_seconds: 15, participation_window_minutes: 30,
   daily_campaign_earn_cap: 500, campaign_max_per_ip: 5, max_open_participations: 5,
   referral_min_completions: 1, referral_daily_cap: 20, report_autopause_threshold: 3,
+  custom_review_hours: 24, /* custom tasks are reviewed by the poster; paid automatically after this many hours */
   review_hold_hours: 0, /* 0 = pay the moment a member submits (hours; e.g. 0.5 would hold 30 min) */ max_rejections_per_week: 3,
 };
 export type CampaignSettings = typeof CAMPAIGN_DEFAULTS;
@@ -26,7 +27,7 @@ export const utcDay = (d = new Date()) => d.toISOString().slice(0, 10);
  * We cannot read other platforms without their permission, so every non-"view" action is checked by the advertiser (who can see
  * their own likes, followers and comments) with an auto-approve timer, and bad submissions cost the member their access.
  */
-export const ACTION_TYPES = ['view', 'like', 'follow', 'subscribe', 'comment', 'share'] as const;
+export const ACTION_TYPES = ['view', 'like', 'follow', 'subscribe', 'comment', 'share', 'custom'] as const;
 export type ActionType = (typeof ACTION_TYPES)[number];
 export const ACTIONS: Record<ActionType, { label: string; minSeconds: number; minReward: number; proof: 'none' | 'confirm' | 'handle' | 'text'; needs: 'any' | 'content' | 'profile' }> = {
   view:      { label: 'Watch / listen / visit', minSeconds: 15, minReward: 2, proof: 'none',    needs: 'any' },
@@ -35,4 +36,6 @@ export const ACTIONS: Record<ActionType, { label: string; minSeconds: number; mi
   subscribe: { label: 'Subscribe',     minSeconds: 25, minReward: 6, proof: 'handle',  needs: 'profile' },
   comment:   { label: 'Comment',       minSeconds: 45, minReward: 8, proof: 'text',    needs: 'content' },
   share:     { label: 'Share',         minSeconds: 30, minReward: 8, proof: 'confirm', needs: 'content' },
+  // Any task a member can post in their own words (install an app, answer a form, post a status...). Cannot be checked automatically, so the poster reviews it.
+  custom:    { label: 'Custom task',   minSeconds: 30, minReward: 10, proof: 'text',   needs: 'any' },
 };

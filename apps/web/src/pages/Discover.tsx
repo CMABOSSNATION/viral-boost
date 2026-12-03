@@ -7,7 +7,7 @@ import { btn, btn2, card, holdText, input, when } from '../lib/ui';
 import { Turnstile } from '../components/Turnstile';
 import { appLink } from '../lib/openLink';
 
-const VERB: Record<ActionId, string> = { view: 'Watch', like: 'Like', follow: 'Follow', subscribe: 'Subscribe', comment: 'Comment', share: 'Share' };
+const VERB: Record<ActionId, string> = { view: 'Watch', like: 'Like', follow: 'Follow', subscribe: 'Subscribe', comment: 'Comment', share: 'Share', custom: 'Do the task' };
 const PLAT: Record<string, string> = { tiktok: 'TikTok', youtube: 'YouTube', spotify: 'Spotify', instagram: 'Instagram', facebook: 'Facebook', x: 'X', website: 'a website', other: 'the web' };
 
 export default function Discover() {
@@ -80,7 +80,7 @@ function CampaignSheet({ camp, cfg, onClose }: { camp: Camp; cfg?: Config; onClo
   };
   return (
     <Sheet onClose={onClose}>
-      {task ? <TaskRunner task={{ ...task, title: camp.title, reward: camp.rewardPerCompletion, actionType: camp.actionType, platform: camp.platform, embedUrl: camp.embedUrl, targetHandle: camp.targetHandle }} onClose={onClose} /> : (
+      {task ? <TaskRunner task={{ ...task, title: camp.title, reward: camp.rewardPerCompletion, actionType: camp.actionType, description: camp.description, platform: camp.platform, embedUrl: camp.embedUrl, targetHandle: camp.targetHandle }} onClose={onClose} /> : (
         <div className="space-y-3">
           <Embed url={camp.embedUrl} platform={camp.platform} title={camp.title} />
           {!camp.embedUrl && camp.mediaUrl && <img src={camp.mediaUrl} alt="" className="max-h-52 w-full rounded-xl object-cover" />}
@@ -157,16 +157,17 @@ function TaskRunner({ task, onClose }: { task: Task; onClose: () => void }) {
   return (
     <div className="space-y-3">
       <h2 className="text-lg font-semibold">{task.title}</h2>
+      {act === 'custom' && task.description && <div className="rounded-xl bg-brand-500/10 p-3 text-sm"><p className="mb-1 text-xs font-semibold">What to do</p><p className="whitespace-pre-wrap break-words">{task.description}</p></div>}
       <Embed url={task.embedUrl} platform={task.platform ?? ''} title={task.title ?? ''} />
       {inSite && <p className="rounded-xl bg-brand-500/10 p-3 text-sm">Press <b>play</b> above and keep it playing. Your reward unlocks in <b>{left}s</b>. The timer pauses if you leave this page.</p>}
       {!inSite && <ol className="list-decimal space-y-1 pl-5 text-sm">
-        <li>Tap <b>Open on {PLAT[task.platform ?? ''] ?? 'the site'}</b> {act === 'like' ? 'and like it' : act === 'follow' || act === 'subscribe' ? `and ${act}${task.targetHandle ? ' @' + task.targetHandle : ''}` : act === 'comment' ? 'and write your own comment' : act === 'share' ? 'and share it' : 'and look properly'}.</li>
+        <li>Tap <b>{act === 'custom' ? 'Open the link' : `Open on ${PLAT[task.platform ?? ''] ?? 'the site'}`}</b> {act === 'custom' ? 'and follow the instructions' : act === 'like' ? 'and like it' : act === 'follow' || act === 'subscribe' ? `and ${act}${task.targetHandle ? ' @' + task.targetHandle : ''}` : act === 'comment' ? 'and write your own comment' : act === 'share' ? 'and share it' : 'and look properly'}.</li>
         <li>Come back here{def && def.proof !== 'none' ? ' and fill in the proof below' : ''}.</li><li>Claim your reward.</li>
       </ol>}
-      {!inSite && <a href={appLink(task.destinationUrl, task.platform).href} {...(appLink(task.destinationUrl, task.platform).external ? { target: '_blank' } : {})} rel="noopener noreferrer nofollow" onClick={() => setOpened(true)} className={`${btn} block text-center`}>Open on {PLAT[task.platform ?? ''] ?? 'the site'}</a>}
+      {!inSite && <a href={appLink(task.destinationUrl, task.platform).href} {...(appLink(task.destinationUrl, task.platform).external ? { target: '_blank' } : {})} rel="noopener noreferrer nofollow" onClick={() => setOpened(true)} className={`${btn} block text-center`}>{act === 'custom' ? 'Open the link' : `Open on ${PLAT[task.platform ?? ''] ?? 'the site'}`}</a>}
       {def?.proof === 'confirm' && <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} /> I really did this with my own account.</label>}
       {def?.proof === 'handle' && <label className="block text-xs">Your username on {PLAT[task.platform ?? ''] ?? 'that platform'}<input className={input} value={text} maxLength={41} placeholder="@yourname" onChange={(e) => setText(e.target.value)} /></label>}
-      {def?.proof === 'text' && <label className="block text-xs">Paste the exact comment you posted<textarea className={input} rows={3} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} /></label>}
+      {def?.proof === 'text' && <label className="block text-xs">{act === 'custom' ? 'What did you do? Write a short note or paste your answer' : 'Paste the exact comment you posted'}<textarea className={input} rows={3} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} /></label>}
       {needShot && <label className="block text-xs font-medium">Screenshot showing you did it (required)<input type="file" accept="image/*" className="mt-1 block w-full text-sm" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />{shot && <span className="mt-1 block font-semibold text-emerald-600">Screenshot attached</span>}</label>}
       {ytAuto && <p className="rounded-xl bg-brand-500/10 p-3 text-xs">We check this on YouTube for you, so no screenshot is needed. Connect your YouTube account first in <a href="/social" className="font-semibold underline">Social accounts</a>.</p>}
       {cfg.data?.turnstile && <Turnstile key={tsKey} onToken={onToken} />}

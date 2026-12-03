@@ -199,8 +199,8 @@ async function submitForReview(db: D1Database, a: { participationId: string; use
   }
   if (act.proof === 'text') {
     text = (proof.text ?? '').trim().replace(/\s+/g, ' ');
-    if (text.length < 3 || text.length > 300) return { ok: false, status: 400, code: 'proof', message: 'Paste the exact comment you posted (3 to 300 characters)' };
-    const dup = await db.prepare(`SELECT 1 FROM campaign_participations WHERE campaign_id=? AND lower(proof_text)=lower(?) AND status IN ('submitted','verified')`).bind(p.campaign_id, text).first();
+    if (text.length < 3 || text.length > 300) return { ok: false, status: 400, code: 'proof', message: p.action_type === 'custom' ? 'Write a short note about what you did (3 to 300 characters)' : 'Paste the exact comment you posted (3 to 300 characters)' };
+    const dup = p.action_type === 'custom' ? null : await db.prepare(`SELECT 1 FROM campaign_participations WHERE campaign_id=? AND lower(proof_text)=lower(?) AND status IN ('submitted','verified')`).bind(p.campaign_id, text).first();
     if (dup) return { ok: false, status: 409, code: 'duplicate_comment', message: 'Someone already submitted that exact comment. Write your own.' };
   }
   let fileId: string | null = null;
@@ -208,7 +208,7 @@ async function submitForReview(db: D1Database, a: { participationId: string; use
     if (!(await db.prepare(`SELECT 1 FROM uploaded_files WHERE id=? AND owner_id=?`).bind(proof.fileId, a.userId).first())) return { ok: false, status: 400, code: 'proof', message: 'Screenshot not found' };
     fileId = proof.fileId;
   }
-  const now = new Date(), due = new Date(now.getTime() + a.s.review_hold_hours * 3600_000).toISOString();
+  const now = new Date(), due = new Date(now.getTime() + (p.action_type === 'custom' ? a.s.custom_review_hours : a.s.review_hold_hours) * 3600_000).toISOString();
   const r = await db.prepare(
     `UPDATE campaign_participations SET status='submitted', submitted_at=?3, proof_text=?4, proof_file_id=?5, review_due_at=?6
      WHERE id=?1 AND user_id=?2 AND status='started' AND token_hash=?7 AND started_at <= ?8 AND started_at >= ?9`,

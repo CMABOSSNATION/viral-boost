@@ -131,7 +131,7 @@ async function validateRules(c: any, d: z.infer<typeof campaignSchema>, userId: 
   const host = new URL(info.url).hostname;
   if (info.platform === 'website' && isShortener(host)) return 'Shortened links are not allowed. Paste the full address.';
   const act = ACTIONS[d.actionType];
-  if (info.platform === 'website' && d.actionType !== 'view') return 'Likes, follows, comments and shares need a link on TikTok, YouTube, Instagram, Facebook or X. For other websites choose "Watch / visit".';
+  if (info.platform === 'website' && d.actionType !== 'view' && d.actionType !== 'custom') return 'Likes, follows, comments and shares need a link on TikTok, YouTube, Instagram, Facebook or X. For other websites choose "Watch / visit".';
   if (info.platform === 'spotify' && !['view', 'like', 'follow'].includes(d.actionType)) return 'For Spotify choose "Watch / listen / visit", Like (save the song) or Follow (the artist).';
   if (d.actionType === 'subscribe' && info.platform !== 'youtube') return 'Subscribe is for YouTube channels. Use Follow for other platforms.';
   if (d.actionType === 'follow' && info.platform === 'youtube') return 'Use Subscribe for YouTube channels.';
@@ -268,7 +268,7 @@ campaignRoutes.post('/participations/:id/complete', requireAuth, requireVerified
     proof: { confirm: b.data.confirm, text: b.data.proofText, fileId: b.data.proofFileId ?? null },
     check: (row, proof) => checkProof(c.env, u.id, row, proof) });
   if (!r.ok) return err(c, r.status, r.message, { code: r.code, secondsLeft: r.secondsLeft });
-  if (r.pending && s.review_hold_hours <= 0) {
+  if (r.pending && r.dueAt && Date.parse(r.dueAt) <= Date.now() + 2000) {   // due right now = instant-pay action; custom tasks wait for the poster
     // Instant payout: approve in the same request. If today's earning cap blocks it, it stays queued and the cron retries later.
     const paid = await approveSubmission(db, c.req.param('id')!, s, null);
     if (paid === 'approved') {

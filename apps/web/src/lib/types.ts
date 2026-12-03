@@ -1,4 +1,4 @@
-export type ActionId = 'view' | 'like' | 'follow' | 'subscribe' | 'comment' | 'share';
+export type ActionId = 'view' | 'like' | 'follow' | 'subscribe' | 'comment' | 'share' | 'custom';
 export interface ActionDef { id: ActionId; label: string; minSeconds: number; minReward: number; proof: 'none' | 'confirm' | 'handle' | 'text'; needs: 'any' | 'content' | 'profile' }
 export interface Camp {
   id: string; title: string; description: string; category: string; categoryId: string; platform: string; mediaUrl: string | null;
@@ -13,4 +13,4 @@ export interface Config {
   categories: { id: string; name: string; platform: string | null }[]; platforms: string[]; actions: ActionDef[]; reviewHoldHours: number; uploadsEnabled: boolean; youtubeVerify?: boolean; turnstile: boolean;
 }
 export interface Task { participationId: string; token: string; destinationUrl: string; minSeconds: number; startedAt: string; title?: string; reward?: number;
-  actionType?: ActionId; platform?: string; embedUrl?: string | null; targetHandle?: string | null }
+  actionType?: ActionId; description?: string; platform?: string; embedUrl?: string | null; targetHandle?: string | null }
