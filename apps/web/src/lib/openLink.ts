@@ -7,6 +7,7 @@ const OFFICIAL_APP: Record<string, string> = {
   instagram: 'com.instagram.android',
   facebook: 'com.facebook.katana',
   x: 'com.twitter.android',
+  spotify: 'com.spotify.music',
 };
 
 /** Android is detected from the user agent, the client-hint platform, or a touch device reporting Linux (Chrome's

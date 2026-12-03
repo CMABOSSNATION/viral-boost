@@ -8,7 +8,7 @@ import { Turnstile } from '../components/Turnstile';
 import { appLink } from '../lib/openLink';
 
 const VERB: Record<ActionId, string> = { view: 'Watch', like: 'Like', follow: 'Follow', subscribe: 'Subscribe', comment: 'Comment', share: 'Share' };
-const PLAT: Record<string, string> = { tiktok: 'TikTok', youtube: 'YouTube', instagram: 'Instagram', facebook: 'Facebook', x: 'X', website: 'a website', other: 'the web' };
+const PLAT: Record<string, string> = { tiktok: 'TikTok', youtube: 'YouTube', spotify: 'Spotify', instagram: 'Instagram', facebook: 'Facebook', x: 'X', website: 'a website', other: 'the web' };
 
 export default function Discover() {
   const cfg = useQuery({ queryKey: ['cfg'], queryFn: () => api<Config>('/campaign-config') });
@@ -121,6 +121,15 @@ function TaskRunner({ task, onClose }: { task: Task; onClose: () => void }) {
   const cfg = useQuery({ queryKey: ['cfg'], queryFn: () => api<Config>('/campaign-config') });
   const act: ActionId = task.actionType ?? 'view'; const def = cfg.data?.actions.find((a) => a.id === act);
   const [confirm, setConfirm] = useState(false); const [text, setText] = useState(''); const [shot, setShot] = useState<string | null>(null); const [pending, setPending] = useState<string | null>(null);
+  // Watch / listen tasks on YouTube and Spotify play right here. The clock only runs while this page is on screen.
+  const inSite = act === 'view' && ['youtube', 'spotify'].includes(task.platform ?? '') && !!task.embedUrl;
+  const [attn, setAttn] = useState(0);
+  useEffect(() => { if (inSite) setOpened(true); }, [inSite]);
+  useEffect(() => {
+    if (!inSite) return;
+    const t = setInterval(() => { if (document.visibilityState === 'visible') setAttn((a) => a + 1); }, 1000);
+    return () => clearInterval(t);
+  }, [inSite]);
   const ytAuto = task.platform === 'youtube' && !!cfg.data?.youtubeVerify && ['like', 'subscribe', 'comment'].includes(act);   // checked by Google, no screenshot needed
   const needShot = !!cfg.data?.uploadsEnabled && act !== 'view' && !ytAuto;
   const proofOk = (!needShot || !!shot) && (!def || def.proof === 'none' || (def.proof === 'confirm' && confirm) || (def.proof === 'handle' && text.trim().length >= 2) || (def.proof === 'text' && text.trim().length >= 3));
@@ -130,7 +139,7 @@ function TaskRunner({ task, onClose }: { task: Task; onClose: () => void }) {
     if (!res.ok) return setErr(d.error ?? 'Upload failed'); setShot(d.id);
   };
   useEffect(() => { const i = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(i); }, []);
-  const left = Math.max(0, Math.ceil((readyAt - now) / 1000));
+  const left = Math.max(0, Math.ceil((readyAt - now) / 1000), inSite ? Math.max(0, task.minSeconds - attn) : 0);
   const claim = async () => {
     setErr(''); setBusy(true);
     try {
@@ -149,11 +158,12 @@ function TaskRunner({ task, onClose }: { task: Task; onClose: () => void }) {
     <div className="space-y-3">
       <h2 className="text-lg font-semibold">{task.title}</h2>
       <Embed url={task.embedUrl} platform={task.platform ?? ''} title={task.title ?? ''} />
-      <ol className="list-decimal space-y-1 pl-5 text-sm">
+      {inSite && <p className="rounded-xl bg-brand-500/10 p-3 text-sm">Press <b>play</b> above and keep it playing. Your reward unlocks in <b>{left}s</b>. The timer pauses if you leave this page.</p>}
+      {!inSite && <ol className="list-decimal space-y-1 pl-5 text-sm">
         <li>Tap <b>Open on {PLAT[task.platform ?? ''] ?? 'the site'}</b> {act === 'like' ? 'and like it' : act === 'follow' || act === 'subscribe' ? `and ${act}${task.targetHandle ? ' @' + task.targetHandle : ''}` : act === 'comment' ? 'and write your own comment' : act === 'share' ? 'and share it' : 'and look properly'}.</li>
         <li>Come back here{def && def.proof !== 'none' ? ' and fill in the proof below' : ''}.</li><li>Claim your reward.</li>
-      </ol>
-      <a href={appLink(task.destinationUrl, task.platform).href} {...(appLink(task.destinationUrl, task.platform).external ? { target: '_blank' } : {})} rel="noopener noreferrer nofollow" onClick={() => setOpened(true)} className={`${btn} block text-center`}>Open on {PLAT[task.platform ?? ''] ?? 'the site'}</a>
+      </ol>}
+      {!inSite && <a href={appLink(task.destinationUrl, task.platform).href} {...(appLink(task.destinationUrl, task.platform).external ? { target: '_blank' } : {})} rel="noopener noreferrer nofollow" onClick={() => setOpened(true)} className={`${btn} block text-center`}>Open on {PLAT[task.platform ?? ''] ?? 'the site'}</a>}
       {def?.proof === 'confirm' && <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} /> I really did this with my own account.</label>}
       {def?.proof === 'handle' && <label className="block text-xs">Your username on {PLAT[task.platform ?? ''] ?? 'that platform'}<input className={input} value={text} maxLength={41} placeholder="@yourname" onChange={(e) => setText(e.target.value)} /></label>}
       {def?.proof === 'text' && <label className="block text-xs">Paste the exact comment you posted<textarea className={input} rows={3} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} /></label>}

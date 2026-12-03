@@ -93,7 +93,7 @@ function Form({ cfg, edit, id, onSaved }: { cfg: Config; edit?: Camp; id?: strin
     try { await api(id ? `/campaigns/${id}` : '/campaigns', { method: id ? 'PATCH' : 'POST', body }); onSaved(); } catch (e) { setErr(msg(e)); } finally { setBusy(false); }
   };
   const linkLabel = def?.needs === 'profile' ? 'Profile or channel link' : def?.needs === 'content' ? 'Video or post link' : 'Link to promote';
-  const linkHint = def?.needs === 'profile' ? 'TikTok, Instagram, Facebook, X or YouTube' : def?.needs === 'content' ? 'TikTok, YouTube, Instagram, Facebook or X' : 'Any public page, video or post';
+  const linkHint = def?.needs === 'profile' ? 'TikTok, Instagram, Facebook, X or YouTube' : def?.needs === 'content' ? 'TikTok, YouTube, Spotify, Instagram, Facebook or X' : 'Any public page, video, post or Spotify song';
   return (
     <div className="space-y-4 px-4">
       <PageTitle title={id ? 'Edit campaign' : 'New campaign'} sub="Tell people what to do and how much you will pay them" />

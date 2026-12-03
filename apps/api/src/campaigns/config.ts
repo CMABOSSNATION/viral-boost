@@ -17,7 +17,7 @@ export async function loadCampaignSettings(db: D1Database): Promise<CampaignSett
 /** What an advertiser pays per verified completion: the user's reward plus the platform fee (rounded up). */
 export const costFor = (reward: number, feePercent: number) => reward + Math.ceil((reward * feePercent) / 100);
 
-export const PLATFORMS = ['tiktok', 'youtube', 'facebook', 'instagram', 'x', 'website', 'other'] as const;
+export const PLATFORMS = ['tiktok', 'youtube', 'spotify', 'facebook', 'instagram', 'x', 'website', 'other'] as const;
 export const utcDay = (d = new Date()) => d.toISOString().slice(0, 10);
 
 /**
@@ -29,7 +29,7 @@ export const utcDay = (d = new Date()) => d.toISOString().slice(0, 10);
 export const ACTION_TYPES = ['view', 'like', 'follow', 'subscribe', 'comment', 'share'] as const;
 export type ActionType = (typeof ACTION_TYPES)[number];
 export const ACTIONS: Record<ActionType, { label: string; minSeconds: number; minReward: number; proof: 'none' | 'confirm' | 'handle' | 'text'; needs: 'any' | 'content' | 'profile' }> = {
-  view:      { label: 'Watch / visit', minSeconds: 15, minReward: 2, proof: 'none',    needs: 'any' },
+  view:      { label: 'Watch / listen / visit', minSeconds: 15, minReward: 2, proof: 'none',    needs: 'any' },
   like:      { label: 'Like',          minSeconds: 20, minReward: 3, proof: 'confirm', needs: 'content' },
   follow:    { label: 'Follow',        minSeconds: 25, minReward: 5, proof: 'handle',  needs: 'profile' },
   subscribe: { label: 'Subscribe',     minSeconds: 25, minReward: 6, proof: 'handle',  needs: 'profile' },

@@ -132,13 +132,14 @@ async function validateRules(c: any, d: z.infer<typeof campaignSchema>, userId: 
   if (info.platform === 'website' && isShortener(host)) return 'Shortened links are not allowed. Paste the full address.';
   const act = ACTIONS[d.actionType];
   if (info.platform === 'website' && d.actionType !== 'view') return 'Likes, follows, comments and shares need a link on TikTok, YouTube, Instagram, Facebook or X. For other websites choose "Watch / visit".';
+  if (info.platform === 'spotify' && !['view', 'like', 'follow'].includes(d.actionType)) return 'For Spotify choose "Watch / listen / visit", Like (save the song) or Follow (the artist).';
   if (d.actionType === 'subscribe' && info.platform !== 'youtube') return 'Subscribe is for YouTube channels. Use Follow for other platforms.';
   if (d.actionType === 'follow' && info.platform === 'youtube') return 'Use Subscribe for YouTube channels.';
   if (act.needs === 'content' && info.kind !== 'content') return `For "${act.label}", paste the link to one specific video or post.`;
   if (act.needs === 'profile' && info.kind !== 'profile') return `For "${act.label}", paste the link to the profile or channel page.`;
   if (d.rewardPerCompletion < act.minReward) return `Reward for "${act.label}" must be at least ${act.minReward} SC`;
   if (info.platform === 'website' && (await isUrlFlagged(c.env.SAFE_BROWSING_KEY, info.url))) return 'That website is flagged as unsafe and cannot be promoted.';
-  return { s, cost, info, minSeconds: Math.max(s.participation_min_seconds, act.minSeconds), start: new Date(start).toISOString(), end: new Date(end).toISOString() };
+  return { s, cost, info, minSeconds: Math.max(s.participation_min_seconds, act.minSeconds, d.actionType === 'view' && (info.platform === 'spotify' || info.platform === 'youtube') ? 30 : 0), start: new Date(start).toISOString(), end: new Date(end).toISOString() };
 }
 
 campaignRoutes.post('/campaigns', requireAuth, requireVerified, async (c) => {

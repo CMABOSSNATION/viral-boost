@@ -2,7 +2,7 @@
 // Nothing here needs any platform's permission: it only reads the URL and builds each platform's public embed address.
 
 export type LinkInfo = {
-  platform: 'tiktok' | 'youtube' | 'instagram' | 'facebook' | 'x' | 'website';
+  platform: 'tiktok' | 'youtube' | 'instagram' | 'facebook' | 'x' | 'spotify' | 'website';
   kind: 'content' | 'profile' | 'other';
   url: string;               // canonical form we store and open
   embedUrl: string | null;   // player URL on an allow-listed host
@@ -11,7 +11,7 @@ export type LinkInfo = {
 };
 
 /** Hosts we are willing to embed. The web app's CSP frame-src must list the same hosts. */
-export const EMBED_HOSTS = ['www.tiktok.com', 'www.youtube-nocookie.com', 'www.instagram.com', 'www.facebook.com', 'platform.twitter.com'];
+export const EMBED_HOSTS = ['www.tiktok.com', 'www.youtube-nocookie.com', 'www.instagram.com', 'www.facebook.com', 'platform.twitter.com', 'open.spotify.com'];
 export const isAllowedEmbed = (u: string | null | undefined) => {
   try { const x = new URL(u ?? ''); return x.protocol === 'https:' && EMBED_HOSTS.includes(x.hostname); } catch { return false; }
 };
@@ -46,6 +46,19 @@ export function parseLink(raw: string): LinkInfo {
       if (parts.length === at + 1) return { platform: 'tiktok', kind: 'profile', url: `https://www.tiktok.com/@${user}`, embedUrl: null, handle: user, short: false };
     }
     return { platform: 'tiktok', kind: 'other', url: u.toString(), embedUrl: null, handle: null, short: false };
+  }
+
+  // ── Spotify (tracks, albums, playlists, podcasts play in Spotify's own embed; artists can be followed) ──
+  if (host === 'open.spotify.com') {
+    const i = parts.findIndex((x) => ['track', 'album', 'playlist', 'episode', 'show', 'artist'].includes(x));
+    const type = i >= 0 ? parts[i] : ''; const id = parts[i + 1] ?? '';
+    if (type && /^[A-Za-z0-9]{22}$/.test(id)) {
+      const url = `https://open.spotify.com/${type}/${id}`; const embedUrl = `https://open.spotify.com/embed/${type}/${id}`;
+      return type === 'artist'
+        ? { platform: 'spotify', kind: 'profile', url, embedUrl, handle: id, short: false }
+        : { platform: 'spotify', kind: 'content', url, embedUrl, handle: null, short: false };
+    }
+    return { platform: 'spotify', kind: 'other', url: u.toString(), embedUrl: null, handle: null, short: false };
   }
 
   // ── YouTube ──
