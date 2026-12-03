@@ -180,8 +180,10 @@ export async function refreshPayment(env: PaymentEnv, id: string): Promise<Payme
 }
 
 /** Cron (every minute): delayed webhooks, interrupted credits, late successes on expired payments. */
-export async function reconcileBatch(env: PaymentEnv, limit = 15) {
-  const t30 = iso(Date.now() - 30_000), t120 = iso(Date.now() - 120_000), t20 = iso(Date.now() - 20_000);
+/** Fallback poller (the webhook is the main path). LivePay allows only 50 query calls per 15 minutes per account, so this is deliberately gentle:
+ *  at most 3 lookups a minute, each pending payment re-checked at most once a minute for its first 10 checks, then every 5 minutes. */
+export async function reconcileBatch(env: PaymentEnv, limit = 3) {
+  const t30 = iso(Date.now() - 60_000), t120 = iso(Date.now() - 300_000), t20 = iso(Date.now() - 20_000);
   const day = iso(Date.now() - 24 * 3600_000);
   const { results } = await env.DB.prepare(
     `SELECT id FROM payments WHERE
