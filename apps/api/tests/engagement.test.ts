@@ -16,7 +16,8 @@ import { parseLink, resolveShortLink, isAllowedEmbed, isShortener } from '../src
 const here = dirname(fileURLToPath(import.meta.url));
 const { raw, d1 } = openDevDb(join(mkdtempSync(join(tmpdir(), 'sb-')), 'test.db'));
 const db = d1 as unknown as D1Database;
-const S = { ...CAMPAIGN_DEFAULTS };
+// Tests exercise the review mechanism, so they use a 24 h review window regardless of the live default (0 = instant pay).
+const S = { ...CAMPAIGN_DEFAULTS, review_hold_hours: 24 };
 const now = () => new Date().toISOString();
 let n = 0;
 
