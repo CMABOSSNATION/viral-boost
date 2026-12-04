@@ -6,13 +6,20 @@ import { useLogout } from '../lib/auth';
 import { useSeo } from '../seo/useSeo';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
-import { Bell, Compass, Home, Logout, Megaphone, Wallet } from './Icons';
+import { Bell, Compass, Home, Logout, Megaphone, Note } from './Icons';
+import { PlayerProvider, usePlayer } from '../lib/player';
+import { PlayerBar } from './PlayerBar';
 
 export interface Notice { id: string; type: string; title: string; body: string; read: boolean; createdAt: string }
 
 type Item = { to: string; label: string; Icon: ComponentType<SVGProps<SVGSVGElement>>; badge?: number };
 
 export function Layout() {
+  return <PlayerProvider><Shell /></PlayerProvider>;
+}
+
+function Shell() {
+  const { current } = usePlayer();
   useSeo('/app', { noindex: true, title: 'VIRAL BOOST app' });
   const logout = useLogout(); const nav = useNavigate();
   const n = useQuery({ queryKey: ['notifications'], refetchInterval: 60_000,
@@ -20,11 +27,11 @@ export function Layout() {
   const w = useQuery({ queryKey: ['wallet'], queryFn: () => api<{ balance: number }>('/wallet') });
   const unread = n.data?.notifications.filter((x) => !x.read).length ?? 0;
   const items: Item[] = [
-    { to: '/dashboard', label: 'Home', Icon: Home }, { to: '/discover', label: 'Discover', Icon: Compass }, { to: '/campaigns', label: 'Campaigns', Icon: Megaphone },
-    { to: '/wallet', label: 'Wallet', Icon: Wallet }, { to: '/notifications', label: 'Alerts', Icon: Bell, badge: unread },
+    { to: '/dashboard', label: 'Home', Icon: Home }, { to: '/discover', label: 'Discover', Icon: Compass }, { to: '/music', label: 'Music', Icon: Note },
+    { to: '/campaigns', label: 'Campaigns', Icon: Megaphone }, { to: '/notifications', label: 'Alerts', Icon: Bell, badge: unread },
   ];
   return (
-    <div className="mx-auto min-h-screen max-w-2xl pb-28"><a href="#main" className="skip-link">Skip to content</a>
+    <div className={`mx-auto min-h-screen max-w-2xl ${current ? 'pb-48' : 'pb-28'}`}><a href="#main" className="skip-link">Skip to content</a>
       <header className="sticky top-0 z-30 mb-5 flex items-center justify-between gap-2 border-b border-slate-200/70 bg-paper/85 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md dark:border-white/10 dark:bg-ink/85">
         <Link to="/dashboard" aria-label="VIRAL BOOST home"><Logo size={30} /></Link>
         <div className="flex items-center gap-2">
@@ -36,6 +43,7 @@ export function Layout() {
         </div>
       </header>
       <main id="main" tabIndex={-1} className="outline-none"><Outlet /></main>
+      <PlayerBar />
       <nav aria-label="App" className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:border-white/10 dark:bg-ink/90">
         <ul className="mx-auto grid max-w-2xl grid-cols-5 px-2 pt-1.5">
           {items.map(({ to, label, Icon, badge }) => (

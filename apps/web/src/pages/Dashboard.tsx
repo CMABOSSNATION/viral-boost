@@ -4,7 +4,7 @@ import { api } from '../lib/api';
 import { useMe } from '../lib/auth';
 import { card, when } from '../lib/ui';
 import { BalanceCard, Stat } from '../components/Ui';
-import { Bolt, Chart, Chevron, Coin, Compass, Clipboard, Link2, Megaphone, Users } from '../components/Icons';
+import { Bolt, Chart, Chevron, Coin, Compass, Clipboard, Link2, Megaphone, Note, Users, Wallet } from '../components/Icons';
 import { COLORS, TrendChart } from '../components/Charts';
 
 interface Overview {
@@ -23,6 +23,8 @@ const LINKS = [
   { to: '/surveys', label: 'Surveys', hint: 'Quick paid research', Icon: Clipboard },
   { to: '/social', label: 'Social accounts', hint: 'Connect read-only', Icon: Link2 },
   { to: '/plans', label: 'Plans', hint: 'More campaigns', Icon: Bolt },
+  { to: '/wallet', label: 'Wallet', hint: 'History and payments', Icon: Wallet },
+  { to: '/music/upload', label: 'Upload music', hint: 'Share your songs free', Icon: Note },
 ];
 const h2 = 'font-display text-base font-bold';
 

@@ -33,3 +33,10 @@ export const Logout = (p: P) => base(<><path d="M10 4.5H6.5A1.5 1.5 0 0 0 5 6v12
 export const Clipboard = (p: P) => base(<><rect x="6" y="5" width="12" height="15" rx="2" /><path d="M9.5 5V4h5v1M9.5 11h5M9.5 15h3" /></>, p);
 export const Plus = (p: P) => base(<path d="M12 5v14M5 12h14" />, p);
 export const Chevron = (p: P) => base(<path d="M9 6l6 6-6 6" />, p);
+export const Play = (p: P) => base(<path d="M8 5.5v13l11-6.5z" fill="currentColor" />, p);
+export const Pause = (p: P) => base(<><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor" /><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor" /></>, p);
+export const SkipNext = (p: P) => base(<><path d="M6 6l9 6-9 6z" fill="currentColor" /><path d="M18 6v12" /></>, p);
+export const SkipPrev = (p: P) => base(<><path d="M18 6l-9 6 9 6z" fill="currentColor" /><path d="M6 6v12" /></>, p);
+export const Note = (p: P) => base(<><path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></>, p);
+export const Download = (p: P) => base(<path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" />, p);
+export const Flag = (p: P) => base(<path d="M6 21V4m0 0h11l-2 4 2 4H6" />, p);

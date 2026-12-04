@@ -17,6 +17,7 @@ const Admin = page(() => import('./pages/Admin')), Discover = page(() => import(
 const Analytics = page(() => import('./pages/Business')), Social = page(() => import('./pages/Social'));
 const MyCampaigns = page(() => import('./pages/MyCampaigns')), CampaignForm = page(() => import('./pages/MyCampaigns'), 'CampaignForm'), CampaignStats = page(() => import('./pages/MyCampaigns'), 'CampaignStats');
 const CampaignReview = page(() => import('./pages/MyCampaigns'), 'CampaignReview');
+const Music = page(() => import('./pages/Music')), MusicStudio = page(() => import('./pages/MusicStudio'));
 const Surveys = page(() => import('./pages/Surveys')), SurveyRunner = page(() => import('./pages/Surveys'), 'SurveyRunner');
 
 const Loading = () => <p role="status" className="p-8 text-center text-sm text-slate-500">Loading…</p>;
@@ -59,6 +60,8 @@ export default function App() {
           <Route path="/wallet" element={<Wallet />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/social" element={<Social />} />
+          <Route path="/music" element={<Music />} />
+          <Route path="/music/upload" element={<MusicStudio />} />
           <Route path="/surveys" element={<Surveys />} />
           <Route path="/surveys/:id" element={<SurveyRunner />} />
           <Route path="/admin" element={<Admin />} />
