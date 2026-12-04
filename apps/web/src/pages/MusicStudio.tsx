@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import { useMe } from '../lib/auth';
+import { compressImage } from '../lib/image';
 import { fmtCount, type Track } from '../lib/player';
 import { btn, btn2, card, input } from '../lib/ui';
 import { Badge, Field, PageTitle, Section } from '../components/Ui';
@@ -53,7 +54,7 @@ export default function MusicStudio() {
       <PageTitle title="Upload music" sub="Share your song. Anyone can stream and download it free." action={<Link to="/music" className={`${btn2} !px-4 !py-2.5`}>Browse</Link>} />
       <Section title="Song details">
         <Field label="Audio file" hint="MP3, M4A or OGG, up to 15 MB"><input type="file" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-500/10 file:px-3 file:py-2 file:font-semibold file:text-brand-600 dark:file:text-brand-400" onChange={(e) => pickAudio(e.target.files?.[0] ?? null)} /></Field>
-        <Field label="Cover art (optional)" hint="JPG, PNG or WEBP, up to 2 MB"><input type="file" accept="image/*" className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-500/10 file:px-3 file:py-2 file:font-semibold file:text-brand-600 dark:file:text-brand-400" onChange={(e) => setCover(e.target.files?.[0] ?? null)} /></Field>
+        <Field label="Cover art (optional)" hint="JPG, PNG or WEBP, up to 2 MB"><input type="file" accept="image/*" className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-500/10 file:px-3 file:py-2 file:font-semibold file:text-brand-600 dark:file:text-brand-400" onChange={async (e) => { const x = e.target.files?.[0]; setCover(x ? await compressImage(x, 800) : null); }} /></Field>
         <Field label="Song title"><input className={input} value={f.title} maxLength={80} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
         <Field label="Artist name"><input className={input} value={artist} maxLength={60} onChange={(e) => setF({ ...f, artist: e.target.value })} /></Field>
         <Field label="Genre"><select className={input} value={f.genre} onChange={(e) => setF({ ...f, genre: e.target.value })}>{GENRES.map((g) => <option key={g}>{g}</option>)}</select></Field>

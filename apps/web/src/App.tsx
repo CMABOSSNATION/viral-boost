@@ -17,6 +17,7 @@ const Admin = page(() => import('./pages/Admin')), Discover = page(() => import(
 const Analytics = page(() => import('./pages/Business')), Social = page(() => import('./pages/Social'));
 const MyCampaigns = page(() => import('./pages/MyCampaigns')), CampaignForm = page(() => import('./pages/MyCampaigns'), 'CampaignForm'), CampaignStats = page(() => import('./pages/MyCampaigns'), 'CampaignStats');
 const CampaignReview = page(() => import('./pages/MyCampaigns'), 'CampaignReview');
+const Market = page(() => import('./pages/Market')), MarketItem = page(() => import('./pages/MarketItem')), MarketSell = page(() => import('./pages/MarketSell'));
 const Music = page(() => import('./pages/Music')), MusicStudio = page(() => import('./pages/MusicStudio'));
 const Surveys = page(() => import('./pages/Surveys')), SurveyRunner = page(() => import('./pages/Surveys'), 'SurveyRunner');
 
@@ -60,6 +61,9 @@ export default function App() {
           <Route path="/wallet" element={<Wallet />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/social" element={<Social />} />
+          <Route path="/market" element={<Market />} />
+          <Route path="/market/sell" element={<MarketSell />} />
+          <Route path="/market/:id" element={<MarketItem />} />
           <Route path="/music" element={<Music />} />
           <Route path="/music/upload" element={<MusicStudio />} />
           <Route path="/surveys" element={<Surveys />} />
