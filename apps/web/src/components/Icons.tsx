@@ -41,5 +41,5 @@ export const Note = (p: P) => base(<><path d="M9 18V6l10-2v12" /><circle cx="6.5
 export const Download = (p: P) => base(<path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" />, p);
 export const Flag = (p: P) => base(<path d="M6 21V4m0 0h11l-2 4 2 4H6" />, p);
 export const Bag = (p: P) => base(<><path d="M5 8h14l-1 12H6z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></>, p);
-export const Phone = (p: P) => base(<path d="M6.5 4h3l1.5 4-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4.5 6a2 2 0 0 1 2-2z" />, p);
+export const Call = (p: P) => base(<path d="M6.5 4h3l1.5 4-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4.5 6a2 2 0 0 1 2-2z" />, p);
 export const Chat = (p: P) => base(<path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z" />, p);

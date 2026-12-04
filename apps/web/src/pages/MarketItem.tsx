@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import { btn, btn2, card, when } from '../lib/ui';
-import { Chat, Flag, Phone } from '../components/Icons';
+import { Call, Chat, Flag } from '../components/Icons';
 import { price, type Listing } from './Market';
 
 interface Detail extends Listing { description: string; seller: string; mine: boolean; phone: string | null; photos: string[]; boostCost: number; boostDays: number }
@@ -41,7 +41,7 @@ export default function MarketItem() {
       {!d.mine && d.status === 'active' && d.phone && (
         <div className="grid grid-cols-2 gap-3">
           <a href={wa} target="_blank" rel="noopener noreferrer" className={`${btn} !bg-emerald-600 hover:!bg-emerald-700`}><Chat />WhatsApp</a>
-          <a href={`tel:+${d.phone}`} className={btn2}><Phone />Call</a>
+          <a href={`tel:+${d.phone}`} className={btn2}><Call />Call</a>
         </div>
       )}
       <div className="rounded-xl border border-amber-300/60 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-200">
