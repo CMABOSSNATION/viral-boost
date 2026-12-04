@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { compressImage } from '../lib/image';
-import { btn, btn2, card, input } from '../lib/ui';
+import { btn, btn2, card, input, ugx } from '../lib/ui';
 import { Badge, Field, PageTitle, Section } from '../components/Ui';
 import { price, type Listing } from './Market';
 
 export default function MarketSell() {
   const qc = useQueryClient();
-  const meta = useQuery({ queryKey: ['market-meta'], queryFn: () => api<{ categories: string[]; boostCost: number; maxPhotos: number }>('/market/meta'), staleTime: 3600_000 });
+  const meta = useQuery({ queryKey: ['market-meta'], queryFn: () => api<{ categories: string[]; boostCost: number; maxPhotos: number; commissionPercent: number; minPrice: number }>('/market/meta'), staleTime: 3600_000 });
   const mine = useQuery({ queryKey: ['market-mine'], queryFn: () => api<{ listings: Listing[] }>('/market/mine') });
   const [f, setF] = useState({ title: '', description: '', price: '' as number | '', category: '', condition: 'used', location: '', phone: '', rules: false });
   const [photos, setPhotos] = useState<File[]>([]); const [previews, setPreviews] = useState<string[]>([]);
@@ -53,12 +53,13 @@ export default function MarketSell() {
         <Field label="Title"><input className={input} value={f.title} maxLength={80} placeholder="e.g. Samsung Galaxy A14, 64GB" onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
         <Field label="Description" hint={`${f.description.length}/1000`}><textarea className={input} rows={4} maxLength={1000} placeholder="Condition, size, what is included, why you are selling" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Price (UGX)" hint="Enter 0 for negotiable"><input type="number" inputMode="numeric" min={0} className={input} value={f.price} onChange={(e) => setF({ ...f, price: e.target.value === '' ? '' : Number(e.target.value) })} /></Field>
+          <Field label="Price (UGX)" hint={`At least ${ugx(meta.data?.minPrice ?? 500)}. Buyers pay inside the app.`}><input type="number" inputMode="numeric" min={0} className={input} value={f.price} onChange={(e) => setF({ ...f, price: e.target.value === '' ? '' : Number(e.target.value) })} /></Field>
           <Field label="Condition"><select className={input} value={f.condition} onChange={(e) => setF({ ...f, condition: e.target.value })}><option value="new">New</option><option value="used">Used</option><option value="na">Not applicable</option></select></Field>
         </div>
+        {meta.data && typeof f.price === 'number' && f.price >= meta.data.minPrice && <p className="rounded-xl bg-brand-500/10 p-3 text-xs">When it sells you receive <b>{ugx(f.price - Math.round((f.price * meta.data.commissionPercent) / 100))}</b> after Viral Boost's {meta.data.commissionPercent}% commission. You are paid after the buyer confirms delivery.</p>}
         <Field label="Category"><select className={input} value={category} onChange={(e) => setF({ ...f, category: e.target.value })}>{meta.data?.categories.map((c) => <option key={c}>{c}</option>)}</select></Field>
         <Field label="Location" hint="Town and area, e.g. Kampala, Ntinda"><input className={input} value={f.location} maxLength={60} onChange={(e) => setF({ ...f, location: e.target.value })} /></Field>
-        <Field label="Phone or WhatsApp number" hint="Shown only to signed-in members"><input className={input} type="tel" inputMode="tel" value={f.phone} placeholder="07XXXXXXXX" onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
+        <Field label="Phone number for delivery" hint="Shared with the buyer only after they have paid, so you can arrange delivery"><input className={input} type="tel" inputMode="tel" value={f.phone} placeholder="07XXXXXXXX" onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
         <label className="flex items-start gap-2.5 text-sm"><input type="checkbox" className="mt-1 h-4 w-4" checked={f.rules} onChange={(e) => setF({ ...f, rules: e.target.checked })} />
           <span>This item is legal, belongs to me, and is not a weapon, drug, stolen or adult item.</span></label>
       </Section>

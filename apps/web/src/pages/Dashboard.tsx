@@ -26,6 +26,8 @@ const LINKS = [
   { to: '/wallet', label: 'Wallet', hint: 'History and payments', Icon: Wallet },
   { to: '/music/upload', label: 'Upload music', hint: 'Share your songs free', Icon: Note },
   { to: '/market/sell', label: 'Sell an item', hint: 'List it free', Icon: Bag },
+  { to: '/orders', label: 'My orders', hint: 'Buying and selling', Icon: Bag },
+  { to: '/earnings', label: 'Earnings', hint: 'Withdraw to mobile money', Icon: Wallet },
 ];
 const h2 = 'font-display text-base font-bold';
 

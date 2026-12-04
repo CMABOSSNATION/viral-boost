@@ -2,6 +2,7 @@ import { getGateway, type PaymentEnv, type PaymentStatus, type StatusResult } fr
 import { creditPurchase } from './ledger';
 import { fulfillSubscription } from './subscription';
 import { notify } from '../lib/notify';
+import { ORDER_PLAN_ID, fulfillOrderPayment, cancelOrderForPayment } from '../market/orders';
 
 export class PaymentError extends Error {
   constructor(public status: number, message: string, public paymentId?: string) { super(message); }
@@ -66,6 +67,16 @@ export async function initiateSubscription(env: PaymentEnv, input: {
   return startPayment(env, input, { kind: 'subscription', itemId: plan.id, name: plan.name, amount: plan.price_ugx, coins: 0, description: `VIRAL BOOST ${plan.name} plan` });
 }
 
+/** Start the mobile-money payment for a marketplace order. Price always comes from the order row, never from the client. */
+export async function initiateOrderPayment(env: PaymentEnv, input: { userId: string; orderId: string; phone: string; network: 'MTN' | 'AIRTEL'; idempotencyKey?: string }): Promise<PaymentRow> {
+  const o = await env.DB.prepare(`SELECT id, title, price_ugx FROM orders WHERE id=? AND buyer_id=? AND status='awaiting_payment'`)
+    .bind(input.orderId, input.userId).first<{ id: string; title: string; price_ugx: number }>();
+  if (!o) throw new PaymentError(404, 'Order not available');
+  const p = await startPayment(env, input, { kind: 'subscription', itemId: ORDER_PLAN_ID, name: `Order: ${o.title}`.slice(0, 80), amount: o.price_ugx, coins: 0, description: `VIRAL BOOST order ${o.id.slice(0, 8)}` });
+  await env.DB.prepare(`UPDATE orders SET payment_id=?, buyer_phone=? WHERE id=? AND payment_id IS NULL`).bind(p.id, p.phone, o.id).run();
+  return p;
+}
+
 async function startPayment(env: PaymentEnv, input: { userId: string; phone: string; network: 'MTN' | 'AIRTEL'; idempotencyKey?: string }, item: Item): Promise<PaymentRow> {
   const db = env.DB;
   const phone = normalizeUgPhone(input.phone);
@@ -118,7 +129,9 @@ async function startPayment(env: PaymentEnv, input: { userId: string; phone: str
 /** Provider status is the only source of truth. Never called with client-supplied data. */
 /** Deliver what was paid for. Both paths are atomic + idempotent; caller must have verified success with the provider. */
 async function fulfil(db: D1Database, p: PaymentRow, providerStatus: string) {
-  if (p.kind === 'subscription') {
+  if (p.kind === 'subscription' && p.plan_id === ORDER_PLAN_ID) {
+    await fulfillOrderPayment(db, p, providerStatus);   // marketplace order: hold the money, notify buyer and seller
+  } else if (p.kind === 'subscription') {
     const r = await fulfillSubscription(db, p.id, providerStatus);
     if (r === 'activated') await notify(db, p.user_id, 'subscription_update', 'Subscription active', `Your ${p.package_name} plan is now active.`);
   } else {
@@ -147,7 +160,10 @@ async function applyStatus(env: PaymentEnv, p: PaymentRow, st: StatusResult): Pr
     const res = await db.prepare(`UPDATE payments SET status=?, provider_status=?, failure_reason=COALESCE(failure_reason,?), updated_at=?
                       WHERE id=? AND status IN ('pending','expired')`)
       .bind(st.status, st.providerStatus ?? st.status, `provider: ${st.providerStatus ?? st.status}`, now, p.id).run();
-    if (res.meta.changes > 0) await notify(db, p.user_id, 'payment_failed', 'Payment not completed', `Your payment ${p.reference} was not completed. No coins were added.`);
+    if (res.meta.changes > 0) {
+      if (p.plan_id === ORDER_PLAN_ID) await cancelOrderForPayment(db, p.id);
+      await notify(db, p.user_id, 'payment_failed', 'Payment not completed', `Your payment ${p.reference} was not completed. ${p.plan_id === ORDER_PLAN_ID ? 'No money was taken.' : 'No coins were added.'}`);
+    }
     await touch();
   } else {
     // pending / unknown / not found -> never credit; expire when past deadline

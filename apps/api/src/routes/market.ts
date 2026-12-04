@@ -4,6 +4,7 @@ import type { Env } from '../env';
 import { requireAuth, requireVerified, requireAdmin, type SessionUser } from '../middleware/auth';
 import { rateLimit } from '../lib/ratelimit';
 import { applyLedger } from '../lib/wallet';
+import { marketSettings } from '../lib/money';
 import { sniff } from './files';
 
 type Ctx = { Bindings: Env; Variables: { user: SessionUser | null } };
@@ -15,6 +16,7 @@ const CONDITIONS = ['new', 'used', 'na'] as const;
 const BOOST_COST = 100;            // Social Coins
 const BOOST_DAYS = 7;
 const MAX_PHOTOS = 4;
+const MIN_PRICE = 500;             // UGX: every item must have a real price because buying happens inside the app
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const MAX_ACTIVE_PER_USER = 30;
 const AUTO_HIDE_REPORTS = 3;
@@ -36,7 +38,7 @@ const summary = (r: any, now: string) => ({
 });
 const BASE = `SELECT l.*, (SELECT COUNT(*) FROM listing_photos p WHERE p.listing_id=l.id) AS photos FROM listings l`;
 
-marketRoutes.get('/meta', (c) => c.json({ categories: CATEGORIES, boostCost: BOOST_COST, boostDays: BOOST_DAYS, maxPhotos: MAX_PHOTOS }));
+marketRoutes.get('/meta', async (c) => c.json({ categories: CATEGORIES, boostCost: BOOST_COST, boostDays: BOOST_DAYS, maxPhotos: MAX_PHOTOS, commissionPercent: (await marketSettings(c.env.DB)).commissionPercent, minPrice: MIN_PRICE }));
 
 // ── browse ──
 marketRoutes.get('/', async (c) => {
@@ -72,7 +74,7 @@ marketRoutes.post('/', requireAuth, requireVerified, async (c) => {
   const meta = z.object({
     title: z.string().trim().min(3, 'Enter a title (at least 3 letters)').max(80),
     description: z.string().trim().min(10, 'Describe the item (at least 10 characters)').max(1000),
-    price: z.coerce.number({ invalid_type_error: 'Enter the price' }).int().min(0).max(1_000_000_000),
+    price: z.coerce.number({ invalid_type_error: 'Enter the price' }).int().min(MIN_PRICE, `The price must be at least UGX ${MIN_PRICE}`).max(1_000_000_000),
     category: z.enum(CATEGORIES),
     condition: z.enum(CONDITIONS),
     location: z.string().trim().min(2, 'Enter where the item is').max(60),
@@ -127,7 +129,9 @@ marketRoutes.get('/:id', async (c) => {
   const mine = me?.id === r.owner_id;
   if (!mine) await c.env.DB.prepare(`UPDATE listings SET views = views + 1 WHERE id=?`).bind(id).run();
   return c.json({
-    ...summary(r, now), description: r.description, seller: r.seller, mine, phone: me ? r.phone : null,
+    ...summary(r, now), description: r.description, seller: r.seller, mine,
+    canBuy: r.status === 'active' && !mine && r.price_ugx >= MIN_PRICE && !(r.reserved_until && r.reserved_until > now),
+    reserved: !!(r.reserved_until && r.reserved_until > now), commissionPercent: mine ? (await marketSettings(c.env.DB)).commissionPercent : undefined,
     photos: Array.from({ length: r.photos }, (_, i) => `/api/market/${id}/photo/${i}`),
     boostCost: BOOST_COST, boostDays: BOOST_DAYS,
   });

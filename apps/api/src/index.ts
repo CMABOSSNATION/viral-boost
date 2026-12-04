@@ -10,6 +10,8 @@ import { adminCampaignRoutes } from './routes/admin-campaigns';
 import { fileRoutes } from './routes/files';
 import { musicRoutes, adminMusicRoutes } from './routes/music';
 import { marketRoutes, adminMarketRoutes } from './routes/market';
+import { orderRoutes, moneyRoutes, adminOrderRoutes } from './routes/orders';
+import { releaseDueOrders } from './market/orders';
 import { subscriptionRoutes } from './routes/subscriptions';
 import { analyticsRoutes, adminAnalyticsRoutes } from './routes/analytics';
 import { adminUserRoutes } from './routes/admin-users';
@@ -46,6 +48,9 @@ app.route('/api/music', musicRoutes);
 app.route('/api/admin', adminMusicRoutes);
 app.route('/api/market', marketRoutes);
 app.route('/api/admin', adminMarketRoutes);
+app.route('/api/orders', orderRoutes);
+app.route('/api/money', moneyRoutes);
+app.route('/api/admin', adminOrderRoutes);
 app.route('/api', campaignRoutes);
 app.route('/api', subscriptionRoutes);
 app.route('/api', analyticsRoutes);
@@ -88,6 +93,6 @@ async function campaignTick(env: Env) {
 export default {
   fetch: app.fetch,
   scheduled(_e: ScheduledEvent, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(Promise.all([reconcileBatch(env), housekeeping(env), campaignTick(env)]));
+    ctx.waitUntil(Promise.all([reconcileBatch(env), housekeeping(env), campaignTick(env), releaseDueOrders(env.DB)]));
   },
 };

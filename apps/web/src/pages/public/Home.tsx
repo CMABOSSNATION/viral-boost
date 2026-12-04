@@ -5,9 +5,22 @@ import { useSeo } from '../../seo/useSeo';
 import { JsonLd } from '../../components/JsonLd';
 import { HeroPreview } from '../../components/HeroPreview';
 import { CoinChip, CtaBand, Is, Orbit, Section } from '../../components/PublicBits';
-import { Arrow, Bolt, Chart, Coin, Globe, Link2, Lock, Shield, Users, Eye, Phone } from '../../components/Icons';
+import { Arrow, Bag, Bolt, Chart, Coin, Globe, Link2, Lock, Megaphone, Note, Shield, Users, Eye, Phone } from '../../components/Icons';
 import { usePackages, usePlans } from '../../lib/public';
 import { ugx } from '../../lib/ui';
+
+const APP_PARTS = [
+  { i: Coin, t: 'Earn on tasks', d: 'Listen, watch, like, follow or finish custom tasks posted by creators and businesses. Rewards are paid the moment a task is verified.' },
+  { i: Note, t: 'Free music', d: 'Artists upload their songs. Everyone can stream and download them free, with charts built from real listens.' },
+  { i: Bag, t: 'Buy and sell', d: 'List anything for sale. Buyers pay inside the app with MTN MoMo or Airtel Money, and the money is held until delivery is confirmed.' },
+  { i: Megaphone, t: 'Promote anything', d: 'Pay members to listen, like, follow, share or complete a custom task for your song, video, shop or app.' },
+];
+const SAFE_BUY = [
+  { t: 'Pay in the app', d: 'Buyers pay with MTN MoMo or Airtel Money. No cash goes to a stranger in advance.' },
+  { t: 'We hold the money', d: 'The seller sees the order and arranges delivery. Until you confirm, the money stays with VIRAL BOOST.' },
+  { t: 'Confirm delivery', d: 'Tap "I received it". If something is wrong, report it and our team reviews it before anyone is paid.' },
+  { t: 'Seller gets paid', d: 'The seller\u2019s share goes to their Earnings wallet and can be withdrawn to mobile money.' },
+];
 
 const STEPS = [
   { t: 'Create an account', d: 'Sign up free and verify your email. A welcome reward is added once, after verification.' },
@@ -28,7 +41,7 @@ const TRUST = [
   { i: Coin, t: 'How rewards work', d: 'You are paid only after a task is verified on our servers: a time check, a one-attempt rule and anti-abuse limits. Opening a link alone earns nothing.' },
   { i: Eye, t: 'Campaign verification', d: 'Every campaign is reviewed before it goes live, reports pause suspicious ones, and we measure only what happens inside VIRAL BOOST.' },
   { i: Shield, t: 'Account protection', d: 'Passwords are hashed, sessions are protected, sensitive actions are rate-limited, and connected-account tokens are encrypted.' },
-  { i: Lock, t: 'Payment security', d: 'We never see your PIN. Mobile money payments are confirmed by our payment provider before anything is credited.' },
+  { i: Lock, t: 'Payment security', d: 'We never see your PIN. Mobile money payments are confirmed by our payment provider before anything is credited, and marketplace payments are held until the buyer confirms delivery.' },
 ];
 
 export default function Home() {
@@ -44,9 +57,9 @@ export default function Home() {
         <Orbit className="-left-48 top-0 h-[640px] w-[640px]" />
         <div className="wrap relative grid items-center gap-12 py-14 sm:py-24 lg:grid-cols-[1.15fr_0.85fr]">
           <div>
-            <p className="eyebrow mb-4">Promotion marketplace · Built in Uganda</p>
+            <p className="eyebrow mb-4">Earn · Listen · Shop · Promote · Built in Uganda</p>
             <h1 className="text-5xl font-extrabold leading-[1.02] sm:text-7xl">Your Social Growth <span className="grad-text">Starts Here.</span></h1>
-            <p className="mt-6 max-w-xl text-lg text-slate-600 dark:text-slate-300">Discover amazing content, earn rewards, promote your brand and connect with new audiences through one global promotional marketplace.</p>
+            <p className="mt-6 max-w-xl text-lg text-slate-600 dark:text-slate-300">Earn from simple tasks, stream and download free music, buy and sell safely with mobile money, and promote your brand to real people, all in one app.</p>
             <div className="mt-8 flex flex-wrap gap-3"><Link to="/register" className="btn-primary">Register free<Arrow /></Link><Link to="/discover" className="btn-ghost">Explore campaigns</Link></div>
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-slate-600 dark:text-slate-300">
               <li className="flex items-center gap-2"><Phone /> MTN MoMo &amp; Airtel Money</li><li className="flex items-center gap-2"><Shield /> No fake followers</li><li className="flex items-center gap-2"><Coin /> Coins never leave the platform</li></ul>
@@ -54,6 +67,27 @@ export default function Home() {
           <HeroPreview />
         </div>
       </header>
+
+      <Section eyebrow="Everything in one place" title="Earn, listen, shop and promote" intro="One account and one wallet for tasks, music, the marketplace and your own promotions.">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {APP_PARTS.map((f) => (<article key={f.t} className="panel"><span className="mb-3 grid h-11 w-11 place-items-center rounded-xl bg-brand-500/10 text-brand-600 dark:text-sun-400"><f.i width="1.4em" height="1.4em" /></span>
+            <h3 className="text-lg font-bold">{f.t}</h3><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{f.d}</p></article>))}
+        </div>
+      </Section>
+
+      <Section tone="soft" eyebrow="Safe buying and selling" title="Your payment is protected until the item arrives" intro="Every marketplace payment happens inside VIRAL BOOST, so buyers and sellers are both covered.">
+        <ol className="grid gap-4 md:grid-cols-4">
+          {SAFE_BUY.map((s, i) => (
+            <li key={s.t} className="panel"><span className="mb-3 grid h-9 w-9 place-items-center rounded-full bg-boost-btn font-display font-extrabold text-white" aria-hidden="true">{i + 1}</span>
+              <h3 className="text-lg font-bold"><span className="sr-only">Step {i + 1}: </span>{s.t}</h3><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{s.d}</p></li>))}
+        </ol>
+        <div className="panel mt-6"><h3 className="text-lg font-bold">Simple, visible fees</h3>
+          <ul className="mt-3 grid gap-2 text-sm text-slate-600 dark:text-slate-300">
+            <li><b>Buyers</b> pay the item price and nothing extra.</li>
+            <li><b>Sellers</b> pay a small commission only when an item sells. It is shown before you list, and you see exactly what you will receive.</li>
+            <li><b>Advertisers</b> pay a small service fee on top of the reward members earn.</li>
+            <li><b>Listening to and downloading music</b> is free.</li></ul></div>
+      </Section>
 
       <Section eyebrow="How it works" title="Five steps from sign-up to growth" intro="Earn first or buy coins first. Either way you stay in control of what you spend.">
         <ol className="grid gap-4 md:grid-cols-5">
@@ -71,7 +105,7 @@ export default function Home() {
             <Is yes>Label every statistic as measured here or reported by a platform</Is><Is yes>Connect social accounts read-only with official sign-in</Is></ul></div>
           <div className="panel"><h3 className="mb-4 text-lg font-bold">We never</h3><ul className="grid gap-3">
             <Is yes={false}>Use bots, fake accounts or automation</Is><Is yes={false}>Promise exact numbers on other platforms (real people decide)</Is>
-            <Is yes={false}>Ask for your social media passwords</Is><Is yes={false}>Let coins be cashed out or traded between users</Is></ul></div>
+            <Is yes={false}>Ask for your social media passwords</Is><Is yes={false}>Let Social Coins be cashed out or traded (marketplace sales are paid in shillings)</Is></ul></div>
         </div>
       </Section>
 
