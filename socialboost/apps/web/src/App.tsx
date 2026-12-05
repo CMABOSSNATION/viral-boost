@@ -1,0 +1,79 @@
+import { lazy, Suspense } from 'react';
+import { Route, Routes } from 'react-router-dom';
+import { Protected } from './lib/auth';
+import { Layout } from './components/Layout';
+import { PublicLayout } from './components/PublicLayout';
+
+// Every page is code-split: a visitor reading the pricing page never downloads the dashboard, charts or admin console.
+const page = <T extends Record<string, any>>(load: () => Promise<T>, name: keyof T = 'default') => lazy(() => load().then((m) => ({ default: m[name] })));
+const Home = page(() => import('./pages/public/Home')), HowItWorks = page(() => import('./pages/public/HowItWorks')), Features = page(() => import('./pages/public/Features'));
+const Coins = page(() => import('./pages/public/Coins')), Pricing = page(() => import('./pages/public/Pricing')), BusinessPage = page(() => import('./pages/public/Business'));
+const Creators = page(() => import('./pages/public/Creators')), Faq = page(() => import('./pages/public/Faq')), Contact = page(() => import('./pages/public/Contact'));
+const Terms = page(() => import('./pages/public/Legal'), 'Terms'), Privacy = page(() => import('./pages/public/Legal'), 'Privacy'), NotFound = page(() => import('./pages/public/NotFound'));
+const Login = page(() => import('./pages/Auth'), 'Login'), Register = page(() => import('./pages/Auth'), 'Register'), VerifyEmail = page(() => import('./pages/Auth'), 'VerifyEmail');
+const ForgotPassword = page(() => import('./pages/Auth'), 'ForgotPassword'), ResetPassword = page(() => import('./pages/Auth'), 'ResetPassword');
+const Dashboard = page(() => import('./pages/Dashboard')), Shop = page(() => import('./pages/Shop')), Wallet = page(() => import('./pages/Wallet')), Notifications = page(() => import('./pages/Notifications'));
+const Admin = page(() => import('./pages/Admin')), Discover = page(() => import('./pages/Discover')), Referrals = page(() => import('./pages/Referrals')), Plans = page(() => import('./pages/Plans'));
+const Analytics = page(() => import('./pages/Business')), Social = page(() => import('./pages/Social'));
+const MyCampaigns = page(() => import('./pages/MyCampaigns')), CampaignForm = page(() => import('./pages/MyCampaigns'), 'CampaignForm'), CampaignStats = page(() => import('./pages/MyCampaigns'), 'CampaignStats');
+const CampaignReview = page(() => import('./pages/MyCampaigns'), 'CampaignReview');
+const Orders = page(() => import('./pages/Orders')), Earnings = page(() => import('./pages/Earnings'));
+const Market = page(() => import('./pages/Market')), MarketItem = page(() => import('./pages/MarketItem')), MarketSell = page(() => import('./pages/MarketSell'));
+const Music = page(() => import('./pages/Music')), MusicStudio = page(() => import('./pages/MusicStudio'));
+const Surveys = page(() => import('./pages/Surveys')), SurveyRunner = page(() => import('./pages/Surveys'), 'SurveyRunner');
+
+const Loading = () => <p role="status" className="p-8 text-center text-sm text-slate-500">Loading…</p>;
+
+export default function App() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/how-it-works" element={<HowItWorks />} />
+          <Route path="/features" element={<Features />} />
+          <Route path="/coins" element={<Coins />} />
+          <Route path="/pricing" element={<Pricing />} />
+          <Route path="/business" element={<BusinessPage />} />
+          <Route path="/creators" element={<Creators />} />
+          <Route path="/faq" element={<Faq />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route element={<Protected><Layout /></Protected>}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/discover" element={<Discover />} />
+          <Route path="/campaigns" element={<MyCampaigns />} />
+          <Route path="/campaigns/new" element={<CampaignForm />} />
+          <Route path="/campaigns/:id/edit" element={<CampaignForm />} />
+          <Route path="/campaigns/:id/stats" element={<CampaignStats />} />
+          <Route path="/campaigns/:id/review" element={<CampaignReview />} />
+          <Route path="/analytics" element={<Analytics />} />
+          <Route path="/referrals" element={<Referrals />} />
+          <Route path="/plans" element={<Plans />} />
+          <Route path="/shop" element={<Shop />} />
+          <Route path="/wallet" element={<Wallet />} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/social" element={<Social />} />
+          <Route path="/orders" element={<Orders />} />
+          <Route path="/earnings" element={<Earnings />} />
+          <Route path="/market" element={<Market />} />
+          <Route path="/market/sell" element={<MarketSell />} />
+          <Route path="/market/:id" element={<MarketItem />} />
+          <Route path="/music" element={<Music />} />
+          <Route path="/music/upload" element={<MusicStudio />} />
+          <Route path="/surveys" element={<Surveys />} />
+          <Route path="/surveys/:id" element={<SurveyRunner />} />
+          <Route path="/admin" element={<Admin />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  );
+}
