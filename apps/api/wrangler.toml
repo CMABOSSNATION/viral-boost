@@ -26,7 +26,7 @@ LIVEPAY_WEBHOOK_URL = "https://viralboost.cmaraphael90.workers.dev/api/webhooks/
 ADMIN_EMAILS = "cmaraphael90@gmail.com"             # granted admin after verifying this mailbox
 SUPPORT_EMAIL = "cmaraphael90@gmail.com"         # contact-form messages are emailed here (they are always stored in Admin > Inbox)
 # META_GRAPH_VERSION = "v25.0"               # only change when you upgrade your Meta app
-EMAIL_FROM = "VIRAL BOOST <onboarding@resend.dev>"
+EMAIL_FROM = "VIRAL BOOST <no-reply@viral-boost.shop>"
 
 # Campaign image/video uploads. Optional: campaigns work without it.
 # 1) Create the bucket (Cloudflare dashboard > R2 > Create bucket: socialboost-files)
