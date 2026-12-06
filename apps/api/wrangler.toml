@@ -20,8 +20,8 @@ crons = ["* * * * *"]                        # payment reconcile + housekeeping
 
 [vars]
 ENVIRONMENT = "production"
-APP_URL = "https://viralboost.cmaraphael90.workers.dev"
-APP_ORIGIN = "https://viralboost.cmaraphael90.workers.dev"
+APP_URL = "https://viral-boost.shop"
+APP_ORIGIN = "https://viral-boost.shop,https://www.viral-boost.shop,https://viralboost.cmaraphael90.workers.dev"
 LIVEPAY_WEBHOOK_URL = "https://viralboost.cmaraphael90.workers.dev/api/webhooks/livepay"
 ADMIN_EMAILS = "cmaraphael90@gmail.com"             # granted admin after verifying this mailbox
 SUPPORT_EMAIL = "cmaraphael90@gmail.com"         # contact-form messages are emailed here (they are always stored in Admin > Inbox)
