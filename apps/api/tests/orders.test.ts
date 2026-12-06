@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { openDevDb, runMigrations } from '../dev/db';
 import { fulfillOrderPayment, releaseOrder, refundOrder, releaseDueOrders, ORDER_PLAN_ID } from '../src/market/orders';
 import { applyMoney, moneyBalance } from '../src/lib/money';
+import { sendGift } from '../src/market/gifts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { raw, d1 } = openDevDb(join(mkdtempSync(join(tmpdir(), 'sb-')), 'orders.db'));
@@ -103,4 +104,18 @@ test('auto-release pays the seller when the buyer never answers', async () => {
   await releaseDueOrders(db);
   assert.equal(orderStatus(o.id), 'completed');
   assert.equal(await moneyBalance(db, seller), 9300);
+});
+
+test('a gift moves money from the fan to the artist after commission, once, and only with enough balance', async () => {
+  const artist = user('artist'), fan = user('fan'); const tid = crypto.randomUUID();
+  raw.prepare(`INSERT INTO tracks (id,owner_id,title,artist_name,genre,audio_key,audio_mime,audio_bytes,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)`)
+    .run(tid, artist, 'Song', 'Star', 'Pop', 'music/x.mp3', 'audio/mpeg', 1000, now(), now());
+  assert.deepEqual(await sendGift(db, { trackId: tid, fromUserId: fan, amount: 5000, commissionPercent: 10 }), { ok: false, code: 'insufficient' });
+  await applyMoney(db, { userId: fan, amount: 8000, type: 'adjustment', reference: `top:${fan}`, description: 'test top-up' });
+  const r = await sendGift(db, { trackId: tid, fromUserId: fan, amount: 5000, commissionPercent: 10 });
+  assert.equal(r.ok, true);
+  assert.equal(await moneyBalance(db, fan), 3000);
+  assert.equal(await moneyBalance(db, artist), 4500);
+  assert.deepEqual(await sendGift(db, { trackId: tid, fromUserId: artist, amount: 1000, commissionPercent: 10 }), { ok: false, code: 'own' });
+  assert.equal(await moneyBalance(db, artist), 4500);
 });

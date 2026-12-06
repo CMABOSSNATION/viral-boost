@@ -35,8 +35,8 @@ function Shell() {
       <header className="sticky top-0 z-30 mb-5 flex items-center justify-between gap-2 border-b border-slate-200/70 bg-paper/85 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md dark:border-white/10 dark:bg-ink/85">
         <Link to="/dashboard" aria-label="VIRAL BOOST home"><Logo size={30} /></Link>
         <div className="flex items-center gap-2">
-          <Link to="/wallet" aria-label={`Balance ${w.data?.balance ?? 0} Social Coins`} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-sun-500/15 px-3 text-sm font-bold tabular-nums text-sun-800 dark:text-sun-400">
-            <span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded-full bg-sun-500 text-[9px] font-black text-ink">SC</span>{w.data ? w.data.balance.toLocaleString('en-US') : '—'}
+          <Link to="/wallet" aria-label={`Wallet balance UGX ${w.data?.balance ?? 0}`} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-sun-500/15 px-3 text-sm font-bold tabular-nums text-sun-800 dark:text-sun-400">
+            <span aria-hidden="true" className="text-[10px] font-black">UGX</span>{w.data ? w.data.balance.toLocaleString('en-US') : '—'}
           </Link>
           <ThemeToggle />
           <button onClick={async () => { await logout(); nav('/login'); }} aria-label="Log out" title="Log out" className="grid h-10 w-10 place-items-center rounded-xl border border-ink/15 hover:bg-ink/5 dark:border-white/20 dark:hover:bg-white/10"><Logout /></button>

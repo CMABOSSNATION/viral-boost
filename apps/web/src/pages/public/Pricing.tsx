@@ -40,7 +40,7 @@ export default function Pricing() {
         </Section>
       )}
       <Section eyebrow="Campaign costs" title="What a campaign costs">
-        <p className="max-w-2xl text-slate-600 dark:text-slate-300">You choose the reward each visitor receives and your total budget in Social Coins. Each verified visit costs that reward plus a platform fee{cfg.data ? ` (currently ${cfg.data.feePercent}%)` : ''}. The exact cost per visit is shown before you submit, and unused budget is returned to your wallet.</p>
+        <p className="max-w-2xl text-slate-600 dark:text-slate-300">The pay for each task is set by VIRAL BOOST and you choose your total budget in Uganda shillings. Each verified visit costs that reward plus a platform fee{cfg.data ? ` (currently ${cfg.data.feePercent}%)` : ''}. The exact cost per visit is shown before you submit, and unused budget is returned to your wallet.</p>
         <p className="mt-4"><Link to="/business" className="font-semibold text-brand-600 hover:underline dark:text-sun-400">Try the cost estimator<Arrow className="ml-1 inline" /></Link></p>
       </Section>
       <CtaBand title="Start free today" body="No card. No contract. Upgrade only when it helps." />

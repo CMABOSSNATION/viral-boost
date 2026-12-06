@@ -1,35 +1,35 @@
+import { applyLedger, type LedgerType } from './wallet';
 import { getSetting } from './settings';
 
-/** UGX earnings wallet (marketplace sales, refunds, withdrawals). Separate from Social Coins. */
-export type MoneyType = 'sale' | 'refund' | 'withdrawal' | 'withdrawal_reversal' | 'adjustment';
+/**
+ * The wallet is real money: `wallets.balance` is Uganda shillings. Marketplace sales, refunds, withdrawals, gifts, task pay,
+ * deposits and campaign budgets all use this one balance and the same atomic, idempotent ledger (lib/wallet.ts).
+ */
+export type MoneyType = 'sale' | 'refund' | 'withdrawal' | 'withdrawal_reversal' | 'adjustment' | 'gift';
 export type MoneyResult = 'applied' | 'duplicate' | 'insufficient';
 
+const LEDGER_TYPE: Record<MoneyType, LedgerType> = {
+  sale: 'reward', gift: 'reward', refund: 'refund', withdrawal_reversal: 'refund', withdrawal: 'spend', adjustment: 'admin_adjustment',
+};
+
 export async function moneyBalance(db: D1Database, userId: string): Promise<number> {
-  const r = await db.prepare(`SELECT COALESCE(SUM(amount_ugx),0) AS b FROM money_ledger WHERE user_id=?`).bind(userId).first<{ b: number }>();
-  return r?.b ?? 0;
+  const r = await db.prepare(`SELECT balance FROM wallets WHERE user_id=?`).bind(userId).first<{ balance: number }>();
+  return r?.balance ?? 0;
 }
 
-/**
- * Apply one ledger entry exactly once (UNIQUE reference). A debit is refused in the same statement if it would take the balance below zero,
- * so two simultaneous withdrawals can never overdraw the wallet.
- */
-export async function applyMoney(db: D1Database, e: { userId: string; amount: number; type: MoneyType; reference: string; description: string }): Promise<MoneyResult> {
-  const res = await db.prepare(
-    `INSERT OR IGNORE INTO money_ledger (id,user_id,amount_ugx,type,reference,description,created_at)
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
-      WHERE (SELECT COALESCE(SUM(amount_ugx),0) FROM money_ledger WHERE user_id=?2) + ?3 >= 0`,
-  ).bind(crypto.randomUUID(), e.userId, e.amount, e.type, e.reference, e.description, new Date().toISOString()).run();
-  if (res.meta.changes === 1) return 'applied';
-  const dup = await db.prepare(`SELECT 1 FROM money_ledger WHERE reference=?`).bind(e.reference).first();
-  return dup ? 'duplicate' : 'insufficient';
+/** One ledger entry, applied exactly once per `reference`. A debit is refused if it would take the balance below zero. */
+export function applyMoney(db: D1Database, e: { userId: string; amount: number; type: MoneyType; reference: string; description: string }): Promise<MoneyResult> {
+  return applyLedger(db, { userId: e.userId, type: LEDGER_TYPE[e.type], amount: e.amount, reference: e.reference, description: e.description });
 }
 
-export interface MarketSettings { commissionPercent: number; autoReleaseDays: number; minWithdrawal: number }
+export interface MarketSettings { commissionPercent: number; autoReleaseDays: number; minWithdrawal: number; giftCommissionPercent: number; boostUgx: number }
 export async function marketSettings(db: D1Database): Promise<MarketSettings> {
-  const [commissionPercent, autoReleaseDays, minWithdrawal] = await Promise.all([
+  const [commissionPercent, autoReleaseDays, minWithdrawal, giftCommissionPercent, boostUgx] = await Promise.all([
     getSetting<number>(db, 'market_commission_percent', 7),
     getSetting<number>(db, 'market_auto_release_days', 7),
     getSetting<number>(db, 'min_withdrawal_ugx', 5000),
+    getSetting<number>(db, 'gift_commission_percent', 10),
+    getSetting<number>(db, 'market_boost_ugx', 1000),
   ]);
-  return { commissionPercent, autoReleaseDays, minWithdrawal };
+  return { commissionPercent, autoReleaseDays, minWithdrawal, giftCommissionPercent, boostUgx };
 }

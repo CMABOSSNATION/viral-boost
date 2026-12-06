@@ -67,7 +67,7 @@ export default function Orders() {
   const refresh = () => { qc.invalidateQueries({ queryKey: ['orders'] }); qc.invalidateQueries({ queryKey: ['earnings'] }); qc.invalidateQueries({ queryKey: ['notifications'] }); };
   return (
     <div className="space-y-4 px-4">
-      <PageTitle title="My orders" sub="Payments are held safely until delivery is confirmed" action={<Link to="/earnings" className={`${btn2} !px-4 !py-2.5`}>Earnings</Link>} />
+      <PageTitle title="My orders" sub="Payments are held safely until delivery is confirmed" action={<Link to="/wallet" className={`${btn2} !px-4 !py-2.5`}>Wallet</Link>} />
       <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-white/5" role="tablist">
         {(['buying', 'selling'] as const).map((t) => <button key={t} role="tab" aria-selected={role === t} onClick={() => setRole(t)} className={`rounded-xl px-3 py-2.5 text-sm font-semibold capitalize transition ${role === t ? 'bg-white text-brand-700 shadow-sm dark:bg-ink-700 dark:text-white' : 'text-slate-500'}`}>{t === 'buying' ? 'I am buying' : 'I am selling'}</button>)}
       </div>

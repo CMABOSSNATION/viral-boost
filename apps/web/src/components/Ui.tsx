@@ -54,12 +54,12 @@ export function Badge({ status, children }: { status: string; children?: ReactNo
   return <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${TONES[STATUS_TONE[status] ?? 'grey']}`}>{children ?? status.replace('_', ' ')}</span>;
 }
 
-/** Gold pill used wherever an amount of Social Coins is shown. */
+/** Gold pill used wherever an amount of money (UGX) is shown. */
 export function Coins({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <span className={`inline-flex items-center gap-1 rounded-full bg-sun-500/15 px-2.5 py-0.5 text-sm font-bold tabular-nums text-sun-800 dark:text-sun-400 ${className}`}>{children}<span className="text-[0.7em] font-extrabold">SC</span></span>;
+  return <span className={`inline-flex items-center gap-1 rounded-full bg-sun-500/15 px-2.5 py-0.5 text-sm font-bold tabular-nums text-sun-800 dark:text-sun-400 ${className}`}><span className="text-[0.7em] font-extrabold">UGX</span>{typeof children === 'number' ? children.toLocaleString('en-US') : children}</span>;
 }
 
-/** The balance card: the one memorable object in the app. Gold coin rings sit behind the figure. */
+/** The balance card: the one memorable object in the app. Gold rings sit behind the figure. */
 export function BalanceCard({ label, balance, sub, children }: { label: string; balance?: number; sub?: ReactNode; children?: ReactNode }) {
   return (
     <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1d1565] via-[#3a2cb8] to-[#6a35c9] p-5 text-white shadow-lift">
@@ -68,7 +68,7 @@ export function BalanceCard({ label, balance, sub, children }: { label: string; 
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-brand-400/20 blur-2xl" />
       <p className="relative text-sm font-medium text-white/75">{label}</p>
       <p className="relative mt-1.5 flex items-baseline gap-2 font-display text-[2.75rem] font-extrabold leading-none tabular-nums">
-        {balance === undefined ? '—' : balance.toLocaleString('en-US')}<span className="text-lg font-bold text-sun-400">SC</span>
+        <span className="text-lg font-bold text-sun-400">UGX</span>{balance === undefined ? '—' : balance.toLocaleString('en-US')}
       </p>
       {sub && <p className="relative mt-2 text-sm text-white/75">{sub}</p>}
       {children && <div className="relative mt-4 flex flex-wrap gap-2">{children}</div>}

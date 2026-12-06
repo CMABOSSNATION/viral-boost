@@ -16,7 +16,7 @@ export default function Referrals() {
       <h1 className="text-xl font-semibold">Referrals</h1>
       {d && (<>
         <div className={`${card} space-y-2`}>
-          <p className="text-sm">Earn <b>{d.rewardCoins} SC</b> when someone you invite verifies their email and completes their first real task.</p>
+          <p className="text-sm">Earn <b>UGX {d.rewardCoins}</b> when someone you invite verifies their email and completes their first real task.</p>
           <p className="break-all rounded-lg bg-slate-100 p-2 text-sm dark:bg-slate-800">{d.link}</p>
           <div className="flex gap-2"><button className={btn} onClick={share}>{copied ? 'Copied' : 'Share link'}</button><span className="self-center text-sm">Code: <b>{d.code}</b></span></div>
         </div>

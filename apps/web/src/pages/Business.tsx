@@ -22,12 +22,12 @@ export default function Business() {
         <p className="text-xs text-slate-500">{d.note} Data quality: <b>{d.dataQuality}</b>.</p>
         <div className="grid grid-cols-2 gap-2">
           <Stat k="Views in VIRAL BOOST" v={d.totals.impressions} /><Stat k="Click-throughs" v={d.totals.clicks} />
-          <Stat k="Verified completions" v={d.totals.completions} /><Stat k="Coins spent" v={d.totals.spent} />
+          <Stat k="Verified completions" v={d.totals.completions} /><Stat k="Money spent" v={d.totals.spent} />
         </div>
         {d.advanced && d.series ? (<>
           <section className={card}><h2 className="mb-2 text-sm font-medium">Last 30 days</h2>
             <TrendChart data={d.series} series={[{ key: 'impressions', label: 'Views', color: COLORS.sky }, { key: 'clicks', label: 'Clicks', color: COLORS.brand }, { key: 'completions', label: 'Completions', color: COLORS.green }]} /></section>
-          <section className={card}><h2 className="mb-2 text-sm font-medium">Spend per day (SC)</h2>
+          <section className={card}><h2 className="mb-2 text-sm font-medium">Spend per day (UGX)</h2>
             <BarsChart data={d.series.map((s) => ({ ...s, day: s.day.slice(5) }))} xKey="day" series={[{ key: 'spend', label: 'Spend', color: COLORS.amber }]} height={150} /></section>
           {d.countries && d.countries.length > 0 && <section className={card}><h2 className="mb-2 text-sm font-medium">Visitors by country</h2>
             <BarsChart data={d.countries} xKey="country" series={[{ key: 'visits', label: 'Visits', color: COLORS.brand }]} height={150} /></section>}
@@ -41,7 +41,7 @@ export default function Business() {
         {d.campaigns.map((c) => (
           <Link key={c.id} to={`/campaigns/${c.id}/stats`} className={`${card} block text-sm`}>
             <div className="flex justify-between"><b>{c.title}</b><span className="text-xs">{c.status.replace('_', ' ')}</span></div>
-            <p className="text-xs text-slate-500">{c.impressions} views · {c.clicks} clicks · {c.completions} completions · {c.budgetSpent}/{c.budgetTotal} SC</p>
+            <p className="text-xs text-slate-500">{c.impressions} views · {c.clicks} clicks · {c.completions} completions · {c.budgetSpent}/UGX {c.budgetTotal}</p>
           </Link>
         ))}
         {d.campaigns.length === 0 && <p className="text-sm text-slate-500">No campaigns yet.</p>}

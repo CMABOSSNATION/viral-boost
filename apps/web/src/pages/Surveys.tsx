@@ -14,10 +14,10 @@ export default function Surveys() {
   return (
     <div className="space-y-3 px-4">
       <h1 className="text-xl font-semibold">Surveys and research</h1>
-      <p className="text-sm text-slate-600 dark:text-slate-300">Share your honest opinion and earn coins. Answers that fail our quality checks are not rewarded.</p>
+      <p className="text-sm text-slate-600 dark:text-slate-300">Share your honest opinion and earn money. Answers that fail our quality checks are not rewarded.</p>
       {q.data?.surveys.map((s) => (
         <Link key={s.id} to={`/surveys/${s.id}`} className={`${card} block space-y-1`}>
-          <span className="flex items-start justify-between gap-2"><b>{s.title}</b><span className="shrink-0 rounded-full bg-brand-500/10 px-3 py-1 text-sm font-semibold text-brand-600">+{s.reward} SC</span></span>
+          <span className="flex items-start justify-between gap-2"><b>{s.title}</b><span className="shrink-0 rounded-full bg-brand-500/10 px-3 py-1 text-sm font-semibold text-brand-600">+UGX {s.reward}</span></span>
           <span className="block text-sm text-slate-600 dark:text-slate-300">{s.description}</span>
           <span className="block text-xs text-slate-500">{s.kind === 'market_research' ? 'Market research' : 'Survey'} · {s.questionCount} questions{s.inProgress ? ' · in progress' : ''}</span>
         </Link>))}
@@ -42,7 +42,7 @@ export function SurveyRunner() {
       for (const k of ['wallet', 'surveys', 'notifications', 'me-overview']) qc.invalidateQueries({ queryKey: [k] });
     } catch (e) { if (e instanceof ApiError && /more time/.test(e.message)) setLeft(5); setErr(msg(e)); } finally { setBusy(false); }
   };
-  if (done) return (<div className="space-y-3 px-4"><p className="text-lg font-semibold text-green-700 dark:text-green-400">Thank you. +{done.reward} SC added to your wallet.</p><button className={btn} onClick={() => nav('/surveys')}>More surveys</button></div>);
+  if (done) return (<div className="space-y-3 px-4"><p className="text-lg font-semibold text-green-700 dark:text-green-400">Thank you. +UGX {done.reward} added to your wallet.</p><button className={btn} onClick={() => nav('/surveys')}>More surveys</button></div>);
   if (!s) return <p className="px-4">{q.isError ? 'This survey is not available.' : 'Loading…'}</p>;
   if (s.status === 'accepted' || s.status === 'rejected') return <div className="space-y-3 px-4"><p>You have already completed this survey.</p><Link to="/surveys" className={btn2}>Back</Link></div>;
   if (!s.questions) return (

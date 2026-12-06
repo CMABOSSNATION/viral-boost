@@ -15,12 +15,12 @@ export default function Business() {
     <>
       <PageHero eyebrow="For businesses" title="Advertising that shows its work" intro="Set a budget, set a reward, choose your countries. You pay only for verified visits from real members, and every number in your report says where it came from.">
         <Link to="/register" className="btn-primary">Launch a campaign<Arrow /></Link></PageHero>
-      <Section eyebrow="Estimator" title="See what your budget buys" intro="This uses the platform fee currently in force. Amounts are in Social Coins.">
+      <Section eyebrow="Estimator" title="See what your budget buys" intro="This uses the platform fee currently in force. Amounts are in Uganda shillings (UGX).">
         <div className="panel grid max-w-3xl gap-5 sm:grid-cols-2">
-          <div><label className={lab} htmlFor="reward">Reward per visitor ({min}-{max} SC)</label><input id="reward" type="number" inputMode="numeric" min={min} max={max} className={inp} value={reward} onChange={(e) => setReward(Number(e.target.value))} /></div>
-          <div><label className={lab} htmlFor="budget">Total budget (SC)</label><input id="budget" type="number" inputMode="numeric" min={1} className={inp} value={budget} onChange={(e) => setBudget(Number(e.target.value))} /></div>
+          <div><label className={lab} htmlFor="reward">Pay per visitor (UGX {min} to {max})</label><input id="reward" type="number" inputMode="numeric" min={min} max={max} className={inp} value={reward} onChange={(e) => setReward(Number(e.target.value))} /></div>
+          <div><label className={lab} htmlFor="budget">Total budget (UGX)</label><input id="budget" type="number" inputMode="numeric" min={1} className={inp} value={budget} onChange={(e) => setBudget(Number(e.target.value))} /></div>
           <div className="rounded-2xl bg-brand-500/10 p-4 sm:col-span-2" aria-live="polite">
-            <p>Each verified visit costs <b>{cost} SC</b> ({r} to the visitor + {cost - r} platform fee).</p>
+            <p>Each verified visit costs <b>UGX {cost}</b> ({r} to the visitor + {cost - r} platform fee).</p>
             <p className="mt-1 text-xl font-extrabold">About {visits.toLocaleString()} verified visits</p></div>
         </div>
       </Section>
@@ -34,7 +34,7 @@ export default function Business() {
         <ul className="grid max-w-3xl gap-3"><Is yes={false}>We cannot see inside TikTok, YouTube, Facebook, Instagram or X, so we do not promise an exact number of likes, follows, comments or shares.</Is><Is yes={false}>We never use bots or log in to anyone\u2019s account.</Is>
           <Is yes>Real members do the action with their own accounts, you approve each claim, and you pay only for approved ones.</Is></ul>
       </Section>
-      <CtaBand title="Put your brand in front of real people" body="Create an account, fund a campaign with coins, and see results in your analytics." secondary={{ to: '/pricing', label: 'See plans' }} />
+      <CtaBand title="Put your brand in front of real people" body="Create an account, fund a campaign from your wallet, and see results in your analytics." secondary={{ to: '/pricing', label: 'See plans' }} />
     </>
   );
 }

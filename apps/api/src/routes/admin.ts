@@ -107,12 +107,21 @@ const SETTINGS: Record<string, z.ZodTypeAny> = {
   session_days: z.number().int().min(1).max(90),
   coin_expiry_days: z.number().int().min(0).max(3650),   // stored now; enforcement needs lot accounting (later phase)
   campaign_fee_percent: z.number().int().min(0).max(90),
-  campaign_reward_min: z.number().int().min(1).max(1000),
-  campaign_reward_max: z.number().int().min(1).max(1000),
-  campaign_min_budget: z.number().int().min(1).max(1_000_000),
+  campaign_reward_min: z.number().int().min(1).max(1_000_000),
+  campaign_reward_max: z.number().int().min(1).max(1_000_000),          // highest pay a custom task may offer, UGX
+  campaign_min_budget: z.number().int().min(100).max(10_000_000),       // UGX
+  task_rate_view: z.number().int().min(1).max(100_000),                  // UGX a member earns per verified task of each type
+  task_rate_like: z.number().int().min(1).max(100_000),
+  task_rate_follow: z.number().int().min(1).max(100_000),
+  task_rate_subscribe: z.number().int().min(1).max(100_000),
+  task_rate_comment: z.number().int().min(1).max(100_000),
+  task_rate_share: z.number().int().min(1).max(100_000),
+  task_rate_custom_min: z.number().int().min(1).max(100_000),            // lowest pay a custom task may offer
+  market_boost_ugx: z.number().int().min(0).max(1_000_000),              // price to feature a marketplace item for 7 days
+  gift_commission_percent: z.number().int().min(0).max(50),              // % Viral Boost keeps from gifts to artists
   participation_min_seconds: z.number().int().min(5).max(300),
   participation_window_minutes: z.number().int().min(5).max(240),
-  daily_campaign_earn_cap: z.number().int().min(1).max(100_000),
+  daily_campaign_earn_cap: z.number().int().min(1).max(10_000_000),     // UGX a member can earn from tasks per day
   campaign_max_per_ip: z.number().int().min(1).max(100),
   max_open_participations: z.number().int().min(1).max(50),
   referral_min_completions: z.number().int().min(0).max(100),
@@ -168,7 +177,7 @@ adminRoutes.post('/coins/adjust', async (c) => {
   const r = await applyLedger(c.env.DB, { userId: u.id, type: 'admin_adjustment', amount: p.data.amount, reference: ref, description: `Admin adjustment: ${p.data.reason}` });
   if (r === 'insufficient') return c.json({ error: 'Balance would go below zero' }, 409);
   await audit(c.env.DB, actor(c), 'coins.adjust', 'user', u.id, { amount: p.data.amount, reason: p.data.reason, reference: ref });
-  await notify(c.env.DB, u.id, 'coins_adjusted', 'Wallet adjusted', `${p.data.amount > 0 ? '+' : ''}${p.data.amount} SC: ${p.data.reason}`);
+  await notify(c.env.DB, u.id, 'coins_adjusted', 'Wallet adjusted', `${p.data.amount > 0 ? '+' : ''}UGX ${p.data.amount.toLocaleString('en-US')}: ${p.data.reason}`);
   return c.json({ ok: true, reference: ref });
 });
 

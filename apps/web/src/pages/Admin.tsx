@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import AdminMusic from './AdminMusic';
+import AdminMusic, { AdminArtists } from './AdminMusic';
 import AdminMarket from './AdminMarket';
 import { AdminOrders, AdminWithdrawals } from './AdminMoney';
 import { Navigate } from 'react-router-dom';
@@ -9,7 +9,7 @@ import { useMe } from '../lib/auth';
 import { btn, btn2, card, input, ugx, when } from '../lib/ui';
 import { COLORS, TrendChart } from '../components/Charts';
 
-const TABS = ['Overview', 'Inbox', 'Users', 'Flags', 'Campaigns', 'Reports', 'Referrals', 'Surveys', 'Packages', 'Rewards', 'Plans', 'Settings', 'Payments', 'Coins', 'Music', 'Market', 'Orders', 'Withdrawals'] as const;
+const TABS = ['Overview', 'Inbox', 'Users', 'Flags', 'Campaigns', 'Reports', 'Referrals', 'Surveys', 'Add-money', 'Rewards', 'Plans', 'Settings', 'Payments', 'Wallets', 'Artists', 'Music', 'Market', 'Orders', 'Withdrawals'] as const;
 type Tab = (typeof TABS)[number];
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Network error');
 
@@ -22,8 +22,8 @@ export default function Admin() {
       <div className="flex gap-2 overflow-x-auto pb-1">
         {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={`shrink-0 rounded-full px-4 py-2 text-sm ${tab === t ? 'bg-brand-600 text-white' : 'border border-slate-300 dark:border-slate-700'}`}>{t}</button>)}
       </div>
-      {tab === 'Overview' && <Overview />}{tab === 'Inbox' && <InboxAdmin />}{tab === 'Surveys' && <SurveysAdmin />}{tab === 'Users' && <UsersAdmin />}{tab === 'Flags' && <FlagsAdmin />}{tab === 'Plans' && <PlansAdmin />}{tab === 'Campaigns' && <CampaignsAdmin />}{tab === 'Reports' && <ReportsAdmin />}{tab === 'Referrals' && <ReferralsAdmin />}{tab === 'Packages' && <Packages />}{tab === 'Rewards' && <Rewards />}
-      {tab === 'Settings' && <Settings />}{tab === 'Payments' && <Payments />}{tab === 'Coins' && <Coins />}{tab === 'Music' && <AdminMusic />}{tab === 'Market' && <AdminMarket />}{tab === 'Orders' && <AdminOrders />}{tab === 'Withdrawals' && <AdminWithdrawals />}
+      {tab === 'Overview' && <Overview />}{tab === 'Inbox' && <InboxAdmin />}{tab === 'Surveys' && <SurveysAdmin />}{tab === 'Users' && <UsersAdmin />}{tab === 'Flags' && <FlagsAdmin />}{tab === 'Plans' && <PlansAdmin />}{tab === 'Campaigns' && <CampaignsAdmin />}{tab === 'Reports' && <ReportsAdmin />}{tab === 'Referrals' && <ReferralsAdmin />}{tab === 'Add-money' && <Packages />}{tab === 'Rewards' && <Rewards />}
+      {tab === 'Settings' && <Settings />}{tab === 'Payments' && <Payments />}{tab === 'Wallets' && <Coins />}{tab === 'Artists' && <AdminArtists />}{tab === 'Music' && <AdminMusic />}{tab === 'Market' && <AdminMarket />}{tab === 'Orders' && <AdminOrders />}{tab === 'Withdrawals' && <AdminWithdrawals />}
     </div>
   );
 }
@@ -78,7 +78,7 @@ function PkgEditor({ p }: { p: any }) {
   return (
     <div className={`${card} space-y-2`}>
       <input aria-label="Name" className={input} placeholder="Name" value={f.name} onChange={(e) => set('name', e.target.value)} />
-      <div className="grid grid-cols-2 gap-2">{num('coins', 'Coins')}{num('bonusCoins', 'Bonus coins')}{num('priceUgx', 'Price (UGX)')}{num('discountPercent', 'Discount %')}{num('sortOrder', 'Order')}
+      <div className="grid grid-cols-2 gap-2">{num('coins', 'Wallet credit (UGX)')}{num('bonusCoins', 'Bonus (UGX)')}{num('priceUgx', 'Price (UGX)')}{num('discountPercent', 'Discount %')}{num('sortOrder', 'Order')}
         <label className="text-xs">Badge<input className={input} value={f.badge} onChange={(e) => set('badge', e.target.value)} /></label></div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.isActive} onChange={(e) => set('isActive', e.target.checked)} /> Available for sale</label>
       <button className={btn} onClick={() => save(() => p.id ? api(`/admin/packages/${p.id}`, { method: 'PATCH', body }) : api('/admin/packages', { body }))}>{p.id ? 'Save' : 'Create'}</button>
@@ -98,7 +98,7 @@ function RewardRow({ r }: { r: any }) {
     <div className={`${card} space-y-2`}>
       <p className="font-medium">{r.label} <span className="text-xs text-slate-500">({r.key})</span></p>
       <div className="grid grid-cols-2 gap-2">
-        <label className="text-xs">Coins<input type="number" className={input} value={coins} onChange={(e) => setCoins(Number(e.target.value))} /></label>
+        <label className="text-xs">Amount (UGX)<input type="number" className={input} value={coins} onChange={(e) => setCoins(Number(e.target.value))} /></label>
         <label className="text-xs">Daily cap per user (blank = none)<input type="number" className={input} value={cap} onChange={(e) => setCap(e.target.value)} /></label>
       </div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> Active</label>
@@ -140,7 +140,7 @@ function Payments() {
       {q.data?.payments.map((p) => (
         <div key={p.id} className={card}>
           <div className="flex justify-between text-sm"><b>{p.reference}</b><span>{p.status}{p.needs_review ? ' ⚠' : ''}</span></div>
-          <p className="text-sm">{ugx(p.amount_ugx)} → {p.coins} SC · {p.phone} · {p.provider_network ?? p.network}</p>
+          <p className="text-sm">{ugx(p.amount_ugx)} → UGX {p.coins} · {p.phone} · {p.provider_network ?? p.network}</p>
           <p className="text-xs text-slate-500">{when(p.created_at)} · checks {p.check_count}{p.credited_at ? ' · credited' : ''}</p>
           {p.review_note && <p className="text-xs text-red-700 dark:text-red-400">{p.review_note}</p>}
           {p.failure_reason && <p className="text-xs text-slate-500">{p.failure_reason}</p>}
@@ -156,7 +156,7 @@ function Coins() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['a-tx', user], enabled: false, queryFn: () => api<any>(`/admin/coins/transactions?user=${encodeURIComponent(user)}`) });
   const run = async (fn: () => Promise<unknown>) => { try { await fn(); setNote('Done'); q.refetch(); qc.invalidateQueries({ queryKey: ['a-audit'] }); } catch (e) { setNote(msg(e)); } };
-  const adjust = () => reason.trim().length >= 5 && amount !== 0 && window.confirm(`${amount > 0 ? 'Add' : 'Remove'} ${Math.abs(amount)} SC ${amount > 0 ? 'to' : 'from'} ${user}?`)
+  const adjust = () => reason.trim().length >= 5 && amount !== 0 && window.confirm(`${amount > 0 ? 'Add' : 'Remove'} UGX ${Math.abs(amount)} ${amount > 0 ? 'to' : 'from'} ${user}?`)
     ? run(() => api('/admin/coins/adjust', { body: { user, amount, reason, confirm: true } })) : setNote('Need amount and a reason (5+ chars)');
   const reverse = (id: string) => reason.trim().length >= 5 && window.confirm('Reverse this transaction with a compensating entry?')
     ? run(() => api('/admin/coins/reverse', { body: { transactionId: id, reason, confirm: true } })) : setNote('Write a reason (5+ chars) first');
@@ -166,8 +166,8 @@ function Coins() {
       <input aria-label="Reason (required, goes in audit log)" className={input} placeholder="Reason (required, goes in audit log)" value={reason} onChange={(e) => setReason(e.target.value)} />
       {note && <p className="text-sm">{note}</p>}
       {q.data && (<>
-        <p className="font-medium">{q.data.user.username} · balance {q.data.balance} SC</p>
-        <div className="flex gap-2"><input type="number" aria-label="Coins to add or remove" className={input} value={amount} onChange={(e) => setAmount(Number(e.target.value))} placeholder="+/- coins" /><button className={btn} onClick={adjust}>Adjust</button></div>
+        <p className="font-medium">{q.data.user.username} · balance UGX {q.data.balance}</p>
+        <div className="flex gap-2"><input type="number" aria-label="Money to add or remove (UGX)" className={input} value={amount} onChange={(e) => setAmount(Number(e.target.value))} placeholder="+/- UGX" /><button className={btn} onClick={adjust}>Adjust</button></div>
         {q.data.transactions.map((t: any) => (
           <div key={t.id} className={`${card} flex items-center justify-between`}>
             <span className="text-sm"><b>{t.amount > 0 ? '+' : ''}{t.amount}</b> {t.type}<br /><span className="text-xs text-slate-500">{t.description} · {when(t.createdAt)}</span></span>
@@ -196,7 +196,7 @@ function CampaignsAdmin() {
           <div className="flex justify-between"><b>{c.title}</b><span className="text-xs">{c.status}{c.admin_hold ? ' (hold)' : ''}</span></div>
           <p className="text-sm">{c.description}</p>
           <p className="break-all text-xs">Link: <a className="underline" href={c.destination_url} target="_blank" rel="noopener noreferrer nofollow">{c.destination_url}</a></p>
-          <p className="text-xs text-slate-500">by {c.owner} · {c.platform} · budget {c.budget_total} SC · reward {c.reward_per_completion} SC · {c.open_reports} open reports · {when(c.created_at)}</p>
+          <p className="text-xs text-slate-500">by {c.owner} · {c.platform} · budget UGX {c.budget_total} · reward UGX {c.reward_per_completion} · {c.open_reports} open reports · {when(c.created_at)}</p>
           <div className="flex flex-wrap gap-2 pt-1">
             {c.status === 'pending_approval' && <><button className={`${btn} py-2 text-sm`} onClick={() => run(c.id, 'approve')}>Approve</button><button className={`${btn2} py-2 text-sm`} onClick={() => run(c.id, 'reject', true)}>Reject</button></>}
             {c.status === 'active' && <button className={`${btn2} py-2 text-sm`} onClick={() => run(c.id, 'hold')}>Pause (hold)</button>}
@@ -239,7 +239,7 @@ function UsersAdmin() {
       {list.data?.users.map((u) => (
         <div key={u.id} role="button" tabIndex={0} onClick={() => setSel(sel === u.id ? null : u.id)} onKeyDown={(e) => e.key === 'Enter' && setSel(sel === u.id ? null : u.id)} className={`${card} block w-full cursor-pointer text-left`}>
           <span className="flex justify-between"><b>{u.username}</b><span className="text-xs">{u.status}{u.email_verified_at ? '' : ' · unverified'}</span></span>
-          <span className="block text-xs text-slate-500">{u.email} · {u.country} · {u.account_type} · {u.balance} SC</span>
+          <span className="block text-xs text-slate-500">{u.email} · {u.country} · {u.account_type} · UGX {u.balance}</span>
           {sel === u.id && <UserDetail id={u.id} />}
         </div>
       ))}
@@ -267,9 +267,9 @@ function UserDetail({ id }: { id: string }) {
         {!d.user.email_verified_at && d.user.status === 'active' && <button className={`${btn2} py-2 text-sm`} onClick={() => act('verify-email')}>Verify email</button>}
       </span>
       {note && <span className="block">{note}</span>}
-      <b className="block">Balance {d.balance} SC</b>
+      <b className="block">Balance UGX {d.balance}</b>
       {d.flags.length > 0 && <span className="block text-amber-700 dark:text-amber-400">Flags: {d.flags.map((f: any) => `${f.kind} (${f.status})`).join(', ')}</span>}
-      <b className="block">Recent coins</b>{d.transactions.slice(0, 6).map((t: any, i: number) => <span key={i} className="block text-xs">{t.amount > 0 ? '+' : ''}{t.amount} · {t.description}</span>)}
+      <b className="block">Recent activity</b>{d.transactions.slice(0, 6).map((t: any, i: number) => <span key={i} className="block text-xs">{t.amount > 0 ? '+' : ''}{t.amount} · {t.description}</span>)}
       <b className="block">Campaigns</b>{d.campaigns.map((c: any) => <span key={c.id} className="block text-xs">{c.title} · {c.status} · {c.budget_spent}/{c.budget_total}</span>)}
       <b className="block">Payments</b>{d.payments.map((p: any) => <span key={p.reference} className="block text-xs">{p.package_name} · {ugx(p.amount_ugx)} · {p.status}</span>)}
     </span>

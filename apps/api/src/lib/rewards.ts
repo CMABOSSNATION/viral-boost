@@ -30,7 +30,7 @@ export async function grantReward(db: D1Database, a: {
     description: a.description ?? rule.label, campaignId: a.campaignId,
   });
   if (r === 'applied') {
-    await notify(db, a.userId, 'coins_received', 'Coins received', `You earned ${rule.coins} SC: ${rule.label}.`);
+    await notify(db, a.userId, 'money_received', 'Money received', `You earned UGX ${rule.coins.toLocaleString('en-US')}: ${rule.label}.`);
     return 'granted';
   }
   return 'duplicate';

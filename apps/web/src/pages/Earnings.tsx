@@ -10,7 +10,7 @@ interface Earnings {
   history: { id: string; amount_ugx: number; type: string; description: string | null; created_at: string }[];
   withdrawals: { id: string; amount_ugx: number; phone: string; network: string; status: string; note: string | null; created_at: string }[];
 }
-const TYPE: Record<string, string> = { sale: 'Sale', refund: 'Refund', withdrawal: 'Withdrawal', withdrawal_reversal: 'Withdrawal returned', adjustment: 'Adjustment' };
+const TYPE: Record<string, string> = { reward: 'Earned', spend: 'Spent', purchase: 'Money added', refund: 'Refund', bonus: 'Bonus', admin_adjustment: 'Adjustment', reversal: 'Reversal', expiry: 'Expired' };
 
 export default function EarningsPage() {
   const qc = useQueryClient();
@@ -26,10 +26,10 @@ export default function EarningsPage() {
   const tab = (n: 'MTN' | 'AIRTEL', label: string) => <button type="button" onClick={() => setNetwork(n)} aria-pressed={network === n} className={`rounded-xl border px-3 py-3 text-sm font-semibold ${network === n ? 'border-brand-600 bg-brand-500/10 text-brand-700 dark:text-brand-400' : 'border-slate-300 dark:border-white/15'}`}>{label}</button>;
   return (
     <div className="space-y-4 px-4">
-      <PageTitle title="Earnings" sub="Money from your sales, in Uganda shillings" action={<Link to="/orders" className={`${btn2} !px-4 !py-2.5`}>Orders</Link>} />
+      <PageTitle title="Withdraw" sub="Your wallet balance, in Uganda shillings" action={<Link to="/orders" className={`${btn2} !px-4 !py-2.5`}>Orders</Link>} />
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f5132] via-[#14804a] to-[#1fa463] p-5 text-white shadow-lift">
         <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full border-[16px] border-white/10" />
-        <p className="relative text-sm font-medium text-white/80">Available to withdraw</p>
+        <p className="relative text-sm font-medium text-white/80">Wallet balance</p>
         <p className="relative mt-1.5 font-display text-[2.4rem] font-extrabold leading-none tabular-nums">{d ? ugx(d.balance) : '—'}</p>
         {d && <p className="relative mt-2 text-sm text-white/80">Minimum withdrawal {ugx(d.minWithdrawal)}</p>}
       </section>
@@ -55,8 +55,8 @@ export default function EarningsPage() {
       )}
 
       <section className={card}>
-        <h2 className="font-display text-base font-bold">History</h2>
-        {d && d.history.length === 0 && <p className="py-3 text-sm text-slate-500">No earnings yet. When someone buys your item and confirms delivery, it shows here.</p>}
+        <h2 className="font-display text-base font-bold">Wallet history</h2>
+        {d && d.history.length === 0 && <p className="py-3 text-sm text-slate-500">No activity yet. Money you earn from tasks, sales and gifts shows here.</p>}
         <ul className="mt-1 divide-y divide-slate-100 dark:divide-white/10">{d?.history.map((h) => (
           <li key={h.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
             <span className="min-w-0">{TYPE[h.type] ?? h.type}<span className="block truncate text-xs text-slate-500">{h.description} · {when(h.created_at)}</span></span>

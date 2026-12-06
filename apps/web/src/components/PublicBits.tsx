@@ -46,7 +46,7 @@ export function PageHero({ eyebrow, title, intro, children }: { eyebrow: string;
 }
 
 export function CoinChip({ children }: { children: ReactNode }) {
-  return <span className="inline-flex items-center gap-1.5 rounded-full bg-sun-500/15 px-3 py-1 text-sm font-bold text-sun-800 dark:text-sun-400"><span aria-hidden="true" className="grid h-4 w-4 place-items-center rounded-full bg-sun-500 text-[9px] font-black text-ink">SC</span>{children}</span>;
+  return <span className="inline-flex items-center gap-1.5 rounded-full bg-sun-500/15 px-3 py-1 text-sm font-bold text-sun-800 dark:text-sun-400"><span aria-hidden="true" className="text-[10px] font-black">UGX</span>{children}</span>;
 }
 
 export function CtaBand({ title, body, primary = { to: '/register', label: 'Create your free account' }, secondary }: { title: string; body: string; primary?: { to: string; label: string }; secondary?: { to: string; label: string } }) {

@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { cancelOrderForPayment } from '../market/orders';
 import type { PaymentEnv } from './gateway';
 import { PaymentError, initiatePurchase, refreshPayment, processWebhook, maskPhone, type PaymentRow } from './service';
 // Assumed from your auth layer: sets c.get('user') = { id, role }
@@ -47,6 +48,15 @@ paymentRoutes.get('/', async (c) => {
     `SELECT * FROM payments WHERE user_id=?1 AND (?2 IS NULL OR created_at < ?2) ORDER BY created_at DESC LIMIT ?3`,
   ).bind(c.get('user').id, before ?? null, limit).all<PaymentRow>();
   return c.json({ payments: results.map(view), nextCursor: results.length === limit ? results[limit - 1].created_at : null });
+});
+
+/** The member cancelled on our side. This stops us waiting for it; if a prompt is still on their phone they can simply ignore or cancel it there. */
+paymentRoutes.post('/:id/cancel', async (c) => {
+  const id = c.req.param('id')!;
+  const r = await c.env.DB.prepare(`UPDATE payments SET status='cancelled', failure_reason='cancelled by member', updated_at=? WHERE id=? AND user_id=? AND status='pending'`)
+    .bind(new Date().toISOString(), id, c.get('user').id).run();
+  if (r.meta.changes === 1) await cancelOrderForPayment(c.env.DB, id);
+  return c.json({ ok: true });
 });
 
 paymentRoutes.get('/:id', async (c) => {

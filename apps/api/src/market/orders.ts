@@ -1,11 +1,11 @@
 import { notify } from '../lib/notify';
+import { creditStatements } from '../lib/wallet';
 import { uniqueNow } from '../lib/time';
 
 /** Hidden internal plan that order payments are recorded against (see migration 0012). */
 export const ORDER_PLAN_ID = 'plan_order';
 
 const iso = (d = Date.now()) => new Date(d).toISOString();
-const LEDGER_CREDIT = `INSERT OR IGNORE INTO money_ledger (id,user_id,amount_ugx,type,reference,description,created_at)`;
 const ugx = (n: number) => `UGX ${n.toLocaleString('en-US')}`;
 
 /**
@@ -34,10 +34,10 @@ export async function fulfillOrderPayment(db: D1Database, p: { id: string; user_
     const res = await db.batch([
       markPaid,
       db.prepare(`UPDATE orders SET status='refunded', completed_at=?2, resolved_by='system', resolution_note='Item was no longer available' WHERE id=?1 AND status IN ('awaiting_payment','cancelled')`).bind(o.id, now),
-      db.prepare(`${LEDGER_CREDIT} SELECT ?2, o.buyer_id, o.price_ugx, 'refund', 'refund:'||o.id, 'Refund: '||o.title, ?3 FROM orders o WHERE o.id=?1 AND o.status='refunded'`).bind(o.id, crypto.randomUUID(), iso()),
+      ...creditStatements(db, { type: 'refund', reference: `refund:${o.id}`, description: `Refund: ${o.title}`, fromSql: "orders o WHERE o.id=?S AND o.status='refunded'", userCol: 'o.buyer_id', amountCol: 'o.price_ugx', sourceId: o.id }),
     ]);
     if (res[0].meta.changes === 1) {
-      await notify(db, o.buyer_id, 'order_refunded', 'Item no longer available', `"${o.title}" was sold or removed. ${ugx(o.price_ugx)} was added to your earnings wallet.`);
+      await notify(db, o.buyer_id, 'order_refunded', 'Item no longer available', `"${o.title}" was sold or removed. ${ugx(o.price_ugx)} was added to your wallet.`);
       return 'refunded';
     }
     return 'already';
@@ -70,12 +70,12 @@ export async function releaseOrder(db: D1Database, id: string, by: 'buyer' | 'au
   const now = iso();
   const res = await db.batch([
     db.prepare(`UPDATE orders SET status='completed', completed_at=?2, resolved_by=?3, resolution_note=COALESCE(?4,resolution_note) WHERE id=?1 AND status IN ('paid','disputed')`).bind(id, now, by, note ?? null),
-    db.prepare(`${LEDGER_CREDIT} SELECT ?2, o.seller_id, o.seller_amount_ugx, 'sale', 'sale:'||o.id, 'Sale: '||o.title, ?3 FROM orders o WHERE o.id=?1 AND o.status='completed'`).bind(id, crypto.randomUUID(), now),
+    ...creditStatements(db, { type: 'reward', reference: `sale:${id}`, description: 'Sale of an item', fromSql: "orders o WHERE o.id=?S AND o.status='completed'", userCol: 'o.seller_id', amountCol: 'o.seller_amount_ugx', sourceId: id }),
   ]);
   if (res[0].meta.changes !== 1) return false;
   const o = await db.prepare(`SELECT seller_id, buyer_id, title, seller_amount_ugx FROM orders WHERE id=?`).bind(id).first<any>();
   if (o) {
-    await notify(db, o.seller_id, 'order_completed', 'You have been paid', `${ugx(o.seller_amount_ugx)} for "${o.title}" is now in your earnings wallet.`);
+    await notify(db, o.seller_id, 'order_completed', 'You have been paid', `${ugx(o.seller_amount_ugx)} for "${o.title}" is now in your wallet.`);
     if (by !== 'buyer') await notify(db, o.buyer_id, 'order_completed', 'Order completed', `Your order "${o.title}" was completed.`);
   }
   return true;
@@ -86,13 +86,13 @@ export async function refundOrder(db: D1Database, id: string, note?: string): Pr
   const now = iso();
   const res = await db.batch([
     db.prepare(`UPDATE orders SET status='refunded', completed_at=?2, resolved_by='admin', resolution_note=COALESCE(?3,resolution_note) WHERE id=?1 AND status IN ('paid','disputed')`).bind(id, now, note ?? null),
-    db.prepare(`${LEDGER_CREDIT} SELECT ?2, o.buyer_id, o.price_ugx, 'refund', 'refund:'||o.id, 'Refund: '||o.title, ?3 FROM orders o WHERE o.id=?1 AND o.status='refunded'`).bind(id, crypto.randomUUID(), now),
+    ...creditStatements(db, { type: 'refund', reference: `refund:${id}`, description: 'Marketplace order refund', fromSql: "orders o WHERE o.id=?S AND o.status='refunded'", userCol: 'o.buyer_id', amountCol: 'o.price_ugx', sourceId: id }),
     db.prepare(`UPDATE listings SET status='active', updated_at=?2 WHERE id=(SELECT listing_id FROM orders WHERE id=?1 AND status='refunded') AND status='sold'`).bind(id, now),
   ]);
   if (res[0].meta.changes !== 1) return false;
   const o = await db.prepare(`SELECT buyer_id, seller_id, title, price_ugx FROM orders WHERE id=?`).bind(id).first<any>();
   if (o) {
-    await notify(db, o.buyer_id, 'order_refunded', 'Order refunded', `${ugx(o.price_ugx)} for "${o.title}" was added to your earnings wallet.`);
+    await notify(db, o.buyer_id, 'order_refunded', 'Order refunded', `${ugx(o.price_ugx)} for "${o.title}" was added to your wallet.`);
     await notify(db, o.seller_id, 'order_refunded', 'Order refunded to the buyer', `The order for "${o.title}" was refunded after review.`);
   }
   return true;

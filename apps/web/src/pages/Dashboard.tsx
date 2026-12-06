@@ -15,9 +15,9 @@ interface Overview {
 }
 
 const LINKS = [
-  { to: '/discover', label: 'Earn coins', hint: 'Complete tasks', Icon: Compass },
+  { to: '/discover', label: 'Earn money', hint: 'Complete tasks', Icon: Compass },
   { to: '/campaigns/new', label: 'Promote', hint: 'Start a campaign', Icon: Megaphone },
-  { to: '/shop', label: 'Buy coins', hint: 'MTN or Airtel', Icon: Coin },
+  { to: '/shop', label: 'Add money', hint: 'MTN or Airtel', Icon: Coin },
   { to: '/referrals', label: 'Invite friends', hint: 'Earn together', Icon: Users },
   { to: '/analytics', label: 'Analytics', hint: 'Campaign results', Icon: Chart },
   { to: '/surveys', label: 'Surveys', hint: 'Quick paid research', Icon: Clipboard },
@@ -27,7 +27,7 @@ const LINKS = [
   { to: '/music/upload', label: 'Upload music', hint: 'Share your songs free', Icon: Note },
   { to: '/market/sell', label: 'Sell an item', hint: 'List it free', Icon: Bag },
   { to: '/orders', label: 'My orders', hint: 'Buying and selling', Icon: Bag },
-  { to: '/earnings', label: 'Earnings', hint: 'Withdraw to mobile money', Icon: Wallet },
+  { to: '/earnings', label: 'Withdraw', hint: 'Cash out to mobile money', Icon: Wallet },
 ];
 const h2 = 'font-display text-base font-bold';
 
@@ -47,9 +47,9 @@ export default function Dashboard() {
           <span>Verify your email to unlock rewards and purchases.</span><button onClick={resend} className="shrink-0 font-semibold underline">Resend link</button>
         </div>
       )}
-      <BalanceCard label="Social Coins" balance={o?.balance} sub={o ? `${o.pendingCoins} SC pending in open tasks` : undefined}>
-        <Link to="/shop" className="inline-flex items-center rounded-xl bg-sun-500 px-4 py-2.5 text-sm font-bold text-ink transition hover:bg-sun-400">Buy coins</Link>
-        <Link to="/discover" className="inline-flex items-center rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/25">Earn coins</Link>
+      <BalanceCard label="Wallet balance" balance={o?.balance} sub={o ? `UGX ${o.pendingCoins.toLocaleString('en-US')} pending in open tasks` : undefined}>
+        <Link to="/shop" className="inline-flex items-center rounded-xl bg-sun-500 px-4 py-2.5 text-sm font-bold text-ink transition hover:bg-sun-400">Add money</Link>
+        <Link to="/discover" className="inline-flex items-center rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/25">Earn money</Link>
       </BalanceCard>
 
       <div className="grid grid-cols-2 gap-3">
@@ -63,16 +63,16 @@ export default function Dashboard() {
 
       {o && (<>
         <div className="grid grid-cols-2 gap-3">
-          <Stat k="Earned, 30 days" v={`+${o.earned30}`} tone="up" /><Stat k="Spent, 30 days" v={o.spent30} tone="down" />
+          <Stat k="Earned, 30 days" v={`+UGX ${o.earned30.toLocaleString('en-US')}`} tone="up" /><Stat k="Spent, 30 days" v={`UGX ${o.spent30.toLocaleString('en-US')}`} tone="down" />
           <Stat k="Active campaigns" v={o.campaigns.active} /><Stat k="Completed campaigns" v={o.campaigns.completed} />
         </div>
         <section className={card}>
-          <h2 className={`${h2} mb-2`}>Coins earned and spent</h2>
+          <h2 className={`${h2} mb-2`}>Money earned and spent</h2>
           <TrendChart data={o.series} series={[{ key: 'earned', label: 'Earned', color: COLORS.green }, { key: 'spent', label: 'Spent', color: COLORS.red }]} />
         </section>
         <section className={card}>
           <div className="mb-1 flex items-center justify-between"><h2 className={h2}>Recent activity</h2><Link to="/wallet" className="inline-flex items-center text-xs font-semibold text-brand-600">All<Chevron width="1em" height="1em" /></Link></div>
-          {o.recent.length === 0 && <p className="py-3 text-sm text-slate-500">Nothing yet. Start with Discover to earn your first coins.</p>}
+          {o.recent.length === 0 && <p className="py-3 text-sm text-slate-500">Nothing yet. Start with Discover to earn your first money.</p>}
           {o.recent.map((t) => <div key={t.id} className="flex items-center justify-between gap-3 border-b border-slate-100 py-2.5 text-sm last:border-0 dark:border-white/10"><span className="min-w-0">{t.description}<span className="block text-xs text-slate-500">{when(t.created_at)}</span></span><b className={`shrink-0 tabular-nums ${t.amount > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>{t.amount > 0 ? '+' : ''}{t.amount}</b></div>)}
         </section>
       </>)}
@@ -92,7 +92,7 @@ export default function Dashboard() {
 
       <section className={card}>
         <h2 className={`${h2} mb-1`}>Ways to earn</h2>
-        <ul className="text-sm">{rewards.data?.rewards.map((r) => <li key={r.key} className="flex items-center justify-between gap-3 border-b border-slate-100 py-2.5 last:border-0 dark:border-white/10"><span>{r.label}</span><b className="shrink-0 tabular-nums text-sun-700 dark:text-sun-400">+{r.coins} SC</b></li>)}</ul>
+        <ul className="text-sm">{rewards.data?.rewards.map((r) => <li key={r.key} className="flex items-center justify-between gap-3 border-b border-slate-100 py-2.5 last:border-0 dark:border-white/10"><span>{r.label}</span><b className="shrink-0 tabular-nums text-sun-700 dark:text-sun-400">+UGX {r.coins}</b></li>)}</ul>
       </section>
 
       {o && o.socialAccounts.length > 0 && (

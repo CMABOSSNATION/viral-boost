@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Arrow, Chart, Coin, Globe, Link2, Users, Bolt } from '../../components/Icons';
 
 const F = [
-  { i: Coin, t: 'Coin rewards', d: 'A transparent economy where every coin has a record.', pts: ['Reward amounts shown before you start', 'Immutable ledger: corrections are new entries, never edits', 'Daily limits protect the economy from abuse'] },
+  { i: Coin, t: 'Cash rewards', d: 'A transparent wallet where every shilling has a record.', pts: ['Reward amounts shown before you start', 'Immutable ledger: corrections are new entries, never edits', 'Daily limits protect the economy from abuse'] },
   { i: Globe, t: 'Campaign marketplace', d: 'Discovery that respects country and interest.', pts: ['Search and filter by category and platform', 'Country targeting and daily exposure caps', 'Reports pause questionable campaigns for review'] },
   { i: Link2, t: 'Social account connections', d: 'Official sign-in, read-only, one tap to disconnect.', pts: ['YouTube, X, Facebook, Instagram and TikTok', 'We never see or store your password', 'Pick a recent YouTube video to promote in one tap'] },
   { i: Bolt, t: 'Business promotion', d: 'Pay for verified visits, not promises.', pts: ['You set the reward and the total budget', 'Unused budget returns to your wallet', 'Priority review on Business and Agency plans'] },
@@ -22,7 +22,7 @@ export default function Features() {
         {F.map((f) => (<article key={f.t} className="panel"><span className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-brand-500/10 text-brand-600 dark:text-sun-400"><f.i width="1.5em" height="1.5em" /></span>
           <h2 className="text-2xl font-bold">{f.t}</h2><p className="mt-1 text-slate-600 dark:text-slate-300">{f.d}</p><ul className="mt-4 grid gap-2 text-sm">{f.pts.map((p) => <Is yes key={p}>{p}</Is>)}</ul></article>))}
       </div>
-      <CtaBand title="Try it free" body="The Free plan includes the marketplace, coin earning and basic analytics." />
+      <CtaBand title="Try it free" body="The Free plan includes the marketplace, earning from tasks and basic analytics." />
     </>
   );
 }

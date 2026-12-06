@@ -54,7 +54,7 @@ export async function approveSubmission(db: D1Database, participationId: string,
   if (res[0].meta.changes !== 1) return 'not_submitted';      // another approval (or a rejection) won the race: it paid, we did not
   const done = await db.prepare(`SELECT 1 FROM campaign_participations WHERE id=? AND reward_tx_id=?`).bind(participationId, tx).first();
   if (!done) return 'not_submitted';
-  await notify(db, p.user_id, 'coins_received', 'Coins received', `Your submission for "${p.title}" was approved: +${p.reward} SC.`);
+  await notify(db, p.user_id, 'money_received', 'Money received', `Your submission for "${p.title}" was approved: +UGX ${Number(p.reward).toLocaleString('en-US')}.`);
   try { await maybeQualifyReferral(db, p.user_id, s); } catch (e) { console.error('referral check failed', e); }
   return 'approved';
 }

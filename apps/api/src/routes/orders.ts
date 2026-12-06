@@ -4,6 +4,7 @@ import type { Env } from '../env';
 import { requireAuth, requireVerified, requireAdmin, type SessionUser } from '../middleware/auth';
 import { rateLimit } from '../lib/ratelimit';
 import { applyMoney, marketSettings, moneyBalance } from '../lib/money';
+import { creditStatements } from '../lib/wallet';
 import { notify } from '../lib/notify';
 import { PaymentError, initiateOrderPayment, refreshPayment, normalizeUgPhone } from '../payments/service';
 import { releaseOrder, refundOrder } from '../market/orders';
@@ -137,7 +138,7 @@ moneyRoutes.get('/earnings', requireAuth, async (c) => {
   const me = c.get('user')!; const db = c.env.DB; const s = await marketSettings(db);
   const [balance, history, withdrawals] = await Promise.all([
     moneyBalance(db, me.id),
-    db.prepare(`SELECT id,amount_ugx,type,description,created_at FROM money_ledger WHERE user_id=? ORDER BY created_at DESC LIMIT 50`).bind(me.id).all(),
+    db.prepare(`SELECT id, amount AS amount_ugx, type, description, created_at FROM coin_transactions WHERE user_id=? ORDER BY created_at DESC, rowid DESC LIMIT 50`).bind(me.id).all(),
     db.prepare(`SELECT id,amount_ugx,phone,network,status,note,created_at FROM withdrawals WHERE user_id=? ORDER BY created_at DESC LIMIT 20`).bind(me.id).all(),
   ]);
   return c.json({ balance, minWithdrawal: s.minWithdrawal, commissionPercent: s.commissionPercent, history: history.results, withdrawals: withdrawals.results });
@@ -157,7 +158,7 @@ moneyRoutes.post('/withdrawals', requireAuth, requireVerified, async (c) => {
   const r = await applyMoney(db, { userId: me.id, amount: -b.data.amount, type: 'withdrawal', reference: `wd:${id}`, description: `Withdrawal to ${phone}` });
   if (r !== 'applied') {
     await db.prepare(`DELETE FROM withdrawals WHERE id=?`).bind(id).run();
-    return c.json({ error: 'You do not have enough in your earnings wallet.' }, 400);
+    return c.json({ error: 'You do not have enough money in your wallet.' }, 400);
   }
   await notify(db, me.id, 'withdrawal_requested', 'Withdrawal requested', `UGX ${b.data.amount.toLocaleString('en-US')} to ${phone} is waiting for approval. You will be notified when it is paid.`);
   return c.json({ ok: true, id }, 201);
@@ -205,8 +206,7 @@ adminOrderRoutes.post('/withdrawals/:id', async (c) => {
   const res = await db.batch([
     db.prepare(`UPDATE withdrawals SET status=?2, note=?3, resolved_at=?4, resolved_by='admin' WHERE id=?1 AND status='pending'`).bind(id, next, b.data.note ?? null, now),
     // A rejected withdrawal returns the money to the member's wallet in the same transaction.
-    db.prepare(`INSERT OR IGNORE INTO money_ledger (id,user_id,amount_ugx,type,reference,description,created_at)
-                SELECT ?2, w.user_id, w.amount_ugx, 'withdrawal_reversal', 'wdrev:'||w.id, 'Withdrawal returned', ?3 FROM withdrawals w WHERE w.id=?1 AND w.status='rejected'`).bind(id, crypto.randomUUID(), now),
+    ...creditStatements(db, { type: 'refund', reference: `wdrev:${id}`, description: 'Withdrawal returned', fromSql: "withdrawals w WHERE w.id=?S AND w.status='rejected'", userCol: 'w.user_id', amountCol: 'w.amount_ugx', sourceId: id }),
   ]);
   if (res[0].meta.changes !== 1) return c.json({ error: 'This withdrawal was already handled.' }, 409);
   const w = await db.prepare(`SELECT user_id, amount_ugx FROM withdrawals WHERE id=?`).bind(id).first<any>();

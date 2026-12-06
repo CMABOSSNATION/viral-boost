@@ -76,19 +76,19 @@ analyticsRoutes.get('/business/report.csv', requireAuth, async (c) => {
   if (c.req.query('type') === 'daily') {
     const { results } = await db.prepare(`SELECT a.day, c.title campaign, a.impressions, a.unique_visitors, a.clicks, a.completions, a.spend, a.data_quality
       FROM campaign_analytics a JOIN campaigns c ON c.id=a.campaign_id WHERE c.owner_id=? ORDER BY a.day DESC LIMIT 5000`).bind(u.id).all<any>();
-    return csvResponse('viralboost-daily-report.csv', [['day', 'Day'], ['campaign', 'Campaign'], ['impressions', 'Views in VIRAL BOOST'], ['unique_visitors', 'Unique visitors'], ['clicks', 'Click-throughs'], ['completions', 'Verified completions'], ['spend', 'Spend (SC)'], ['data_quality', 'Data quality']].map(([key, label]) => ({ key, label })), results);
+    return csvResponse('viralboost-daily-report.csv', [['day', 'Day'], ['campaign', 'Campaign'], ['impressions', 'Views in VIRAL BOOST'], ['unique_visitors', 'Unique visitors'], ['clicks', 'Click-throughs'], ['completions', 'Verified completions'], ['spend', 'Spend (UGX)'], ['data_quality', 'Data quality']].map(([key, label]) => ({ key, label })), results);
   }
   const { results } = await db.prepare(`SELECT c.title, c.status, c.platform, c.budget_total, c.budget_spent, c.reward_per_completion, c.created_at, c.ends_at,
       COALESCE(SUM(a.impressions),0) impressions, COALESCE(SUM(a.clicks),0) clicks, COALESCE(SUM(a.completions),0) completions
     FROM campaigns c LEFT JOIN campaign_analytics a ON a.campaign_id=c.id WHERE c.owner_id=? GROUP BY c.id ORDER BY c.created_at DESC LIMIT 1000`).bind(u.id).all<any>();
-  return csvResponse('viralboost-campaign-report.csv', [['title', 'Campaign'], ['status', 'Status'], ['platform', 'Platform'], ['budget_total', 'Budget (SC)'], ['budget_spent', 'Spent (SC)'], ['reward_per_completion', 'Reward per visit (SC)'],
+  return csvResponse('viralboost-campaign-report.csv', [['title', 'Campaign'], ['status', 'Status'], ['platform', 'Platform'], ['budget_total', 'Budget (UGX)'], ['budget_spent', 'Spent (UGX)'], ['reward_per_completion', 'Reward per visit (UGX)'],
     ['impressions', 'Views in VIRAL BOOST'], ['clicks', 'Click-throughs'], ['completions', 'Verified completions'], ['created_at', 'Created'], ['ends_at', 'Ends']].map(([key, label]) => ({ key, label })), results);
 });
 
 // Own coin history: always available, on every plan.
 analyticsRoutes.get('/wallet/export.csv', requireAuth, async (c) => {
   const { results } = await c.env.DB.prepare(`SELECT created_at, type, amount, balance_after, description, reference FROM coin_transactions WHERE user_id=? ORDER BY created_at DESC, rowid DESC LIMIT 5000`).bind(c.get('user')!.id).all<any>();
-  return csvResponse('viralboost-coin-history.csv', [['created_at', 'Date'], ['type', 'Type'], ['amount', 'Amount (SC)'], ['balance_after', 'Balance after'], ['description', 'Description'], ['reference', 'Reference']].map(([key, label]) => ({ key, label })), results);
+  return csvResponse('viralboost-coin-history.csv', [['created_at', 'Date'], ['type', 'Type'], ['amount', 'Amount (UGX)'], ['balance_after', 'Balance after'], ['description', 'Description'], ['reference', 'Reference']].map(([key, label]) => ({ key, label })), results);
 });
 
 // ───────── admin analytics + exports ─────────
@@ -123,7 +123,7 @@ adminAnalyticsRoutes.get('/export/:what', async (c) => {
   }
   if (what === 'users') {
     const { results } = await db.prepare(`SELECT u.created_at, u.username, u.email, u.country, u.account_type, u.status, u.email_verified_at, COALESCE(w.balance,0) balance FROM users u LEFT JOIN wallets w ON w.user_id=u.id ORDER BY u.created_at DESC LIMIT 20000`).all<any>();
-    return csvResponse('users.csv', L([['created_at', 'Joined'], ['username', 'Username'], ['email', 'Email'], ['country', 'Country'], ['account_type', 'Type'], ['status', 'Status'], ['email_verified_at', 'Verified at'], ['balance', 'Balance (SC)']]), results);
+    return csvResponse('users.csv', L([['created_at', 'Joined'], ['username', 'Username'], ['email', 'Email'], ['country', 'Country'], ['account_type', 'Type'], ['status', 'Status'], ['email_verified_at', 'Verified at'], ['balance', 'Balance (UGX)']]), results);
   }
   return c.json({ error: 'Unknown export' }, 404);
 });

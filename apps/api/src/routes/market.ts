@@ -13,7 +13,7 @@ export const adminMarketRoutes = new Hono<Ctx>();
 
 export const CATEGORIES = ['Phones & electronics', 'Fashion & clothing', 'Home & furniture', 'Vehicles', 'Property', 'Food & farming', 'Beauty & health', 'Services', 'Jobs', 'Books & education', 'Kids & baby', 'Sports & hobbies', 'Other'] as const;
 const CONDITIONS = ['new', 'used', 'na'] as const;
-const BOOST_COST = 100;            // Social Coins
+const BOOST_FALLBACK = 1000;       // UGX; the live price is the admin setting market_boost_ugx
 const BOOST_DAYS = 7;
 const MAX_PHOTOS = 4;
 const MIN_PRICE = 500;             // UGX: every item must have a real price because buying happens inside the app
@@ -38,7 +38,7 @@ const summary = (r: any, now: string) => ({
 });
 const BASE = `SELECT l.*, (SELECT COUNT(*) FROM listing_photos p WHERE p.listing_id=l.id) AS photos FROM listings l`;
 
-marketRoutes.get('/meta', async (c) => c.json({ categories: CATEGORIES, boostCost: BOOST_COST, boostDays: BOOST_DAYS, maxPhotos: MAX_PHOTOS, commissionPercent: (await marketSettings(c.env.DB)).commissionPercent, minPrice: MIN_PRICE }));
+marketRoutes.get('/meta', async (c) => c.json({ categories: CATEGORIES, boostCost: (await marketSettings(c.env.DB)).boostUgx, boostDays: BOOST_DAYS, maxPhotos: MAX_PHOTOS, commissionPercent: (await marketSettings(c.env.DB)).commissionPercent, minPrice: MIN_PRICE }));
 
 // ── browse ──
 marketRoutes.get('/', async (c) => {
@@ -133,7 +133,7 @@ marketRoutes.get('/:id', async (c) => {
     canBuy: r.status === 'active' && !mine && r.price_ugx >= MIN_PRICE && !(r.reserved_until && r.reserved_until > now),
     reserved: !!(r.reserved_until && r.reserved_until > now), commissionPercent: mine ? (await marketSettings(c.env.DB)).commissionPercent : undefined,
     photos: Array.from({ length: r.photos }, (_, i) => `/api/market/${id}/photo/${i}`),
-    boostCost: BOOST_COST, boostDays: BOOST_DAYS,
+    boostCost: (await marketSettings(c.env.DB)).boostUgx, boostDays: BOOST_DAYS,
   });
 });
 
@@ -152,14 +152,15 @@ marketRoutes.post('/:id/status', requireAuth, async (c) => {
   return c.json({ ok: true });
 });
 
-/** Feature a listing at the top of the marketplace for 7 days, paid in Social Coins. */
+/** Feature a listing at the top of the marketplace for 7 days, paid from the wallet. */
 marketRoutes.post('/:id/boost', requireAuth, requireVerified, async (c) => {
   const id = c.req.param('id')!; const me = c.get('user')!;
   if (!isId(id)) return c.json({ error: 'Not found' }, 404);
   const l = await ownerListing(c, id); if (!l || l.status !== 'active') return c.json({ error: 'Only active items can be boosted' }, 400);
   if (l.owner_id !== me.id) return c.json({ error: 'Not found' }, 404);
-  const r = await applyLedger(c.env.DB, { userId: me.id, type: 'spend', amount: -BOOST_COST, reference: `boost:${id}:${Date.now()}`, description: 'Marketplace boost (7 days)' });
-  if (r === 'insufficient') return c.json({ error: `You need ${BOOST_COST} SC to boost an item. Buy coins in the Shop.` }, 402);
+  const cost = (await marketSettings(c.env.DB)).boostUgx || BOOST_FALLBACK;
+  const r = await applyLedger(c.env.DB, { userId: me.id, type: 'spend', amount: -cost, reference: `boost:${id}:${Date.now()}`, description: 'Marketplace boost (7 days)' });
+  if (r === 'insufficient') return c.json({ error: `You need UGX ${cost.toLocaleString('en-US')} in your wallet to boost an item. Add money in the Shop.` }, 402);
   const start = l.featured_until && l.featured_until > iso() ? new Date(l.featured_until).getTime() : Date.now();
   const until = new Date(start + BOOST_DAYS * 86400_000).toISOString();
   await c.env.DB.prepare(`UPDATE listings SET featured_until=?, updated_at=? WHERE id=?`).bind(until, iso(), id).run();

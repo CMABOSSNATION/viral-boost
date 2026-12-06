@@ -13,12 +13,12 @@ const COND: Record<string, string> = { new: 'New', used: 'Used', na: '' };
 function BuySheet({ d, onClose }: { d: Detail; onClose: () => void }) {
   const nav = useNavigate(); const qc = useQueryClient();
   const [phone, setPhone] = useState(''); const [network, setNetwork] = useState<'MTN' | 'AIRTEL'>('MTN'); const [note, setNote] = useState('');
-  const [step, setStep] = useState<'form' | 'waiting' | 'paid' | 'refunded' | 'failed'>('form'); const [orderId, setOrderId] = useState('');
+  const [step, setStep] = useState<'form' | 'waiting' | 'paid' | 'refunded' | 'failed'>('form'); const [orderId, setOrderId] = useState(''); const [paymentId, setPaymentId] = useState('');
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [secs, setSecs] = useState(0);
 
   const start = async () => {
     setErr(''); setBusy(true);
-    try { const r = await api<{ orderId: string }>('/orders', { method: 'POST', body: { listingId: d.id, phone, network, note } }); setOrderId(r.orderId); setStep('waiting'); setSecs(0); }
+    try { const r = await api<{ orderId: string; paymentId: string }>('/orders', { method: 'POST', body: { listingId: d.id, phone, network, note } }); setOrderId(r.orderId); setPaymentId(r.paymentId); setStep('waiting'); setSecs(0); }
     catch (e) { setErr(e instanceof ApiError ? e.message : 'Network error. Please try again.'); } finally { setBusy(false); }
   };
   useEffect(() => {
@@ -56,6 +56,7 @@ function BuySheet({ d, onClose }: { d: Detail; onClose: () => void }) {
           <p className="font-display text-lg font-bold">Approve the payment on your phone</p>
           <p className="text-sm text-slate-500">Enter your mobile money PIN when the prompt appears. This page updates by itself.</p>
           <p className="text-xs text-slate-400" role="status">Waiting… {secs}s</p>
+          <button className="mt-2 inline-flex w-full items-center justify-center rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-rose-600 dark:border-white/15" onClick={async () => { try { await api(`/payments/${paymentId}/cancel`, { method: 'POST', body: {} }); } catch { /* ignore */ } setStep('failed'); }}>Cancel payment</button>
           {secs >= 120 && <p className="text-xs text-slate-500">Taking long? You can close this. Your order will appear under <b>My orders</b> as soon as the payment arrives.</p>}
         </div>)}
 
@@ -66,8 +67,8 @@ function BuySheet({ d, onClose }: { d: Detail; onClose: () => void }) {
         </div>)}
 
         {step === 'refunded' && (<div className="mt-6 space-y-3 text-center"><p className="font-display text-lg font-bold">Item no longer available</p>
-          <p className="text-sm text-slate-500">Someone else bought it first. Your money was added to your Earnings wallet and you can withdraw it.</p>
-          <button className={`${btn} w-full`} onClick={() => nav('/earnings')}>Open Earnings</button></div>)}
+          <p className="text-sm text-slate-500">Someone else bought it first. Your money was added to your wallet and you can withdraw it or use it again.</p>
+          <button className={`${btn} w-full`} onClick={() => nav('/earnings')}>Open wallet</button></div>)}
 
         {step === 'failed' && (<div className="mt-6 space-y-3 text-center"><p className="font-display text-lg font-bold">Payment not completed</p>
           <p className="text-sm text-slate-500">No money was taken. You can try again.</p>
@@ -119,7 +120,7 @@ export default function MarketItem() {
           <div className="flex flex-wrap gap-2">
             {d.status === 'active' && <button className={btn2} onClick={() => run(() => api(`/market/${id}/status`, { method: 'POST', body: { status: 'sold' } }), 'Marked as sold.')}>Mark as sold</button>}
             {d.status === 'sold' && <button className={btn2} onClick={() => run(() => api(`/market/${id}/status`, { method: 'POST', body: { status: 'active' } }), 'Item is active again.')}>Relist</button>}
-            {d.status === 'active' && <button className={btn} onClick={() => { if (window.confirm(`Feature this item at the top for ${d.boostDays} days for ${d.boostCost} SC?`)) void run(() => api(`/market/${id}/boost`, { method: 'POST', body: {} }), 'Boosted. Your item is featured.'); }}>Boost · {d.boostCost} SC</button>}
+            {d.status === 'active' && <button className={btn} onClick={() => { if (window.confirm(`Feature this item at the top for ${d.boostDays} days for UGX ${d.boostCost}?`)) void run(() => api(`/market/${id}/boost`, { method: 'POST', body: {} }), 'Boosted. Your item is featured.'); }}>Boost · UGX {d.boostCost}</button>}
             <button className={`${btn2} !text-rose-600`} onClick={() => { if (window.confirm('Delete this item permanently?')) void run(() => api(`/market/${id}`, { method: 'DELETE' })).then(() => nav('/market/sell')); }}>Delete</button>
           </div>
         </div>

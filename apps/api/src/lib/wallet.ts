@@ -31,3 +31,24 @@ export async function applyLedger(db: D1Database, e: {
   if (await db.prepare(`SELECT 1 FROM coin_transactions WHERE reference=?`).bind(e.reference).first()) return 'duplicate';
   return 'insufficient';
 }
+
+/**
+ * Statements (for use inside db.batch) that credit a wallet only when `fromSql` yields a row, exactly once per `reference`.
+ * `fromSql` is "<table> <alias> WHERE <alias>.id=?S AND <alias>.status='...'" where ?S is the source id; `userCol` and `amountCol`
+ * are columns of that row. This keeps a status change and its money movement in ONE transaction.
+ */
+export function creditStatements(db: D1Database, e: {
+  type: LedgerType; reference: string; description: string; fromSql: string; userCol: string; amountCol: string; sourceId: string;
+}) {
+  const txId = crypto.randomUUID(); const now = new Date().toISOString();
+  const from = (n: number) => e.fromSql.replace(/\?S/g, `?${n}`);
+  return [
+    db.prepare(`INSERT OR IGNORE INTO wallets (user_id,balance,updated_at) SELECT ${e.userCol}, 0, ?1 FROM ${from(2)}`).bind(now, e.sourceId),
+    db.prepare(`INSERT OR IGNORE INTO coin_transactions (id,user_id,type,amount,balance_before,balance_after,reference,description,created_at)
+                SELECT ?2, src.uid, ?3, src.amt, w.balance, w.balance + src.amt, ?4, ?5, ?1
+                FROM (SELECT ${e.userCol} AS uid, ${e.amountCol} AS amt FROM ${from(6)}) src JOIN wallets w ON w.user_id = src.uid`)
+      .bind(now, txId, e.type, e.reference, e.description, e.sourceId),
+    db.prepare(`UPDATE wallets SET balance = balance + (SELECT amount FROM coin_transactions WHERE id=?2), updated_at=?1
+                WHERE user_id = (SELECT user_id FROM coin_transactions WHERE id=?2)`).bind(now, txId),
+  ];
+}

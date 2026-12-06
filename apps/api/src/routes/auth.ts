@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Env } from '../env';
 import { COOKIE, requireAuth, type SessionUser } from '../middleware/auth';
 import { hashPassword, verifyPassword, randomToken, randomCode, sha256Hex } from '../lib/crypto';
+import { canonicalEmail, phoneKey } from '../lib/identity';
 import { rateLimit, isLimited, clearLimit } from '../lib/ratelimit';
 import { sendEmail } from '../lib/email';
 import { getSetting } from '../lib/settings';
@@ -29,7 +30,7 @@ const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   password: z.string().min(6, 'Password must be at least 6 characters').max(128),
   country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/),
-  phone: z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/).optional().or(z.literal('').transform(() => undefined)),
+  phone: z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/, 'Enter a valid phone number'),
   referralCode: z.string().trim().toUpperCase().max(16).optional().or(z.literal('').transform(() => undefined)),
   accountType: z.enum(['user', 'creator', 'business', 'advertiser']).default('user'),
 });
@@ -90,6 +91,12 @@ authRoutes.post('/register', async (c) => {
   const countries = await getSetting<string[]>(db, 'supported_countries', []);
   if (countries.length && !countries.includes(d.country)) return c.json({ error: 'Registration is not open in your country yet' }, 400);
 
+  // One account per person: refuse a second account for the same email (dots and +tags ignored) or the same phone number.
+  const emailKey = canonicalEmail(d.email); const phoneNorm = phoneKey(d.phone, d.country);
+  if (!phoneNorm) return c.json({ error: 'Enter a valid phone number' }, 400);
+  if (await db.prepare(`SELECT 1 FROM users WHERE email_canonical=?`).bind(emailKey).first()) return c.json({ error: 'An account with this email already exists. Sign in instead.' }, 409);
+  if (await db.prepare(`SELECT 1 FROM users WHERE phone_norm=?`).bind(phoneNorm).first()) return c.json({ error: 'An account with this phone number already exists. Sign in instead.' }, 409);
+
   let referrerId: string | null = null;
   if (d.referralCode) {
     const r = await db.prepare(`SELECT id FROM users WHERE referral_code=? AND status='active'`).bind(d.referralCode).first<{ id: string }>();
@@ -100,16 +107,16 @@ authRoutes.post('/register', async (c) => {
   const passwordHash = await hashPassword(d.password);
   try {
     await db.batch([
-      db.prepare(`INSERT INTO users (id,email,password_hash,username,full_name,country,phone,account_type,referral_code,referred_by,signup_ip_hash,signup_ua_hash,created_at,updated_at)
-                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-        .bind(id, d.email, passwordHash, d.username.toLowerCase(), d.fullName, d.country, d.phone ?? null, d.accountType,
-              randomCode(8), referrerId, ih, (await sha256Hex(c.req.header('User-Agent') ?? '')).slice(0, 32), now, now),
+      db.prepare(`INSERT INTO users (id,email,password_hash,username,full_name,country,phone,account_type,referral_code,referred_by,signup_ip_hash,signup_ua_hash,created_at,updated_at,email_canonical,phone_norm)
+                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+        .bind(id, d.email, passwordHash, d.username.toLowerCase(), d.fullName, d.country, d.phone, d.accountType,
+              randomCode(8), referrerId, ih, (await sha256Hex(c.req.header('User-Agent') ?? '')).slice(0, 32), now, now, emailKey, phoneNorm),
       db.prepare(`INSERT INTO user_profiles (user_id, updated_at) VALUES (?,?)`).bind(id, now),
       db.prepare(`INSERT OR IGNORE INTO wallets (user_id,balance,updated_at) VALUES (?,0,?)`).bind(id, now),
       ...(referrerId ? [db.prepare(`INSERT INTO referrals (id,referrer_id,referred_id,created_at) VALUES (?,?,?,?)`).bind(crypto.randomUUID(), referrerId, id, now)] : []),
     ]);
   } catch (e: any) {
-    if (String(e?.message).includes('UNIQUE')) return c.json({ error: 'Email or username already in use' }, 409);
+    if (String(e?.message).includes('UNIQUE')) return c.json({ error: 'That email, phone number or username is already in use.' }, 409);
     throw e;
   }
 
@@ -292,6 +299,6 @@ export async function grantWelcomeReward(db: D1Database, u: any): Promise<'grant
     return 'withheld';
   }
   const r = await applyLedger(db, { userId: u.id, type: 'reward', amount, reference: `welcome:${u.id}`, description: 'Welcome reward' });
-  if (r === 'applied') { await notify(db, u.id, 'welcome', 'Welcome to VIRAL BOOST', `You received ${amount} SC as a welcome reward.`); return 'granted'; }
+  if (r === 'applied') { await notify(db, u.id, 'welcome', 'Welcome to VIRAL BOOST', `You received UGX ${amount.toLocaleString('en-US')} as a welcome reward.`); return 'granted'; }
   return 'already';
 }

@@ -62,7 +62,11 @@ function Status({ id, successText, onClose, onRetry }: { id: string; successText
     <div className="mt-4 space-y-2">
       <p className="font-semibold">Check your phone and approve the payment prompt.</p>
       <p className="text-sm text-slate-500">{slow ? 'Still waiting. You can close this: it completes automatically once the payment is confirmed.' : 'Waiting for confirmation…'}</p>
-      <button className={`${btn2} w-full`} onClick={onClose}>Close</button>
+      <div className="grid grid-cols-2 gap-3">
+        <button className={btn2} onClick={onClose}>Close</button>
+        <button className={`${btn2} !text-rose-600`} onClick={async () => { try { await api(`/payments/${id}/cancel`, { method: 'POST', body: {} }); } catch { /* the prompt on your phone can simply be ignored */ } onClose(); }}>Cancel payment</button>
+      </div>
+      <p className="text-xs text-slate-500">If you cancel, ignore any prompt that still appears on your phone. Only one payment can wait at a time.</p>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { Close as CloseIcon } from './PublicBits';
 import { Menu } from './Icons';
 
 const NAV = [
-  { to: '/how-it-works', label: 'How it works' }, { to: '/features', label: 'Features' }, { to: '/coins', label: 'Coins' },
+  { to: '/how-it-works', label: 'How it works' }, { to: '/features', label: 'Features' }, { to: '/coins', label: 'Add money' },
   { to: '/pricing', label: 'Pricing' }, { to: '/business', label: 'Business' }, { to: '/creators', label: 'Creators' },
 ];
 const link = ({ isActive }: { isActive: boolean }) => `rounded-lg px-3 py-2 text-sm font-medium transition hover:bg-ink/5 dark:hover:bg-white/10 ${isActive ? 'text-brand-600 dark:text-sun-400' : ''}`;
@@ -58,14 +58,14 @@ function Footer() {
           <p className="max-w-xs text-sm text-slate-600 dark:text-slate-300">A promotion marketplace that sells genuine exposure inside VIRAL BOOST. No fake followers. No automation.</p>
           <p className="text-sm font-medium">Pay with MTN Mobile Money or Airtel Money.</p>
         </div>
-        <nav aria-label="Product" className={col}><b>Product</b><Link className={a} to="/how-it-works">How it works</Link><Link className={a} to="/features">Features</Link><Link className={a} to="/coins">Coin packages</Link><Link className={a} to="/pricing">Pricing</Link></nav>
+        <nav aria-label="Product" className={col}><b>Product</b><Link className={a} to="/how-it-works">How it works</Link><Link className={a} to="/features">Features</Link><Link className={a} to="/coins">Add money</Link><Link className={a} to="/pricing">Pricing</Link></nav>
         <nav aria-label="Solutions" className={col}><b>Solutions</b><Link className={a} to="/business">Business advertising</Link><Link className={a} to="/creators">Creator promotion</Link><Link className={a} to="/faq">FAQ</Link></nav>
         <nav aria-label="Company" className={col}><b>Company</b><Link className={a} to="/contact">Contact</Link><Link className={a} to="/terms">Terms</Link><Link className={a} to="/privacy">Privacy</Link></nav>
       </div>
       <div className="border-t border-ink/10 dark:border-white/10">
         <div className="wrap space-y-2 py-6 text-xs text-slate-500 dark:text-slate-400">
           <p>© {new Date().getFullYear()} {site.legalName}. Built in {site.location}.</p>
-          <p>VIRAL BOOST is not affiliated with, endorsed by or sponsored by TikTok, YouTube, Google, Facebook, Instagram, Meta or X. Those names belong to their owners. Social Coins are platform credits, not money.</p>
+          <p>VIRAL BOOST is not affiliated with, endorsed by or sponsored by TikTok, YouTube, Google, Facebook, Instagram, Meta or X. Those names belong to their owners. Payments are processed by licensed mobile-money providers.</p>
         </div>
       </div>
     </footer>

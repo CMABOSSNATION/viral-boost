@@ -7,7 +7,7 @@ import { ipHash } from '../lib/request';
 import { verifyTurnstile } from '../lib/turnstile';
 import { notify } from '../lib/notify';
 import { getEntitlements } from '../lib/entitlements';
-import { PLATFORMS, ACTIONS, ACTION_TYPES, costFor, loadCampaignSettings, utcDay } from '../campaigns/config';
+import { PLATFORMS, ACTIONS, ACTION_TYPES, costFor, rateFor, loadCampaignSettings, utcDay } from '../campaigns/config';
 import { parseLink, resolveShortLink, isShortener, isUrlFlagged } from '../lib/links';
 import { approveSubmission, rejectSubmission, disputeRejection } from '../campaigns/review';
 import { submitCampaign, settleCampaign } from '../campaigns/lifecycle';
@@ -42,7 +42,7 @@ const campaignSchema = z.object({
   targetCountries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(60).default([]),
   audienceCategory: z.string().trim().max(40).nullable().optional(),
   budgetTotal: z.number().int().min(1).max(10_000_000),
-  rewardPerCompletion: z.number().int().min(1).max(1000),
+  rewardPerCompletion: z.number().int().min(1).max(1_000_000).optional(),   // only used by custom tasks; every other task pays the admin's fixed rate
   dailyCap: z.number().int().min(1).max(1_000_000).nullable().optional(),
   startsAt: z.string().datetime().optional(),
   endsAt: z.string().datetime().optional(),
@@ -69,6 +69,7 @@ campaignRoutes.get('/campaign-config', async (c) => {
   const s = await loadCampaignSettings(c.env.DB);
   const { results } = await c.env.DB.prepare(`SELECT id,name,platform FROM campaign_categories WHERE is_active=1 ORDER BY sort_order`).all<any>();
   return c.json({ feePercent: s.campaign_fee_percent, rewardMin: s.campaign_reward_min, rewardMax: s.campaign_reward_max, minBudget: s.campaign_min_budget,
+    rates: Object.fromEntries(ACTION_TYPES.map((id) => [id, rateFor(s, id)])),
     minSeconds: s.participation_min_seconds, categories: results, platforms: PLATFORMS,
     actions: ACTION_TYPES.map((id) => ({ id, ...ACTIONS[id] })), reviewHoldHours: s.review_hold_hours, uploadsEnabled: !!c.env.FILES, youtubeVerify: await socialEnabled(c.env, 'youtube'), turnstile: !!c.env.TURNSTILE_SECRET });
 });
@@ -112,9 +113,11 @@ campaignRoutes.get('/campaigns/:id', requireAuth, async (c) => {
 // ── owner: create / edit / lifecycle ──
 async function validateRules(c: any, d: z.infer<typeof campaignSchema>, userId: string) {
   const s = await loadCampaignSettings(c.env.DB);
-  if (d.rewardPerCompletion < s.campaign_reward_min || d.rewardPerCompletion > s.campaign_reward_max) return `Reward must be between ${s.campaign_reward_min} and ${s.campaign_reward_max} SC`;
-  const cost = costFor(d.rewardPerCompletion, s.campaign_fee_percent);
-  if (d.budgetTotal < Math.max(s.campaign_min_budget, cost)) return `Minimum budget is ${Math.max(s.campaign_min_budget, cost)} SC`;
+  // Pay per task is set by the admin. Only custom tasks let the poster offer more than the minimum.
+  const reward = d.actionType === 'custom' ? (d.rewardPerCompletion ?? rateFor(s, 'custom')) : rateFor(s, d.actionType);
+  if (d.actionType === 'custom' && (reward < rateFor(s, 'custom') || reward > s.campaign_reward_max)) return `Pay per person must be between UGX ${rateFor(s, 'custom')} and UGX ${s.campaign_reward_max}`;
+  const cost = costFor(reward, s.campaign_fee_percent);
+  if (d.budgetTotal < Math.max(s.campaign_min_budget, cost)) return `Minimum budget is UGX ${Math.max(s.campaign_min_budget, cost).toLocaleString('en-US')}`;
   const start = d.startsAt ? Date.parse(d.startsAt) : Date.now();
   const end = d.endsAt ? Date.parse(d.endsAt) : start + 30 * 86400_000;
   if (end <= Date.now() || end <= start) return 'End date must be in the future and after the start date';
@@ -137,9 +140,8 @@ async function validateRules(c: any, d: z.infer<typeof campaignSchema>, userId: 
   if (d.actionType === 'follow' && info.platform === 'youtube') return 'Use Subscribe for YouTube channels.';
   if (act.needs === 'content' && info.kind !== 'content') return `For "${act.label}", paste the link to one specific video or post.`;
   if (act.needs === 'profile' && info.kind !== 'profile') return `For "${act.label}", paste the link to the profile or channel page.`;
-  if (d.rewardPerCompletion < act.minReward) return `Reward for "${act.label}" must be at least ${act.minReward} SC`;
   if (info.platform === 'website' && (await isUrlFlagged(c.env.SAFE_BROWSING_KEY, info.url))) return 'That website is flagged as unsafe and cannot be promoted.';
-  return { s, cost, info, minSeconds: Math.max(s.participation_min_seconds, act.minSeconds, d.actionType === 'view' && (info.platform === 'spotify' || info.platform === 'youtube') ? 30 : 0), start: new Date(start).toISOString(), end: new Date(end).toISOString() };
+  return { s, cost, reward, info, minSeconds: Math.max(s.participation_min_seconds, act.minSeconds, d.actionType === 'view' && (info.platform === 'spotify' || info.platform === 'youtube') ? 30 : 0), start: new Date(start).toISOString(), end: new Date(end).toISOString() };
 }
 
 campaignRoutes.post('/campaigns', requireAuth, requireVerified, async (c) => {
@@ -158,7 +160,7 @@ campaignRoutes.post('/campaigns', requireAuth, requireVerified, async (c) => {
        reward_per_completion,cost_per_completion,min_seconds,daily_cap,starts_at,ends_at,status,created_at,updated_at,action_type,link_kind,embed_url,target_handle)
      VALUES (?,?,?,?,?,?,?,?,?,?, 'coins', ?,?,?,?,?,?,?, 'draft', ?,?, ?,?,?,?)`,
   ).bind(id, u.id, d.title, d.description, d.categoryId, rules.info.platform, rules.info.url, d.mediaFileId ?? null, JSON.stringify(d.targetCountries), d.audienceCategory ?? null,
-         d.budgetTotal, d.rewardPerCompletion, rules.cost, rules.minSeconds, d.dailyCap ?? null, rules.start, rules.end, now, now,
+         d.budgetTotal, rules.reward, rules.cost, rules.minSeconds, d.dailyCap ?? null, rules.start, rules.end, now, now,
          d.actionType, rules.info.kind, rules.info.embedUrl, rules.info.handle).run();
   return c.json({ id }, 201);
 });
@@ -175,7 +177,7 @@ campaignRoutes.patch('/campaigns/:id', requireAuth, requireVerified, async (c) =
        action_type=?19,link_kind=?20,embed_url=?21,target_handle=?22
      WHERE id=?1 AND owner_id=?2 AND status='draft' AND funded_at IS NULL`,
   ).bind(c.req.param('id')!, me(c).id, d.title, d.description, d.categoryId, rules.info.platform, rules.info.url, d.mediaFileId ?? null, JSON.stringify(d.targetCountries),
-         d.audienceCategory ?? null, d.budgetTotal, d.rewardPerCompletion, rules.cost, rules.minSeconds, d.dailyCap ?? null, rules.start, rules.end, iso(),
+         d.audienceCategory ?? null, d.budgetTotal, rules.reward, rules.cost, rules.minSeconds, d.dailyCap ?? null, rules.start, rules.end, iso(),
          d.actionType, rules.info.kind, rules.info.embedUrl, rules.info.handle).run();
   return r.meta.changes ? c.json({ ok: true }) : err(c, 409, 'Only unsubmitted drafts can be edited');
 });
@@ -186,7 +188,7 @@ campaignRoutes.post('/campaigns/:id/submit', requireAuth, requireVerified, async
   if (!row) return err(c, 404, 'Not found');
   if (row.ends_at && row.ends_at <= iso()) return err(c, 400, 'The end date has passed. Edit the campaign first.');
   const r = await submitCampaign(c.env.DB, id, me(c).id);
-  if (r === 'insufficient') return err(c, 409, 'Not enough coins in your wallet to fund this budget. Buy coins in the shop.');
+  if (r === 'insufficient') return err(c, 409, 'Not enough money in your wallet to fund this budget. Add money in the Shop.');
   if (r === 'not_draft') return err(c, 409, 'This campaign was already submitted');
   return c.json({ ok: true, status: 'pending_approval' });
 });
@@ -272,7 +274,7 @@ campaignRoutes.post('/participations/:id/complete', requireAuth, requireVerified
     // Instant payout: approve in the same request. If today's earning cap blocks it, it stays queued and the cron retries later.
     const paid = await approveSubmission(db, c.req.param('id')!, s, null);
     if (paid === 'approved') {
-      await notify(db, u.id, 'coins_received', 'Coins received', `You earned ${r.reward} SC for completing a sponsored campaign.`);
+      await notify(db, u.id, 'money_received', 'Money received', `You earned UGX ${r.reward.toLocaleString('en-US')} for completing a task.`);
       try { await maybeQualifyReferral(db, u.id, s); } catch (e) { console.error('referral check failed', e); }
       return c.json({ ok: true, reward: r.reward });
     }
@@ -283,7 +285,7 @@ campaignRoutes.post('/participations/:id/complete', requireAuth, requireVerified
     if (camp && camp.n === 1) await notify(db, camp.owner_id, 'submission_pending', 'New submission to review', `Someone completed a task on "${camp.title}". Review it in My campaigns, or it is approved automatically after ${s.review_hold_hours} hours.`);
     return c.json({ ok: true, pending: true, reward: r.reward, dueAt: r.dueAt });
   }
-  await notify(db, u.id, 'coins_received', 'Coins received', `You earned ${r.reward} SC for exploring a sponsored campaign.`);
+  await notify(db, u.id, 'money_received', 'Money received', `You earned UGX ${r.reward.toLocaleString('en-US')} for completing a task.`);
   try { await maybeQualifyReferral(db, u.id, s); } catch (e) { console.error('referral check failed', e); }   // never blocks the reward already paid
   return c.json({ ok: true, reward: r.reward });
 });

@@ -29,13 +29,13 @@ export default function MyCampaigns() {
         return (
           <div key={c.id} className={`${card} space-y-2`}>
             <div className="flex items-start justify-between gap-2"><b className="font-display">{c.title}</b><Badge status={c.status}>{c.status.replace('_', ' ')}{c.adminHold ? ' (hold)' : ''}</Badge></div>
-            <p className="text-xs text-slate-500">{ACTION_WORD[c.actionType]} · {c.platform} · reward {c.rewardPerCompletion} SC · ends {c.endsAt ? when(c.endsAt) : '—'}</p>
+            <p className="text-xs text-slate-500">{ACTION_WORD[c.actionType]} · {c.platform} · reward UGX {c.rewardPerCompletion} · ends {c.endsAt ? when(c.endsAt) : '—'}</p>
             <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Budget spent"><div className="h-2 rounded-full bg-boost" style={{ width: pct + '%' }} /></div>
-            <p className="text-xs font-medium">{spent} / {total} SC spent{(c.budgetReserved ?? 0) > 0 ? ` · ${c.budgetReserved} in progress` : ''}</p>
+            <p className="text-xs font-medium">{spent} / UGX {total} spent{(c.budgetReserved ?? 0) > 0 ? ` · ${c.budgetReserved} in progress` : ''}</p>
             {c.rejectionReason && <p className="text-xs text-red-700 dark:text-red-400">Reason: {c.rejectionReason}</p>}
             <div className="flex flex-wrap gap-2">
               {c.status === 'draft' && <><Link to={`/campaigns/${c.id}/edit`} className={`${btn2} py-2 text-sm`}>Edit</Link>
-                <button className={`${btn} py-2 text-sm`} onClick={() => act(c.id, 'submit', `Submit for review? ${total} SC will be locked from your wallet. Unused coins are refunded when the campaign ends.`)}>Fund & submit</button></>}
+                <button className={`${btn} py-2 text-sm`} onClick={() => act(c.id, 'submit', `Submit for review? UGX ${total} will be locked from your wallet. Unused money is refunded when the campaign ends.`)}>Fund & submit</button></>}
               {c.status === 'active' && <button className={`${btn2} py-2 text-sm`} onClick={() => act(c.id, 'pause')}>Pause</button>}
               {c.status === 'paused' && !c.adminHold && <button className={`${btn2} py-2 text-sm`} onClick={() => act(c.id, 'resume')}>Resume</button>}
               {['draft', 'pending_approval', 'active', 'paused'].includes(c.status) && <button className={`${btn2} py-2 text-sm`} onClick={() => act(c.id, 'cancel', 'Cancel this campaign? Unused budget is returned to your wallet.')}>Cancel</button>}
@@ -64,17 +64,18 @@ function Form({ cfg, edit, id, onSaved }: { cfg: Config; edit?: Camp; id?: strin
   const [f, setF] = useState({
     title: edit?.title ?? sp.get('title') ?? '', description: edit?.description ?? '', categoryId: edit?.categoryId ?? cfg.categories[0]?.id ?? '', actionType: (edit?.actionType ?? (qp ? 'like' : 'view')) as ActionId,
     destinationUrl: edit?.destinationUrl ?? sp.get('url') ?? 'https://', countries: (edit?.targetCountries ?? []).join(', '), audienceCategory: edit?.audienceCategory ?? '',
-    budgetTotal: (edit?.budgetTotal ?? 500) as number | '', reward: (edit?.rewardPerCompletion ?? 5) as number | '', dailyCap: edit?.dailyCap ?? ('' as number | ''),
+    budgetTotal: (edit?.budgetTotal ?? 5000) as number | '', reward: (edit?.rewardPerCompletion ?? cfg.rates?.custom ?? 100) as number | '', dailyCap: edit?.dailyCap ?? ('' as number | ''),
     startsAt: edit?.startsAt ? edit.startsAt.slice(0, 16) : '', endsAt: edit?.endsAt ? edit.endsAt.slice(0, 16) : '', mediaFileId: edit?.mediaFileId ?? null as string | null,
   });
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [up, setUp] = useState(edit?.mediaUrl ?? '');
   const set = (k: string, v: unknown) => setF((p) => ({ ...p, [k]: v }));
   const num = (v: number | '') => (v === '' ? 0 : Number(v));
-  const def = cfg.actions.find((a) => a.id === f.actionType); const minReward = Math.max(cfg.rewardMin, def?.minReward ?? 1);
-  const reward = num(f.reward), budget = num(f.budgetTotal);
+  const def = cfg.actions.find((a) => a.id === f.actionType);
+  const isCustomTask = f.actionType === 'custom'; const fixedRate = cfg.rates?.[f.actionType] ?? def?.minReward ?? 1;   // pay per task is set by the admin
+  const reward = isCustomTask ? num(f.reward) : fixedRate, budget = num(f.budgetTotal);
   const cost = reward + Math.ceil((reward * cfg.feePercent) / 100); const completions = cost > 0 ? Math.floor(budget / cost) : 0;
-  const rewardErr = reward < minReward || reward > cfg.rewardMax ? `Enter a reward between ${minReward} and ${cfg.rewardMax} SC.` : '';
-  const budgetErr = budget < cfg.minBudget ? `The minimum budget is ${cfg.minBudget} SC.` : '';
+  const rewardErr = isCustomTask && (reward < fixedRate || reward > cfg.rewardMax) ? `Enter an amount between UGX ${fixedRate.toLocaleString('en-US')} and UGX ${cfg.rewardMax.toLocaleString('en-US')}.` : '';
+  const budgetErr = budget < cfg.minBudget ? `The minimum budget is UGX ${cfg.minBudget}.` : '';
 
   const upload = async (file: File) => {
     setErr(''); const fd = new FormData(); fd.append('file', file);
@@ -87,7 +88,7 @@ function Form({ cfg, edit, id, onSaved }: { cfg: Config; edit?: Camp; id?: strin
     const body = {
       title: f.title, description: f.description, categoryId: f.categoryId, actionType: f.actionType, destinationUrl: cleanLink(f.destinationUrl),
       mediaFileId: f.mediaFileId, targetCountries: f.countries.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean), audienceCategory: f.audienceCategory || null,
-      budgetTotal: budget, rewardPerCompletion: reward, dailyCap: f.dailyCap === '' ? null : Number(f.dailyCap),
+      budgetTotal: budget, rewardPerCompletion: isCustomTask ? reward : undefined, dailyCap: f.dailyCap === '' ? null : Number(f.dailyCap),
       startsAt: f.startsAt ? new Date(f.startsAt).toISOString() : undefined, endsAt: f.endsAt ? new Date(f.endsAt).toISOString() : undefined,
     };
     try { await api(id ? `/campaigns/${id}` : '/campaigns', { method: id ? 'PATCH' : 'POST', body }); onSaved(); } catch (e) { setErr(msg(e)); } finally { setBusy(false); }
@@ -106,20 +107,22 @@ function Form({ cfg, edit, id, onSaved }: { cfg: Config; edit?: Camp; id?: strin
 
       <Section title="What to promote">
         <Field label="Category"><select className={input} value={f.categoryId} onChange={(e) => set('categoryId', e.target.value)}>{cfg.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-        <Field label="What should people do?"><select className={input} value={f.actionType} onChange={(e) => { const a = e.target.value as ActionId; const d = cfg.actions.find((x) => x.id === a); setF((p) => ({ ...p, actionType: a, reward: Math.max(num(p.reward), d?.minReward ?? 1) })); }}>
+        <Field label="What should people do?"><select className={input} value={f.actionType} onChange={(e) => { const a = e.target.value as ActionId; const d = cfg.actions.find((x) => x.id === a); setF((p) => ({ ...p, actionType: a, reward: Math.max(num(p.reward), cfg.rates?.[a] ?? d?.minReward ?? 1) })); }}>
           {cfg.actions.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></Field>
         <Field label={linkLabel} hint={linkHint}><input className={input} type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={f.destinationUrl} onChange={(e) => set('destinationUrl', e.target.value)} onBlur={() => set('destinationUrl', cleanLink(f.destinationUrl))} /></Field>
         {cfg.uploadsEnabled && <Field label="Image or short video (optional)"><input type="file" accept="image/*,video/mp4" className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-500/10 file:px-3 file:py-2 file:font-semibold file:text-brand-600 dark:file:text-brand-400" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
           {up && (up.includes('mp4') ? null : <img src={up} alt="" className="mt-2 h-24 rounded-xl" />)}</Field>}
       </Section>
 
-      <Section title="Budget" desc="You pay in Social Coins, and only when you submit.">
+      <Section title="Budget" desc="You pay from your wallet, and only when you submit.">
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Reward per person" hint={`${minReward}–${cfg.rewardMax} SC`} error={rewardErr}><input type="number" inputMode="numeric" min={minReward} max={cfg.rewardMax} className={input} value={f.reward} onChange={(e) => set('reward', e.target.value === '' ? '' : Number(e.target.value))} /></Field>
-          <Field label="Total budget" hint={`Minimum ${cfg.minBudget} SC`} error={budgetErr}><input type="number" inputMode="numeric" min={cfg.minBudget} className={input} value={f.budgetTotal} onChange={(e) => set('budgetTotal', e.target.value === '' ? '' : Number(e.target.value))} /></Field>
+          {isCustomTask
+            ? <Field label="Pay per person (UGX)" hint={`UGX ${fixedRate.toLocaleString('en-US')} to ${cfg.rewardMax.toLocaleString('en-US')}`} error={rewardErr}><input type="number" inputMode="numeric" min={fixedRate} max={cfg.rewardMax} className={input} value={f.reward} onChange={(e) => set('reward', e.target.value === '' ? '' : Number(e.target.value))} /></Field>
+            : <div><p className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">Pay per person</p><p className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 font-bold tabular-nums dark:border-white/10 dark:bg-white/5">UGX {fixedRate.toLocaleString('en-US')}</p><p className="mt-1.5 text-xs text-slate-500">Set by Viral Boost for this type of task</p></div>}
+          <Field label="Total budget" hint={`Minimum UGX ${cfg.minBudget}`} error={budgetErr}><input type="number" inputMode="numeric" min={cfg.minBudget} className={input} value={f.budgetTotal} onChange={(e) => set('budgetTotal', e.target.value === '' ? '' : Number(e.target.value))} /></Field>
         </div>
         <div className="grid grid-cols-2 gap-3 rounded-xl bg-brand-500/10 p-3.5">
-          <div><p className="text-xs font-medium text-slate-500">Cost per approved {def?.label.toLowerCase() ?? 'action'}</p><p className="mt-1"><Coins>{cost}</Coins></p><p className="mt-1 text-xs text-slate-500">{reward} to the member + {cost - reward} fee</p></div>
+          <div><p className="text-xs font-medium text-slate-500">Cost per approved {def?.label.toLowerCase() ?? 'action'}</p><p className="mt-1"><Coins>{cost}</Coins></p><p className="mt-1 text-xs text-slate-500">UGX {reward.toLocaleString('en-US')} to the member + UGX {(cost - reward).toLocaleString('en-US')} fee</p></div>
           <div><p className="text-xs font-medium text-slate-500">Your budget covers about</p><p className="mt-1 font-display text-2xl font-extrabold tabular-nums">{completions.toLocaleString('en-US')}</p><p className="text-xs text-slate-500">completions</p></div>
         </div>
       </Section>
@@ -150,9 +153,9 @@ export function CampaignStats() {
   return (
     <div className="space-y-3 px-4">
       <Link to="/campaigns" className="inline-block text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">‹ Back</Link><h1 className="font-display text-2xl font-extrabold">Campaign stats</h1>
-      {t && <div className="grid grid-cols-2 gap-2"><Stat k="Views in VIRAL BOOST" v={t.impressions} /><Stat k="Unique visitors" v={t.visitors} /><Stat k="Click-throughs" v={t.clicks} /><Stat k="Approved completions" v={t.completions} /><Stat k="Spend (SC)" v={t.spend} /></div>}
+      {t && <div className="grid grid-cols-2 gap-2"><Stat k="Views in VIRAL BOOST" v={t.impressions} /><Stat k="Unique visitors" v={t.visitors} /><Stat k="Click-throughs" v={t.clicks} /><Stat k="Approved completions" v={t.completions} /><Stat k="Spend (UGX)" v={t.spend} /></div>}
       {q.data && <p className="text-xs text-slate-500">{q.data.note} Data quality: {q.data.dataQuality}.</p>}
-      {q.data?.days.map((d: any) => <div key={d.day} className="flex justify-between border-b border-slate-200 py-1 text-sm dark:border-slate-800"><span>{d.day}</span><span>{d.impressions} views · {d.clicks} clicks · {d.completions} done · {d.spend} SC</span></div>)}
+      {q.data?.days.map((d: any) => <div key={d.day} className="flex justify-between border-b border-slate-200 py-1 text-sm dark:border-slate-800"><span>{d.day}</span><span>{d.impressions} views · {d.clicks} clicks · {d.completions} done · UGX {d.spend}</span></div>)}
     </div>
   );
 }

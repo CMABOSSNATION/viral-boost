@@ -5,6 +5,9 @@ import { requireAuth, requireVerified, requireAdmin, type SessionUser } from '..
 import { rateLimit } from '../lib/ratelimit';
 import { ipHash } from '../lib/request';
 import { sniff } from './files';
+import { marketSettings } from '../lib/money';
+import { sendGift } from '../market/gifts';
+import { notify } from '../lib/notify';
 
 type Ctx = { Bindings: Env; Variables: { user: SessionUser | null } };
 export const musicRoutes = new Hono<Ctx>();
@@ -76,10 +79,57 @@ musicRoutes.get('/mine', requireAuth, async (c) => {
   return c.json({ tracks: results.map((r: any) => ({ ...view(r), status: r.status, reports: r.report_count })) });
 });
 
+// ── artists: only approved artists can upload ──
+musicRoutes.get('/artist/me', requireAuth, async (c) => {
+  const me = c.get('user')!; const db = c.env.DB;
+  const u = await db.prepare(`SELECT artist_status, artist_name, artist_bio, artist_link FROM users WHERE id=?`).bind(me.id).first<any>();
+  const [tot, recent] = await Promise.all([
+    db.prepare(`SELECT COUNT(*) n, COALESCE(SUM(artist_amount_ugx),0) s FROM gifts WHERE to_user_id=? AND status='paid'`).bind(me.id).first<{ n: number; s: number }>(),
+    db.prepare(`SELECT g.artist_amount_ugx, g.message, g.created_at, t.title, f.username FROM gifts g JOIN tracks t ON t.id=g.track_id JOIN users f ON f.id=g.from_user_id WHERE g.to_user_id=? AND g.status='paid' ORDER BY g.created_at DESC LIMIT 20`).bind(me.id).all<any>(),
+  ]);
+  return c.json({
+    status: u?.artist_status ?? null, name: u?.artist_name ?? null, bio: u?.artist_bio ?? null, link: u?.artist_link ?? null,
+    giftsCount: tot?.n ?? 0, giftsTotal: tot?.s ?? 0,
+    gifts: recent.results.map((g: any) => ({ amount: g.artist_amount_ugx, message: g.message, createdAt: g.created_at, track: g.title, from: g.username })),
+  });
+});
+
+musicRoutes.post('/artist/apply', requireAuth, requireVerified, async (c) => {
+  const me = c.get('user')!; const db = c.env.DB;
+  const b = z.object({
+    name: z.string().trim().min(2, 'Enter your artist or stage name').max(60),
+    bio: z.string().trim().min(10, 'Tell us a little about your music (at least 10 characters)').max(300),
+    link: z.string().trim().max(300).refine((v) => v === '' || /^https?:\/\//i.test(v), 'The link must start with https://').optional(),
+  }).safeParse(await c.req.json().catch(() => null));
+  if (!b.success) return c.json({ error: b.error.issues[0]?.message ?? 'Check your details' }, 400);
+  if (!(await rateLimit(db, `artist:apply:${me.id}`, 3, 86400))) return c.json({ error: 'You can apply 3 times a day.' }, 429);
+  const r = await db.prepare(`UPDATE users SET artist_status='pending', artist_name=?2, artist_bio=?3, artist_link=?4, artist_applied_at=?5, updated_at=?5 WHERE id=?1 AND COALESCE(artist_status,'') <> 'approved'`)
+    .bind(me.id, b.data.name, b.data.bio, b.data.link || null, iso()).run();
+  if (r.meta.changes !== 1) return c.json({ error: 'You are already an approved artist.' }, 409);
+  return c.json({ ok: true });
+});
+
+// ── gift an artist money from your wallet ──
+musicRoutes.post('/:id/gift', requireAuth, requireVerified, async (c) => {
+  const id = c.req.param('id')!; const me = c.get('user')!; const db = c.env.DB;
+  if (!isId(id)) return c.json({ error: 'Not found' }, 404);
+  const b = z.object({ amount: z.number().int().min(500, 'The smallest gift is UGX 500').max(500_000, 'The largest gift is UGX 500,000'), message: z.string().trim().max(120).optional() }).safeParse(await c.req.json().catch(() => null));
+  if (!b.success) return c.json({ error: b.error.issues[0]?.message ?? 'Choose an amount' }, 400);
+  if (!(await rateLimit(db, `gift:${me.id}`, 20, 86400))) return c.json({ error: 'You can send 20 gifts a day.' }, 429);
+  const r = await sendGift(db, { trackId: id, fromUserId: me.id, amount: b.data.amount, message: b.data.message, commissionPercent: (await marketSettings(db)).giftCommissionPercent });
+  if (r.ok) return c.json({ ok: true, artistReceives: r.artistAmount }, 201);
+  if (r.code === 'insufficient') return c.json({ error: 'Not enough money in your wallet. Add money in the Shop, then try again.', code: 'insufficient' }, 402);
+  if (r.code === 'own') return c.json({ error: 'You cannot gift your own song.' }, 400);
+  if (r.code === 'too_small') return c.json({ error: 'That gift is too small after fees. Try a larger amount.' }, 400);
+  return c.json({ error: 'Song not found' }, 404);
+});
+
 // ── upload ──
 musicRoutes.post('/', requireAuth, requireVerified, async (c) => {
   if (!c.env.FILES) return c.json({ error: 'Music uploads are not enabled yet' }, 503);
   const me = c.get('user')!; const db = c.env.DB;
+  const who = await db.prepare(`SELECT artist_status FROM users WHERE id=?`).bind(me.id).first<{ artist_status: string | null }>();
+  if (who?.artist_status !== 'approved') return c.json({ error: 'Only approved artists can upload music. Apply to become an artist first.', code: 'not_artist' }, 403);
   if (!(await rateLimit(db, `music:up:${me.id}`, 10, 86400))) return c.json({ error: 'You can upload 10 songs a day. Try again tomorrow.' }, 429);
   const own = await db.prepare(`SELECT COUNT(*) n FROM tracks WHERE owner_id=? AND status<>'removed'`).bind(me.id).first<{ n: number }>();
   if ((own?.n ?? 0) >= MAX_TRACKS_PER_USER) return c.json({ error: 'You have reached the limit of 100 songs.' }, 400);
@@ -232,5 +282,22 @@ adminMusicRoutes.post('/music/:id/status', async (c) => {
   if (b.data.status === 'removed') await removeTrack(c.env, id);
   else await c.env.DB.prepare(`UPDATE tracks SET status=?1, report_count=CASE WHEN ?1='live' THEN 0 ELSE report_count END, updated_at=?2 WHERE id=?3 AND status<>'removed'`).bind(b.data.status, iso(), id).run();
   if (b.data.status === 'live') await c.env.DB.prepare(`DELETE FROM track_reports WHERE track_id=?`).bind(id).run();
+  return c.json({ ok: true });
+});
+
+adminMusicRoutes.get('/artists', async (c) => {
+  const st = c.req.query('status') ?? ''; const status = ['pending', 'approved', 'rejected'].includes(st) ? st : 'pending';
+  const { results } = await c.env.DB.prepare(`SELECT id, username, full_name, email, artist_name, artist_bio, artist_link, artist_applied_at FROM users WHERE artist_status=? ORDER BY artist_applied_at DESC LIMIT 50`).bind(status).all<any>();
+  return c.json({ artists: results.map((u) => ({ id: u.id, username: u.username, fullName: u.full_name, email: u.email, name: u.artist_name, bio: u.artist_bio, link: u.artist_link, appliedAt: u.artist_applied_at })) });
+});
+adminMusicRoutes.post('/artists/:id', async (c) => {
+  const id = c.req.param('id')!;
+  const b = z.object({ action: z.enum(['approve', 'reject']), note: z.string().trim().max(200).optional() }).safeParse(await c.req.json().catch(() => null));
+  if (!b.success || !isId(id)) return c.json({ error: 'Invalid request' }, 400);
+  const to = b.data.action === 'approve' ? 'approved' : 'rejected';
+  const r = await c.env.DB.prepare(`UPDATE users SET artist_status=?2, updated_at=?3 WHERE id=?1 AND artist_status IS NOT NULL`).bind(id, to, iso()).run();
+  if (r.meta.changes !== 1) return c.json({ error: 'No application found' }, 404);
+  await notify(c.env.DB, id, 'artist_update', to === 'approved' ? 'You are now an artist' : 'Artist application not approved',
+    to === 'approved' ? 'Your artist application was approved. You can now upload music and receive gifts.' : `Your artist application was not approved.${b.data.note ? ' ' + b.data.note : ''}`);
   return c.json({ ok: true });
 });

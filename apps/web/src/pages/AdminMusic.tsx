@@ -35,3 +35,35 @@ export default function AdminMusic() {
     </div>
   );
 }
+
+interface Artist { id: string; username: string; fullName: string; email: string; name: string; bio: string; link: string | null; appliedAt: string }
+
+/** Admin: approve or reject artist applications. Only approved artists can upload music. */
+export function AdminArtists() {
+  const qc = useQueryClient(); const [status, setStatus] = useState('pending'); const [err, setErr] = useState('');
+  const q = useQuery({ queryKey: ['admin-artists', status], queryFn: () => api<{ artists: Artist[] }>(`/admin/artists?status=${status}`) });
+  const act = async (id: string, action: 'approve' | 'reject') => {
+    const note = action === 'reject' ? window.prompt('Reason (shown to the member, optional):') : '';
+    if (note === null) return;
+    try { await api(`/admin/artists/${id}`, { method: 'POST', body: { action, note: note || undefined } }); setErr(''); qc.invalidateQueries({ queryKey: ['admin-artists'] }); } catch (e) { setErr(e instanceof ApiError ? e.message : 'Network error'); }
+  };
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2">{['pending', 'approved', 'rejected'].map((s) => <button key={s} onClick={() => setStatus(s)} className={`rounded-full px-4 py-2 text-sm font-semibold capitalize ${status === s ? 'bg-brand-600 text-white' : 'border border-slate-300 dark:border-white/15'}`}>{s}</button>)}</div>
+      {err && <p className="text-sm text-red-700 dark:text-red-400" role="alert">{err}</p>}
+      {q.data?.artists.length === 0 && <p className="text-sm text-slate-500">Nothing here.</p>}
+      {q.data?.artists.map((a) => (
+        <div key={a.id} className={`${card} space-y-2 text-sm`}>
+          <p className="font-bold">{a.name} <span className="font-normal text-slate-500">(@{a.username})</span></p>
+          <p className="text-xs text-slate-500">{a.fullName} · {a.email}</p>
+          <p>{a.bio}</p>
+          {a.link && <a href={a.link} target="_blank" rel="noopener noreferrer nofollow" className="block truncate text-xs font-semibold text-brand-600 underline dark:text-brand-400">{a.link}</a>}
+          <div className="flex flex-wrap gap-2">
+            {status !== 'approved' && <button className={`${btn} !py-2 text-sm`} onClick={() => act(a.id, 'approve')}>Approve</button>}
+            {status !== 'rejected' && <button className={`${btn2} !py-2 text-sm !text-rose-600`} onClick={() => act(a.id, 'reject')}>{status === 'approved' ? 'Remove artist status' : 'Reject'}</button>}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

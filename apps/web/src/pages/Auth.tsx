@@ -43,7 +43,7 @@ export function Login() {
     await qc.invalidateQueries({ queryKey: ['me'] }); nav('/dashboard');
   });
   return (
-    <Shell title="Welcome back" sub="Sign in to earn coins and run campaigns.">
+    <Shell title="Welcome back" sub="Sign in to earn money and run campaigns.">
       <form onSubmit={f.submit} className="space-y-3">
         <input aria-label="Email" name="email" type="email" required placeholder="Email" autoComplete="email" className={input} />
         <input aria-label="Password" name="password" type="password" required placeholder="Password" autoComplete="current-password" className={input} />
@@ -63,14 +63,14 @@ export function Register() {
     await qc.invalidateQueries({ queryKey: ['me'] }); nav('/dashboard');
   });
   return (
-    <Shell title="Create your account" sub="Free to join. Get a welcome reward after you verify your email.">
+    <Shell title="Create your account" sub="Free to join. One account per person: your email and phone number can only be used once.">
       <form onSubmit={f.submit} className="space-y-3">
         <input aria-label="Full name" name="fullName" required placeholder="Full name" autoComplete="name" className={input} />
         <input aria-label="Username" name="username" required placeholder="Username" autoComplete="username" className={input} />
         <input aria-label="Email" name="email" type="email" required placeholder="Email" autoComplete="email" className={input} />
         <input aria-label="Password (6+ characters)" name="password" type="password" required minLength={6} placeholder="Password (6+ characters)" autoComplete="new-password" className={input} />
         <input aria-label="Country code (UG)" name="country" required maxLength={2} defaultValue="UG" placeholder="Country code (UG)" className={input} />
-        <input aria-label="Phone (optional)" name="phone" placeholder="Phone (optional)" autoComplete="tel" className={input} />
+        <input aria-label="Phone number" name="phone" type="tel" inputMode="tel" required placeholder="Phone number, e.g. 0771234567" autoComplete="tel" className={input} />
         <input aria-label="Referral code (optional)" name="referralCode" defaultValue={sp.get('ref') ?? ''} placeholder="Referral code (optional)" className={input} />
         <select aria-label="Account type" name="accountType" className={input} defaultValue="user">
           <option value="user">Personal</option><option value="creator">Creator</option>

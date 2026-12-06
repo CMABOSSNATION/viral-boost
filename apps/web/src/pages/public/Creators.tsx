@@ -16,7 +16,7 @@ export default function Creators() {
         <Link to="/register" className="btn-primary">Join as a creator<Arrow /></Link></PageHero>
       <Section title="How creators use VIRAL BOOST">
         <ol className="grid gap-4 md:grid-cols-3">
-          <li className="panel"><h3 className="font-bold">1. Earn coins</h3><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Explore campaigns, complete surveys and invite friends. Build a balance without spending money.</p></li>
+          <li className="panel"><h3 className="font-bold">1. Earn money</h3><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Explore campaigns, complete surveys and invite friends. Build a balance without spending money.</p></li>
           <li className="panel"><h3 className="font-bold">2. Promote your content</h3><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Paste a link or pick content from a connected account. Set a reward and a budget.</p></li>
           <li className="panel"><h3 className="font-bold">3. Learn from results</h3><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">See visits and completions per campaign, and compare with what your connected platform reports.</p></li>
         </ol>

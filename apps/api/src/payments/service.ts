@@ -88,19 +88,27 @@ async function startPayment(env: PaymentEnv, input: { userId: string; phone: str
     if (ex) return ex;
   }
 
+  // Never send a second mobile-money prompt while one is already waiting for the same number and amount (double taps, retries).
+  if (item.itemId !== ORDER_PLAN_ID) {
+    const dup = await db.prepare(`SELECT * FROM payments WHERE user_id=? AND status='pending' AND phone=? AND amount_ugx=? AND created_at>? ORDER BY created_at DESC LIMIT 1`)
+      .bind(input.userId, phone, item.amount, iso(Date.now() - 3 * 60_000)).first<PaymentRow>();
+    if (dup) return dup;
+  }
+
   // Throttles. LivePay collect-money allows 50 per 15 min; stay under it account-wide.
   const since = iso(Date.now() - 15 * 60_000);
   const u = await db.prepare(
     `SELECT COUNT(*) AS n, SUM(status='pending') AS pend FROM payments WHERE user_id=? AND created_at>?`,
   ).bind(input.userId, since).first<{ n: number; pend: number | null }>();
-  if ((u?.pend ?? 0) >= 3 || (u?.n ?? 0) >= 5) throw new PaymentError(429, 'Too many payment attempts. Try again in a few minutes.');
+  if ((u?.pend ?? 0) >= 1) throw new PaymentError(429, 'You already have a payment waiting for approval. Approve it on your phone, or wait a few minutes for it to expire before trying again.');
+  if ((u?.n ?? 0) >= 5) throw new PaymentError(429, 'Too many payment attempts. Try again in a few minutes.');
   const g = await db.prepare(`SELECT COUNT(*) AS n FROM payments WHERE created_at>?`).bind(since).first<{ n: number }>();
   if ((g?.n ?? 0) >= 45) throw new PaymentError(503, 'Payments are busy. Try again shortly.');
 
   const id = crypto.randomUUID();
   const reference = newReference();
   const now = iso();
-  const expires = iso(Date.now() + Number(env.PAYMENT_EXPIRE_MINUTES ?? 30) * 60_000);
+  const expires = iso(Date.now() + Number(env.PAYMENT_EXPIRE_MINUTES ?? 10) * 60_000);
   await db.prepare(
     `INSERT INTO payments (id,user_id,kind,package_id,plan_id,package_name,provider,reference,amount_ugx,coins,currency,network,phone,
                            status,idempotency_key,expires_at,created_at,updated_at)
@@ -136,7 +144,7 @@ async function fulfil(db: D1Database, p: PaymentRow, providerStatus: string) {
     if (r === 'activated') await notify(db, p.user_id, 'subscription_update', 'Subscription active', `Your ${p.package_name} plan is now active.`);
   } else {
     const out = await creditPurchase(db, p.id, providerStatus);
-    if (out === 'credited') await notify(db, p.user_id, 'payment_successful', 'Payment successful', `${p.coins} SC were added to your wallet.`);
+    if (out === 'credited') await notify(db, p.user_id, 'payment_successful', 'Payment successful', `UGX ${p.coins.toLocaleString('en-US')} was added to your wallet.`);
   }
 }
 
@@ -162,7 +170,7 @@ async function applyStatus(env: PaymentEnv, p: PaymentRow, st: StatusResult): Pr
       .bind(st.status, st.providerStatus ?? st.status, `provider: ${st.providerStatus ?? st.status}`, now, p.id).run();
     if (res.meta.changes > 0) {
       if (p.plan_id === ORDER_PLAN_ID) await cancelOrderForPayment(db, p.id);
-      await notify(db, p.user_id, 'payment_failed', 'Payment not completed', `Your payment ${p.reference} was not completed. ${p.plan_id === ORDER_PLAN_ID ? 'No money was taken.' : 'No coins were added.'}`);
+      await notify(db, p.user_id, 'payment_failed', 'Payment not completed', `Your payment ${p.reference} was not completed. ${p.plan_id === ORDER_PLAN_ID ? 'No money was taken.' : 'No money was taken.'}`);
     }
     await touch();
   } else {

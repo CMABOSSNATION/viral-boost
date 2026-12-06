@@ -12,6 +12,7 @@ import { musicRoutes, adminMusicRoutes } from './routes/music';
 import { marketRoutes, adminMarketRoutes } from './routes/market';
 import { orderRoutes, moneyRoutes, adminOrderRoutes } from './routes/orders';
 import { releaseDueOrders } from './market/orders';
+import { settleGifts } from './market/gifts';
 import { subscriptionRoutes } from './routes/subscriptions';
 import { analyticsRoutes, adminAnalyticsRoutes } from './routes/analytics';
 import { adminUserRoutes } from './routes/admin-users';
@@ -93,6 +94,6 @@ async function campaignTick(env: Env) {
 export default {
   fetch: app.fetch,
   scheduled(_e: ScheduledEvent, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(Promise.all([reconcileBatch(env), housekeeping(env), campaignTick(env), releaseDueOrders(env.DB)]));
+    ctx.waitUntil(Promise.all([reconcileBatch(env), housekeeping(env), campaignTick(env), releaseDueOrders(env.DB), settleGifts(env.DB)]));
   },
 };

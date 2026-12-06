@@ -19,18 +19,18 @@ const SAFE_BUY = [
   { t: 'Pay in the app', d: 'Buyers pay with MTN MoMo or Airtel Money. No cash goes to a stranger in advance.' },
   { t: 'We hold the money', d: 'The seller sees the order and arranges delivery. Until you confirm, the money stays with VIRAL BOOST.' },
   { t: 'Confirm delivery', d: 'Tap "I received it". If something is wrong, report it and our team reviews it before anyone is paid.' },
-  { t: 'Seller gets paid', d: 'The seller\u2019s share goes to their Earnings wallet and can be withdrawn to mobile money.' },
+  { t: 'Seller gets paid', d: 'The seller\u2019s share goes to their wallet and can be withdrawn to mobile money.' },
 ];
 
 const STEPS = [
   { t: 'Create an account', d: 'Sign up free and verify your email. A welcome reward is added once, after verification.' },
-  { t: 'Earn coins', d: 'Complete real, verified activities: sponsored visits, surveys and research tasks.' },
+  { t: 'Earn money', d: 'Complete real, verified tasks and get paid in shillings, straight to your wallet.' },
   { t: 'Discover content', d: 'Explore campaigns from creators and businesses that match your country and interests.' },
-  { t: 'Launch a campaign', d: 'Spend coins on your own link, video, product or brand. Set the reward and the budget.' },
+  { t: 'Launch a campaign', d: 'Spend money on your own link, video, product or brand. Set the reward and the budget.' },
   { t: 'Grow your audience', d: 'Track visits and completions measured inside VIRAL BOOST, with clear data labels.' },
 ];
 const FEATURES = [
-  { i: Coin, t: 'Coin rewards', d: 'Earn Social Coins for verified activity. Amounts are visible before you start.' },
+  { i: Coin, t: 'Cash rewards', d: 'Earn real money for verified activity. The amount is shown before you start, and you can withdraw to mobile money.' },
   { i: Globe, t: 'Campaign marketplace', d: 'Browse, filter and join campaigns. Advertisers target the countries they want.' },
   { i: Link2, t: 'Connect accounts', d: 'Link YouTube, X, Facebook, Instagram or TikTok read-only with the platform\u2019s own sign-in.' },
   { i: Bolt, t: 'Business promotion', d: 'Fund a budget, set a reward and pay only for verified visits.' },
@@ -89,7 +89,7 @@ export default function Home() {
             <li><b>Listening to and downloading music</b> is free.</li></ul></div>
       </Section>
 
-      <Section eyebrow="How it works" title="Five steps from sign-up to growth" intro="Earn first or buy coins first. Either way you stay in control of what you spend.">
+      <Section eyebrow="How it works" title="Five steps from sign-up to growth" intro="Earn first or add money first. Either way you stay in control of what you spend.">
         <ol className="grid gap-4 md:grid-cols-5">
           {STEPS.map((s, i) => (
             <li key={s.t} className="panel relative"><span className="mb-3 grid h-9 w-9 place-items-center rounded-full bg-boost-btn font-display font-extrabold text-white" aria-hidden="true">{i + 1}</span>
@@ -101,11 +101,11 @@ export default function Home() {
       <Section tone="soft" eyebrow="Our promise" title="What VIRAL BOOST is, and is not" intro="Promotion works best when everyone can trust the numbers. These rules are not negotiable.">
         <div className="grid gap-6 md:grid-cols-2">
           <div className="panel"><h3 className="mb-4 text-lg font-bold">We do</h3><ul className="grid gap-3">
-            <Is yes>Get real people to like, follow, comment on and share your TikTok, YouTube, Instagram, Facebook and X content</Is><Is yes>Verify tasks on our servers before any coin is paid</Is>
+            <Is yes>Get real people to like, follow, comment on and share your TikTok, YouTube, Instagram, Facebook and X content</Is><Is yes>Verify tasks on our servers before any money is paid</Is>
             <Is yes>Label every statistic as measured here or reported by a platform</Is><Is yes>Connect social accounts read-only with official sign-in</Is></ul></div>
           <div className="panel"><h3 className="mb-4 text-lg font-bold">We never</h3><ul className="grid gap-3">
             <Is yes={false}>Use bots, fake accounts or automation</Is><Is yes={false}>Promise exact numbers on other platforms (real people decide)</Is>
-            <Is yes={false}>Ask for your social media passwords</Is><Is yes={false}>Let Social Coins be cashed out or traded (marketplace sales are paid in shillings)</Is></ul></div>
+            <Is yes={false}>Ask for your social media passwords</Is><Is yes={false}>Take payments outside the app: every payment stays protected inside VIRAL BOOST</Is></ul></div>
         </div>
       </Section>
 
@@ -116,16 +116,15 @@ export default function Home() {
         </div>
       </Section>
 
-      <Section tone="soft" eyebrow="Coin packages" title="Start with the amount that suits you" intro="Prices are in Ugandan shillings and paid with mobile money. Coins you buy never expire.">
+      <Section tone="soft" eyebrow="Add money" title="Add the amount that suits you" intro="Add money to your wallet with MTN MoMo or Airtel Money. Use it to run campaigns, boost items and gift artists. Your balance never expires.">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {pk.isLoading && Array.from({ length: 5 }).map((_, i) => <div key={i} className="panel h-36 animate-pulse" aria-hidden="true" />)}
           {pk.data?.packages.map((p) => (
             <article key={p.id} className="panel flex flex-col"><h3 className="font-bold">{p.name}</h3>
-              <p className="mt-2 font-display text-3xl font-extrabold">{p.coins.toLocaleString()}<span className="text-base font-bold text-slate-500"> SC</span></p>
-              {p.bonusCoins > 0 && <CoinChip>+{p.bonusCoins} bonus</CoinChip>}
-              <p className="mt-auto pt-4 font-semibold">{ugx(p.priceUgx)}</p></article>))}
+              <p className="mt-2 font-display text-3xl font-extrabold">{ugx(p.priceUgx)}</p>
+              <p className="mt-auto pt-4 text-sm text-slate-500">Added to your wallet</p></article>))}
         </div>
-        <p className="mt-6"><Link to="/coins" className="btn-ghost">All coin details<Arrow /></Link></p>
+        <p className="mt-6"><Link to="/coins" className="btn-ghost">How the wallet works<Arrow /></Link></p>
       </Section>
 
       <Section eyebrow="Trust and safety" title="Built so that you can check our work">

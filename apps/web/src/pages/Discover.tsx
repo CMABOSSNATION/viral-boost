@@ -27,7 +27,7 @@ export default function Discover() {
       <h1 className="text-xl font-semibold">Discover</h1>
       {open.data?.participations.map((p) => (
         <button key={p.id} onClick={() => setResume({ id: p.id, title: p.title })} className={`${card} w-full border-brand-500 text-left`}>
-          <b>Continue: {p.title}</b><span className="block text-sm text-slate-500">You have an open task worth {p.reward_per_completion} SC</span>
+          <b>Continue: {p.title}</b><span className="block text-sm text-slate-500">You have an open task worth UGX {p.reward_per_completion}</span>
         </button>
       ))}
       <MySubmissions />
@@ -43,9 +43,9 @@ export default function Discover() {
         <button key={c.id} onClick={() => setSel(c)} className={`${card} block w-full !p-0 overflow-hidden text-left`}>
           {c.mediaUrl && <img src={c.mediaUrl} alt="" loading="lazy" className="h-36 w-full object-cover" />}
           <span className="block space-y-1 p-4">
-            <span className="flex items-center justify-between"><b>{c.title}</b><span className="rounded-full bg-brand-500/10 px-3 py-1 text-sm font-semibold text-brand-600">+{c.rewardPerCompletion} SC</span></span>
+            <span className="flex items-center justify-between"><b>{c.title}</b><span className="rounded-full bg-brand-500/10 px-3 py-1 text-sm font-semibold text-brand-600">+UGX {c.rewardPerCompletion}</span></span>
             <span className="block line-clamp-2 text-sm text-slate-600 dark:text-slate-300">{c.description}</span>
-            <span className="block text-xs text-slate-500"><b>{VERB[c.actionType]}</b> on {PLAT[c.platform] ?? c.platform} · by {c.advertiser} · {c.remaining} SC budget left{c.endsAt ? ` · ends ${when(c.endsAt)}` : ''}</span>
+            <span className="block text-xs text-slate-500"><b>{VERB[c.actionType]}</b> on {PLAT[c.platform] ?? c.platform} · by {c.advertiser} · UGX {c.remaining} budget left{c.endsAt ? ` · ends ${when(c.endsAt)}` : ''}</span>
           </span>
         </button>
       ))}
@@ -88,7 +88,7 @@ function CampaignSheet({ camp, cfg, onClose }: { camp: Camp; cfg?: Config; onClo
           <p className="text-sm">{camp.description}</p>
           <p className="text-xs text-slate-500">{camp.category} · {PLAT[camp.platform] ?? camp.platform} · by {camp.advertiser}</p>
           <div className="rounded-xl bg-brand-500/10 p-3 text-sm">
-            <b>{VERB[camp.actionType]}{camp.targetHandle ? ` @${camp.targetHandle}` : ''}</b> on {PLAT[camp.platform] ?? camp.platform} and earn <b>{camp.rewardPerCompletion} SC</b>.
+            <b>{VERB[camp.actionType]}{camp.targetHandle ? ` @${camp.targetHandle}` : ''}</b> on {PLAT[camp.platform] ?? camp.platform} and earn <b>UGX {camp.rewardPerCompletion}</b>.
             <span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">
               {camp.actionType === 'view'
                 ? `Open it, look properly for ${camp.minSeconds} seconds, then claim.`
@@ -152,8 +152,8 @@ function TaskRunner({ task, onClose }: { task: Task; onClose: () => void }) {
       setErr(e instanceof ApiError ? e.message : 'Network error'); setTsKey((k) => k + 1); setTs('');
     } finally { setBusy(false); }
   };
-  if (pending !== null) return (<div className="space-y-3"><p className="text-lg font-semibold text-green-700 dark:text-green-400">Submitted for review.</p><p className="text-sm">Your {task.reward} SC is paid when the advertiser approves it{pending ? ` (automatically by ${when(pending)} if they do not respond)` : ''}. Track it under My submissions.</p><button className={`${btn} w-full`} onClick={onClose}>Done</button></div>);
-  if (reward !== null) return (<div className="space-y-3"><p className="text-lg font-semibold text-green-700 dark:text-green-400">+{reward} SC added to your wallet.</p><button className={`${btn} w-full`} onClick={onClose}>Done</button></div>);
+  if (pending !== null) return (<div className="space-y-3"><p className="text-lg font-semibold text-green-700 dark:text-green-400">Submitted for review.</p><p className="text-sm">Your UGX {task.reward} is paid when the advertiser approves it{pending ? ` (automatically by ${when(pending)} if they do not respond)` : ''}. Track it under My submissions.</p><button className={`${btn} w-full`} onClick={onClose}>Done</button></div>);
+  if (reward !== null) return (<div className="space-y-3"><p className="text-lg font-semibold text-green-700 dark:text-green-400">+UGX {reward} added to your wallet.</p><button className={`${btn} w-full`} onClick={onClose}>Done</button></div>);
   return (
     <div className="space-y-3">
       <h2 className="text-lg font-semibold">{task.title}</h2>
@@ -173,7 +173,7 @@ function TaskRunner({ task, onClose }: { task: Task; onClose: () => void }) {
       {cfg.data?.turnstile && <Turnstile key={tsKey} onToken={onToken} />}
       {err && <p className="text-sm text-red-700 dark:text-red-400" role="alert">{err}</p>}
       <button className={`${btn2} w-full`} disabled={busy || !opened || left > 0 || !proofOk || (!!cfg.data?.turnstile && !ts)} onClick={claim}>
-        {!opened ? 'Open it first' : left > 0 ? `Claim available in ${left}s` : busy ? 'Checking…' : def && def.proof !== 'none' ? `Submit for ${task.reward ?? ''} SC` : `Claim ${task.reward ?? ''} SC`}
+        {!opened ? 'Open it first' : left > 0 ? `Claim available in ${left}s` : busy ? 'Checking…' : def && def.proof !== 'none' ? `Submit for UGX ${task.reward ?? ''}` : `Claim UGX ${task.reward ?? ''}`}
       </button>
       <button className="w-full text-sm underline" onClick={onClose}>Finish later (task stays open for a limited time)</button>
     </div>
@@ -196,7 +196,7 @@ function MySubmissions() {
         {items.map((i) => (
           <li key={i.id} className="border-t border-slate-200 pt-2 text-sm dark:border-slate-800">
             <span className="flex items-start justify-between gap-2"><span>{VERB[i.actionType]}: {i.title}</span><span className={`shrink-0 rounded px-2 text-xs leading-6 ${tone[i.status] ?? ''}`}>{label[i.status]}</span></span>
-            <span className="block text-xs text-slate-500">{i.reward} SC{i.status === 'submitted' && i.reviewDueAt ? ` · paid automatically by ${when(i.reviewDueAt)} if not reviewed` : ''}</span>
+            <span className="block text-xs text-slate-500">UGX {i.reward}{i.status === 'submitted' && i.reviewDueAt ? ` · paid automatically by ${when(i.reviewDueAt)} if not reviewed` : ''}</span>
             {i.rejectReason && <span className="block text-xs text-red-700 dark:text-red-400">Reason: {i.rejectReason}</span>}
             {i.canDispute && <button className="mt-1 text-xs underline" onClick={() => dispute(i.id)}>Dispute this rejection</button>}
             {i.disputed && <span className="block text-xs text-slate-500">Dispute sent to our team.</span>}
