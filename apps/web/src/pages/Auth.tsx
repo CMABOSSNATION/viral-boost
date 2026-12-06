@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import { input, btn as btnBase } from '../lib/ui';
 import { Logo } from '../components/Logo';
+import { takeNext } from '../lib/next';
 import { useSeo } from '../seo/useSeo';
 
 function Shell({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
@@ -40,7 +41,7 @@ export function Login() {
   const nav = useNavigate(); const qc = useQueryClient();
   const f = useForm(async (d) => {
     await api('/auth/login', { body: { email: d.get('email'), password: d.get('password') } });
-    await qc.invalidateQueries({ queryKey: ['me'] }); nav('/dashboard');
+    await qc.invalidateQueries({ queryKey: ['me'] }); nav(takeNext() ?? '/dashboard');
   });
   return (
     <Shell title="Welcome back" sub="Sign in to earn money and run campaigns.">
@@ -60,7 +61,7 @@ export function Register() {
   const nav = useNavigate(); const qc = useQueryClient(); const [sp] = useSearchParams();
   const f = useForm(async (d) => {
     await api('/auth/register', { body: Object.fromEntries(d.entries()) });
-    await qc.invalidateQueries({ queryKey: ['me'] }); nav('/dashboard');
+    await qc.invalidateQueries({ queryKey: ['me'] }); nav(takeNext() ?? '/dashboard');
   });
   return (
     <Shell title="Create your account" sub="Free to join. One account per person: your email and phone number can only be used once.">

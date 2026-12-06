@@ -175,6 +175,13 @@ musicRoutes.post('/', requireAuth, requireVerified, async (c) => {
 });
 
 // ── stream (supports Range so seeking and iPhone playback work) ──
+musicRoutes.get('/:id', async (c) => {
+  const id = c.req.param('id')!;
+  if (!isId(id)) return c.json({ error: 'Not found' }, 404);
+  const r = await c.env.DB.prepare(`${SELECT} WHERE t.id=? AND t.status='live'`).bind(id).first();
+  return r ? c.json({ track: view(r) }) : c.json({ error: 'Not found' }, 404);
+});
+
 musicRoutes.get('/:id/audio', async (c) => {
   const id = c.req.param('id')!;
   if (!c.env.FILES || !isId(id)) return c.json({ error: 'Not found' }, 404);

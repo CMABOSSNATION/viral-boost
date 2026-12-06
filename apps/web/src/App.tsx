@@ -17,6 +17,7 @@ const Admin = page(() => import('./pages/Admin')), Discover = page(() => import(
 const Analytics = page(() => import('./pages/Business')), Social = page(() => import('./pages/Social'));
 const MyCampaigns = page(() => import('./pages/MyCampaigns')), CampaignForm = page(() => import('./pages/MyCampaigns'), 'CampaignForm'), CampaignStats = page(() => import('./pages/MyCampaigns'), 'CampaignStats');
 const CampaignReview = page(() => import('./pages/MyCampaigns'), 'CampaignReview');
+const PublicSong = page(() => import('./pages/public/Song')), PublicItem = page(() => import('./pages/public/Item'));
 const Orders = page(() => import('./pages/Orders')), Earnings = page(() => import('./pages/Earnings'));
 const Market = page(() => import('./pages/Market')), MarketItem = page(() => import('./pages/MarketItem')), MarketSell = page(() => import('./pages/MarketSell'));
 const Music = page(() => import('./pages/Music')), MusicStudio = page(() => import('./pages/MusicStudio'));
@@ -40,6 +41,8 @@ export default function App() {
           <Route path="/contact" element={<Contact />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/privacy" element={<Privacy />} />
+          <Route path="/song/:id" element={<PublicSong />} />
+          <Route path="/item/:id" element={<PublicItem />} />
           <Route path="*" element={<NotFound />} />
         </Route>
         <Route path="/login" element={<Login />} />

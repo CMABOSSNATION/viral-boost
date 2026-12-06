@@ -8,6 +8,7 @@ import { PageTitle } from '../components/Ui';
 import { Cover } from '../components/PlayerBar';
 import { Download, Flag, Gift, Pause, Play, Plus } from '../components/Icons';
 import { GiftSheet } from '../components/GiftSheet';
+import { ShareButton } from '../components/ShareButton';
 import { useMe } from '../lib/auth';
 
 interface Home { trending: Track[]; newest: Track[]; topDownloads: Track[]; genres: { genre: string; n: number }[]; forYou: { genre: string; tracks: Track[] } | null }
@@ -31,6 +32,7 @@ function Row({ t, queue, rank }: { t: Track; queue: Track[]; rank?: number }) {
         <p className="truncate text-xs text-slate-500">{t.artist} · {t.genre} · {fmtCount(t.plays)} plays</p>
         {note && <p className="text-xs text-slate-500">{note}</p>}
       </div>
+      <ShareButton path={`/song/${t.id}`} title={`${t.title} by ${t.artist}`} text="Listen free on VIRAL BOOST" compact />
       {me?.username !== t.owner && <button onClick={() => setGifting(true)} aria-label={`Gift ${t.artist}`} title="Gift the artist" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-brand-600 hover:bg-brand-500/10 dark:text-brand-400"><Gift /></button>}
       <a href={`/api/music/${t.id}/download`} download aria-label={`Download ${t.title} free`} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10"><Download /></a>
       <button onClick={report} aria-label={`Report ${t.title}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10"><Flag /></button>

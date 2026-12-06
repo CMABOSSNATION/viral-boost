@@ -44,3 +44,4 @@ export const Bag = (p: P) => base(<><path d="M5 8h14l-1 12H6z" /><path d="M9 8V6
 export const Call = (p: P) => base(<path d="M6.5 4h3l1.5 4-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4.5 6a2 2 0 0 1 2-2z" />, p);
 export const Chat = (p: P) => base(<path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z" />, p);
 export const Gift = (p: P) => base(<><rect x="4" y="9" width="16" height="11" rx="1.5" /><path d="M12 9v11M4 13.5h16" /><path d="M12 9c-2.6 0-4.2-1.1-4.2-2.6S9.6 4 11 5.4zM12 9c2.6 0 4.2-1.1 4.2-2.6S14.4 4 13 5.4z" /></>, p);
+export const Share = (p: P) => base(<><circle cx="6" cy="12" r="2.3" /><circle cx="17.5" cy="6" r="2.3" /><circle cx="17.5" cy="18" r="2.3" /><path d="M8 11l7.5-4M8 13l7.5 4" /></>, p);

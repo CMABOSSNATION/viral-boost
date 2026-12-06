@@ -10,7 +10,8 @@ export interface Env extends PaymentEnv {
   // secrets
   IP_HASH_SALT: string;
   RESEND_API_KEY?: string;
-  BREVO_API_KEY?: string;        // alternative to Resend that needs no domain (verified single sender)
+  BREVO_API_KEY?: string;
+  ASSETS?: Fetcher;              // the built website files (wrangler.toml [assets] binding = "ASSETS")        // alternative to Resend that needs no domain (verified single sender)
   SAFE_BROWSING_KEY?: string;     // optional Google Safe Browsing key: checks ordinary-website campaign links
   TURNSTILE_SECRET?: string;      // optional anti-bot; if set, task start/complete require a Turnstile token
   // Social connections: each platform stays OFF until its credentials exist AND an admin enables it.

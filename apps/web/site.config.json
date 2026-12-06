@@ -9,18 +9,97 @@
   "legalReviewed": false,
   "lastUpdated": "2026-11-23",
   "pages": [
-    { "path": "/", "title": "VIRAL BOOST: Discover. Promote. Grow.", "description": "Earn Social Coins by exploring sponsored content, then spend them to promote your own content, website or business. Pay with MTN Mobile Money or Airtel Money.", "h1": "Your Social Growth Starts Here.", "summary": "VIRAL BOOST is a promotion marketplace for creators, businesses and everyday users. Earn Social Coins by discovering sponsored content, then spend them to reach new audiences. No fake followers, no automation." },
-    { "path": "/how-it-works", "title": "How VIRAL BOOST works", "description": "Create an account, earn coins, discover content, launch campaigns and grow your audience in five clear steps.", "h1": "How VIRAL BOOST works", "summary": "Five steps: create an account, earn Social Coins, discover content, launch a promotional campaign and grow your audience." },
-    { "path": "/features", "title": "Features: coins, campaigns, analytics and referrals", "description": "Coin rewards, a campaign marketplace, social account connections, business promotion, honest analytics and a referral program.", "h1": "Everything you need to grow", "summary": "Coin rewards, a campaign marketplace, connected social accounts, business promotion, analytics that say where the numbers come from, and a referral program." },
-    { "path": "/coins", "title": "Social Coin packages", "description": "Buy Social Coins with MTN MoMo or Airtel Money in UGX. See current packages, bonuses and how coins work.", "h1": "Social Coin packages", "summary": "Buy Social Coins in UGX with MTN Mobile Money or Airtel Money. Purchased coins never expire." },
-    { "path": "/pricing", "title": "Pricing and plans", "description": "Free, Creator, Business and Agency plans. Pay per period with mobile money. No automatic renewals.", "h1": "Simple pricing", "summary": "Start free. Upgrade for more open campaigns, advanced analytics, CSV reports and priority review. Plans never renew automatically." },
-    { "path": "/business", "title": "Business advertising", "description": "Reach real people with transparent campaigns. Set a budget, choose countries, pay per verified visit and track results inside VIRAL BOOST.", "h1": "Advertising that shows its work", "summary": "Set a budget and a reward, target countries, and pay only for verified visits. Honest reporting measured inside VIRAL BOOST." },
-    { "path": "/creators", "title": "Creator promotion", "description": "Promote your videos, posts and music to genuinely interested members. Connect accounts read-only and track real results.", "h1": "Promotion for creators", "summary": "Promote your content to real members, connect your accounts read-only, and track visits and completions. No fake engagement." },
-    { "path": "/faq", "title": "Frequently asked questions", "description": "Answers about Social Coins, payments, campaigns, verification, connected accounts and safety.", "h1": "Frequently asked questions", "summary": "Answers about coins, payments, campaigns, verification, connected accounts and safety." },
-    { "path": "/contact", "title": "Contact us", "description": "Questions, support, partnerships or press: send us a message.", "h1": "Contact us", "summary": "Send us a message about support, business, partnerships, press or privacy." },
-    { "path": "/terms", "title": "Terms and Conditions", "description": "The rules for using VIRAL BOOST, Social Coins, campaigns and payments.", "h1": "Terms and Conditions", "summary": "The terms that apply when you use VIRAL BOOST." },
-    { "path": "/privacy", "title": "Privacy Policy", "description": "What personal data VIRAL BOOST collects, why, who sees it and your rights.", "h1": "Privacy Policy", "summary": "What we collect, why, who we share it with, and the choices you have." },
-    { "path": "/login", "title": "Sign in", "description": "Sign in to VIRAL BOOST.", "h1": "Sign in", "summary": "Sign in to your VIRAL BOOST account.", "noindex": true },
-    { "path": "/register", "title": "Create your account", "description": "Join VIRAL BOOST and get a welcome reward after verifying your email.", "h1": "Create your account", "summary": "Create a free account and receive a welcome reward after you verify your email." }
+    {
+      "path": "/",
+      "title": "VIRAL BOOST: Discover. Promote. Grow.",
+      "description": "Earn real money from simple tasks, stream and download free music, buy and sell safely with MTN or Airtel mobile money, and promote your brand to real people in Uganda.",
+      "h1": "Your Social Growth Starts Here.",
+      "summary": "VIRAL BOOST is a platform for creators, businesses and everyday users. Earn real money from verified tasks, enjoy free music, buy and sell safely, and reach new audiences. No fake followers, no automation."
+    },
+    {
+      "path": "/how-it-works",
+      "title": "How VIRAL BOOST works",
+      "description": "Create an account, earn money from verified tasks, listen to music, sell on the marketplace and promote your own links in five clear steps.",
+      "h1": "How VIRAL BOOST works",
+      "summary": "Five steps: create an account, earn money from verified tasks, listen to music or sell on the marketplace, launch a promotion and grow your audience."
+    },
+    {
+      "path": "/features",
+      "title": "Features: tasks, music, marketplace and promotion",
+      "description": "Earn from verified tasks, free music with artist gifts, a protected marketplace, campaigns, honest analytics and referrals.",
+      "h1": "Everything you need to grow",
+      "summary": "Verified task pay, free music with artist gifts, a protected marketplace, campaigns, connected social accounts, honest analytics and a referral program."
+    },
+    {
+      "path": "/coins",
+      "title": "Add money to your wallet",
+      "description": "Add money with MTN MoMo or Airtel Money in UGX and withdraw your earnings to mobile money. See how your wallet works.",
+      "h1": "Add money to your wallet",
+      "summary": "Add money with MTN MoMo or Airtel Money and see how your wallet works."
+    },
+    {
+      "path": "/pricing",
+      "title": "Pricing and plans",
+      "description": "Free, Creator, Business and Agency plans. Pay per period with mobile money. No automatic renewals.",
+      "h1": "Simple pricing",
+      "summary": "Start free. Upgrade for more open campaigns, advanced analytics, CSV reports and priority review. Plans never renew automatically."
+    },
+    {
+      "path": "/business",
+      "title": "Business advertising",
+      "description": "Reach real people with transparent campaigns. Set a budget, choose countries, pay per verified visit and track results inside VIRAL BOOST.",
+      "h1": "Advertising that shows its work",
+      "summary": "Set a budget and a reward, target countries, and pay only for verified visits. Honest reporting measured inside VIRAL BOOST."
+    },
+    {
+      "path": "/creators",
+      "title": "Creator promotion",
+      "description": "Promote your videos, posts and music to genuinely interested members. Connect accounts read-only and track real results.",
+      "h1": "Promotion for creators",
+      "summary": "Promote your content to real members, connect your accounts read-only, and track visits and completions. No fake engagement."
+    },
+    {
+      "path": "/faq",
+      "title": "Frequently asked questions",
+      "description": "Answers about your wallet, payments, the marketplace, music, campaigns, verification and safety.",
+      "h1": "Frequently asked questions",
+      "summary": "Answers about your wallet, payments, the marketplace and music."
+    },
+    {
+      "path": "/contact",
+      "title": "Contact us",
+      "description": "Questions, support, partnerships or press: send us a message.",
+      "h1": "Contact us",
+      "summary": "Send us a message about support, business, partnerships, press or privacy."
+    },
+    {
+      "path": "/terms",
+      "title": "Terms and Conditions",
+      "description": "The rules for using VIRAL BOOST, your wallet, the marketplace, campaigns and payments.",
+      "h1": "Terms and Conditions",
+      "summary": "The terms that apply when you use VIRAL BOOST."
+    },
+    {
+      "path": "/privacy",
+      "title": "Privacy Policy",
+      "description": "What personal data VIRAL BOOST collects, why, who sees it and your rights.",
+      "h1": "Privacy Policy",
+      "summary": "What we collect, why, who we share it with, and the choices you have."
+    },
+    {
+      "path": "/login",
+      "title": "Sign in",
+      "description": "Sign in to VIRAL BOOST.",
+      "h1": "Sign in",
+      "summary": "Sign in to your VIRAL BOOST account.",
+      "noindex": true
+    },
+    {
+      "path": "/register",
+      "title": "Create your account",
+      "description": "Join VIRAL BOOST. One account per person: verify your email and phone number to start earning.",
+      "h1": "Create your account",
+      "summary": "Create a free account and receive a welcome reward after you verify your email."
+    }
   ]
 }

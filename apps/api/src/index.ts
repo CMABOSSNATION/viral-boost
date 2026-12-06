@@ -13,6 +13,7 @@ import { marketRoutes, adminMarketRoutes } from './routes/market';
 import { orderRoutes, moneyRoutes, adminOrderRoutes } from './routes/orders';
 import { releaseDueOrders } from './market/orders';
 import { settleGifts } from './market/gifts';
+import { itemMeta, rewriteHead, sitemapWith, songMeta } from './lib/seo';
 import { subscriptionRoutes } from './routes/subscriptions';
 import { analyticsRoutes, adminAnalyticsRoutes } from './routes/analytics';
 import { adminUserRoutes } from './routes/admin-users';
@@ -90,6 +91,43 @@ async function campaignTick(env: Env) {
     await runCoinExpiry(env.DB, await getSetting<number>(env.DB, 'coin_expiry_days', 0));
   }
 }
+
+// ── public song / item pages: the same website, with each page's own title, picture and description for Google and share previews ──
+const UUID = /^[0-9a-f-]{36}$/;
+const base = (c: { env: Env }) => (c.env.APP_URL ?? '').replace(/\/$/, '');
+const shellOf = (c: { req: { url: string }; env: Env }) => c.env.ASSETS!.fetch(new Request(new URL('/', c.req.url)));
+
+app.get('/song/:id', async (c) => {
+  if (!c.env.ASSETS) return c.notFound();
+  const id = c.req.param('id');
+  const t = UUID.test(id) ? await c.env.DB.prepare(`SELECT id,title,artist_name,genre,plays,downloads,duration_sec,cover_key,created_at FROM tracks WHERE id=? AND status='live'`).bind(id).first<any>() : null;
+  const shell = await shellOf(c);
+  return t ? rewriteHead(shell, songMeta(base(c), t))
+           : rewriteHead(shell, { title: 'Song not found | VIRAL BOOST', description: 'This song is no longer available.', url: `${base(c)}/song/${id}`, image: `${base(c)}/og-image.png`, ogType: 'website', noindex: true }, 404);
+});
+
+app.get('/item/:id', async (c) => {
+  if (!c.env.ASSETS) return c.notFound();
+  const id = c.req.param('id');
+  const l = UUID.test(id) ? await c.env.DB.prepare(`SELECT l.id,l.title,l.description,l.price_ugx,l.location,l.category,l.condition,l.status,(SELECT COUNT(*) FROM listing_photos p WHERE p.listing_id=l.id) AS photos FROM listings l WHERE l.id=? AND l.status IN ('active','sold')`).bind(id).first<any>() : null;
+  const shell = await shellOf(c);
+  return l ? rewriteHead(shell, { ...itemMeta(base(c), l), noindex: l.status !== 'active' })
+           : rewriteHead(shell, { title: 'Item not found | VIRAL BOOST', description: 'This item is no longer available.', url: `${base(c)}/item/${id}`, image: `${base(c)}/og-image.png`, ogType: 'website', noindex: true }, 404);
+});
+
+app.get('/sitemap.xml', async (c) => {
+  if (!c.env.ASSETS) return c.notFound();
+  const staticXml = await (await c.env.ASSETS.fetch(new Request(new URL('/sitemap.xml', c.req.url)))).text();
+  const [songs, items] = await Promise.all([
+    c.env.DB.prepare(`SELECT id, created_at FROM tracks WHERE status='live' ORDER BY created_at DESC LIMIT 2000`).all<{ id: string; created_at: string }>(),
+    c.env.DB.prepare(`SELECT id, updated_at FROM listings WHERE status='active' ORDER BY created_at DESC LIMIT 2000`).all<{ id: string; updated_at: string }>(),
+  ]);
+  const urls = [
+    ...songs.results.map((r) => ({ loc: `${base(c)}/song/${r.id}`, lastmod: r.created_at.slice(0, 10) })),
+    ...items.results.map((r) => ({ loc: `${base(c)}/item/${r.id}`, lastmod: r.updated_at.slice(0, 10) })),
+  ];
+  return new Response(sitemapWith(staticXml, urls), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=900' } });
+});
 
 export default {
   fetch: app.fetch,

@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import { btn, btn2, card, input, ugx, when } from '../lib/ui';
 import { Flag } from '../components/Icons';
+import { ShareButton } from '../components/ShareButton';
 import { price, type Listing } from './Market';
 
 interface Detail extends Listing { description: string; seller: string; mine: boolean; canBuy: boolean; reserved: boolean; commissionPercent?: number; photos: string[]; boostCost: number; boostDays: number }
@@ -103,6 +104,7 @@ export default function MarketItem() {
         {d.status === 'sold' && <p className="mt-2 inline-block rounded-full bg-slate-200 px-3 py-1 text-xs font-bold dark:bg-white/10">Sold</p>}
         {d.featured && <p className="mt-2 inline-block rounded-full bg-sun-500 px-3 py-1 text-xs font-extrabold text-ink">Featured</p>}
       </div>
+      <ShareButton path={`/item/${d.id}`} title={d.title} text={`${price(d.price)} on VIRAL BOOST`} className={`${btn2} w-full`} />
       <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{d.description}</p>
       <p className="text-sm text-slate-500">Seller: <b>@{d.seller}</b></p>
 
