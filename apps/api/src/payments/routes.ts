@@ -5,6 +5,7 @@ import type { PaymentEnv } from './gateway';
 import { PaymentError, initiatePurchase, refreshPayment, processWebhook, maskPhone, type PaymentRow } from './service';
 // Assumed from your auth layer: sets c.get('user') = { id, role }
 import { requireAuth, requireVerified, requireAdmin } from '../middleware/auth';
+import { rateLimit } from '../lib/ratelimit';
 
 type Ctx = { Bindings: PaymentEnv; Variables: { user: { id: string; role: string } } };
 
@@ -65,7 +66,9 @@ paymentRoutes.get('/:id', async (c) => {
   if (!own) return c.json({ error: 'Not found' }, 404);
   // Poll fallback: if still pending and not checked in the last 10s, ask LivePay.
   const stale = !own.last_checked_at || Date.now() - Date.parse(own.last_checked_at) > 10_000;
-  const p = own.status === 'pending' && stale ? (await refreshPayment(c.env, own.id)) ?? own : own;
+  // LivePay allows only 50 status lookups per 15 minutes for the whole site: viewers share a budget so nobody can use it all up by polling.
+  const allowed = own.status === 'pending' && stale && (await rateLimit(c.env.DB, 'lp:status:viewers', 20, 900));
+  const p = allowed ? (await refreshPayment(c.env, own.id)) ?? own : own;
   return c.json({ payment: view(p) });
 });
 

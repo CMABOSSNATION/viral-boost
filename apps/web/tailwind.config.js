@@ -28,9 +28,10 @@ export default {
       keyframes: {
         orbit: { to: { transform: 'rotate(360deg)' } },
         floaty: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-6px)' } },
+        eq: { '0%,100%': { transform: 'scaleY(.45)' }, '50%': { transform: 'scaleY(1.25)' } },
         sheet: { from: { transform: 'translateY(24px)', opacity: '0' }, to: { transform: 'translateY(0)', opacity: '1' } },
       },
-      animation: { orbit: 'orbit 60s linear infinite', floaty: 'floaty 6s ease-in-out infinite', sheet: 'sheet .22s ease-out' },
+      animation: { orbit: 'orbit 60s linear infinite', floaty: 'floaty 6s ease-in-out infinite', sheet: 'sheet .22s ease-out', eq: 'eq 1s ease-in-out infinite' },
     },
   },
 };

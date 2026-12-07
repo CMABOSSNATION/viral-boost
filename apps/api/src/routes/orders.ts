@@ -160,6 +160,18 @@ moneyRoutes.post('/withdrawals', requireAuth, requireVerified, async (c) => {
     await db.prepare(`DELETE FROM withdrawals WHERE id=?`).bind(id).run();
     return c.json({ error: 'You do not have enough money in your wallet.' }, 400);
   }
+  // Account-takeover tripwires. The request still goes through (an admin pays by hand), but it lands in Admin > Fraud flags first.
+  try {
+    const [recentReset, own] = await Promise.all([
+      db.prepare(`SELECT 1 FROM password_resets WHERE user_id=? AND used_at > ?`).bind(me.id, new Date(Date.now() - 24 * 3600_000).toISOString()).first(),
+      db.prepare(`SELECT phone_norm FROM users WHERE id=?`).bind(me.id).first<{ phone_norm: string | null }>(),
+    ]);
+    const flags: [string, string][] = [];
+    if (recentReset) flags.push(['withdrawal_after_password_reset', 'high']);
+    if (own?.phone_norm && own.phone_norm !== '256' + phone.slice(1)) flags.push(['withdrawal_to_new_phone', 'medium']);
+    for (const [kind, severity] of flags)
+      await db.prepare(`INSERT INTO fraud_flags (id,user_id,kind,severity,detail,created_at) VALUES (?,?,?,?,?,?)`).bind(crypto.randomUUID(), me.id, kind, severity, JSON.stringify({ withdrawalId: id, amount: b.data.amount }), iso()).run();
+  } catch (e) { console.error('withdrawal flag failed', e); }
   await notify(db, me.id, 'withdrawal_requested', 'Withdrawal requested', `UGX ${b.data.amount.toLocaleString('en-US')} to ${phone} is waiting for approval. You will be notified when it is paid.`);
   return c.json({ ok: true, id }, 201);
 });

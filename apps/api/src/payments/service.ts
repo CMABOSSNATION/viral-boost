@@ -3,6 +3,8 @@ import { creditPurchase } from './ledger';
 import { fulfillSubscription } from './subscription';
 import { notify } from '../lib/notify';
 import { ORDER_PLAN_ID, fulfillOrderPayment, cancelOrderForPayment } from '../market/orders';
+import { normalizeUgPhone, maskPhone } from './phone';
+import { processDirectWebhook } from './direct';
 
 export class PaymentError extends Error {
   constructor(public status: number, message: string, public paymentId?: string) { super(message); }
@@ -28,14 +30,7 @@ export function newReference(): string {
   return 'SB' + Date.now().toString(36).toUpperCase() + r;
 }
 
-/** Accepts +256…/256…/07…; returns 07XXXXXXXX or null. */
-export function normalizeUgPhone(input: string): string | null {
-  let d = input.replace(/[\s\-().]/g, '');
-  if (d.startsWith('+256')) d = '0' + d.slice(4); else if (d.startsWith('256')) d = '0' + d.slice(3);
-  return /^07\d{8}$/.test(d) ? d : null;
-}
-
-export const maskPhone = (p: string) => p.slice(0, 4) + '***' + p.slice(-3);
+export { normalizeUgPhone, maskPhone };
 
 async function getPayment(db: D1Database, id: string) {
   return db.prepare(`SELECT * FROM payments WHERE id=?`).bind(id).first<PaymentRow>();
@@ -241,6 +236,8 @@ export async function processWebhook(env: PaymentEnv, rawBody: string, headers: 
 
   const p = await db.prepare(`SELECT id FROM payments WHERE reference=? AND provider=?`).bind(v.reference!, gw.name).first<{ id: string }>();
   if (!p) {
+    const direct = await processDirectWebhook(env, v.reference!, ev!.id);      // a gift / campaign / boost paid straight from mobile money
+    if (direct) return direct;
     await db.prepare(`UPDATE payment_webhook_events SET outcome='unknown_reference' WHERE id=?`).bind(ev!.id).run();
     return { status: 200, body: { received: true } };
   }

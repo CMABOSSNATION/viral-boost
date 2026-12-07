@@ -6,6 +6,7 @@ import { rateLimit } from '../lib/ratelimit';
 import { applyLedger } from '../lib/wallet';
 import { marketSettings } from '../lib/money';
 import { sniff } from './files';
+import { safePage } from '../lib/security';
 
 type Ctx = { Bindings: Env; Variables: { user: SessionUser | null } };
 export const marketRoutes = new Hono<Ctx>();
@@ -42,7 +43,7 @@ marketRoutes.get('/meta', async (c) => c.json({ categories: CATEGORIES, boostCos
 
 // ── browse ──
 marketRoutes.get('/', async (c) => {
-  const now = iso(); const page = Math.max(0, Number(c.req.query('page') ?? 0) || 0);
+  const now = iso(); const page = safePage(c.req.query('page'));
   const category = c.req.query('category'); const q = (c.req.query('q') ?? '').replace(/[%_]/g, '').trim().slice(0, 60);
   const loc = (c.req.query('location') ?? '').replace(/[%_]/g, '').trim().slice(0, 40);
   const sort = c.req.query('sort');

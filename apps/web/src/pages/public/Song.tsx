@@ -5,8 +5,7 @@ import { api } from '../../lib/api';
 import { useMe } from '../../lib/auth';
 import { useSeo } from '../../seo/useSeo';
 import { fmtCount, type Track } from '../../lib/player';
-import { rememberNext } from '../../lib/next';
-import { btn, btn2 } from '../../lib/ui';
+import { btn } from '../../lib/ui';
 import { Cover } from '../../components/PlayerBar';
 import { ShareButton } from '../../components/ShareButton';
 import { GiftSheet } from '../../components/GiftSheet';
@@ -45,9 +44,8 @@ export default function PublicSong() {
         <a href={`/api/music/${t.id}/download`} download className={btn}><Download width="1.1em" height="1.1em" />Download free</a>
         <ShareButton path={`/song/${t.id}`} title={`${t.title} by ${t.artist}`} text="Listen free on VIRAL BOOST" />
       </div>
-      {me
-        ? <button onClick={() => setGifting(true)} className={`${btn2} w-full`}><Gift width="1.1em" height="1.1em" />Gift {t.artist}</button>
-        : <Link to="/register" onClick={() => rememberNext(`/song/${t.id}`)} className={`${btn2} w-full`}><Gift width="1.1em" height="1.1em" />Sign up to gift {t.artist}</Link>}
+      <button onClick={() => setGifting(true)} className={`${btn} w-full`}><Gift width="1.1em" height="1.1em" />Gift {t.artist} with mobile money</button>
+      <p className="-mt-2 text-center text-xs text-slate-500">Any amount, from MTN MoMo or Airtel Money. No account needed.</p>
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-ink-800 dark:shadow-none">
         <p className="font-display font-bold">More on VIRAL BOOST</p>
         <p className="mt-1 text-sm text-slate-500">Earn real money from simple tasks, discover free music, and buy and sell safely with mobile money.</p>

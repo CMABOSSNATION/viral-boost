@@ -10,6 +10,7 @@ import { sendEmail } from '../lib/email';
 import { getSetting } from '../lib/settings';
 import { applyLedger } from '../lib/wallet';
 import { notify } from '../lib/notify';
+import { weakPassword } from '../lib/security';
 
 type Ctx = { Bindings: Env; Variables: { user: SessionUser | null } };
 export const authRoutes = new Hono<Ctx>();
@@ -21,14 +22,11 @@ const MSG = {
   badLogin: 'Invalid email or password',
 };
 
-/** Only the most guessable passwords are refused; there are no other composition rules. */
-const COMMON_PASSWORDS = new Set(['123456', '1234567', '12345678', '123456789', '1234567890', '111111', '000000', '654321', 'password', 'password1', 'qwerty', 'qwerty123', 'abc123', 'abcdef', 'iloveyou', 'admin123']);
-
 const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
   username: z.string().trim().regex(/^[A-Za-z0-9_]{3,20}$/, 'Username: 3-20 letters, numbers or underscore'),
   email: z.string().trim().toLowerCase().email().max(254),
-  password: z.string().min(6, 'Password must be at least 6 characters').max(128),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(128),
   country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/),
   phone: z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/, 'Enter a valid phone number'),
   referralCode: z.string().trim().toUpperCase().max(16).optional().or(z.literal('').transform(() => undefined)),
@@ -87,7 +85,7 @@ authRoutes.post('/register', async (c) => {
 
   if (!(await rateLimit(db, `reg:${ih}`, 30, 3600))) return c.json({ error: 'Too many sign-ups. Try again later.' }, 429);
   if (RESERVED.has(d.username.toLowerCase())) return c.json({ error: 'That username is not available' }, 409);
-  if (COMMON_PASSWORDS.has(d.password.toLowerCase())) return c.json({ error: 'That password is too easy to guess. Add a few more characters.' }, 400);
+  { const weak = weakPassword(d.password, { email: d.email, username: d.username }); if (weak) return c.json({ error: weak }, 400); }
   const countries = await getSetting<string[]>(db, 'supported_countries', []);
   if (countries.length && !countries.includes(d.country)) return c.json({ error: 'Registration is not open in your country yet' }, 400);
 
@@ -214,9 +212,10 @@ authRoutes.post('/forgot-password', async (c) => {
 });
 
 authRoutes.post('/reset-password', async (c) => {
-  const body = z.object({ token: z.string().min(20).max(100), password: z.string().min(6, 'Password must be at least 6 characters').max(128) })
+  const body = z.object({ token: z.string().min(20).max(100), password: z.string().min(8, 'Password must be at least 8 characters').max(128) })
     .safeParse(await c.req.json().catch(() => null));
-  if (!body.success) return c.json({ error: 'Password must be at least 10 characters' }, 400);
+  if (!body.success) return c.json({ error: body.error.issues[0]?.message ?? 'Invalid request' }, 400);
+  { const weak = weakPassword(body.data.password); if (weak) return c.json({ error: weak }, 400); }
   const db = c.env.DB;
   if (!(await rateLimit(db, `reset:${await ipHash(c)}`, 10, 900))) return c.json({ error: 'Too many attempts' }, 429);
   const now = iso();

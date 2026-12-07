@@ -7,12 +7,13 @@ import { btn, btn2, card, holdText, input, when } from '../lib/ui';
 import { Badge, Coins, Field, PageTitle, Section, Stat } from '../components/Ui';
 import { Plus } from '../components/Icons';
 import { appLink, cleanLink } from '../lib/openLink';
+import { DirectPaySheet } from '../components/DirectPay';
 
 const ACTION_WORD: Record<ActionId, string> = { view: 'Visits', like: 'Likes', follow: 'Follows', subscribe: 'Subscribes', comment: 'Comments', share: 'Shares', custom: 'Custom tasks' };
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Network error');
 
 export default function MyCampaigns() {
-  const qc = useQueryClient(); const [note, setNote] = useState('');
+  const qc = useQueryClient(); const [note, setNote] = useState(''); const [paying, setPaying] = useState<Camp | null>(null);
   const q = useQuery({ queryKey: ['mine'], queryFn: () => api<{ campaigns: Camp[] }>('/campaigns/mine') });
   const act = async (id: string, what: 'submit' | 'pause' | 'resume' | 'cancel', confirmText?: string) => {
     if (confirmText && !window.confirm(confirmText)) return;
@@ -24,6 +25,7 @@ export default function MyCampaigns() {
     <div className="space-y-4 px-4">
       <PageTitle title="My campaigns" sub="Promote your links and track what you spend" action={<Link to="/campaigns/new" className={`${btn} !px-4 !py-2.5`}><Plus width="1.1em" height="1.1em" />New</Link>} />
       {note && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300" role="alert">{note}</p>}
+      {paying && <DirectPaySheet title="Pay for this campaign" subtitle={paying.title} amountUgx={paying.budgetTotal} endpoint="/pay/campaign" body={{ campaignId: paying.id }} invalidate={['mine']} successText="Your payment arrived and the campaign was submitted for review." onClose={() => setPaying(null)}><p className="rounded-xl bg-brand-500/10 p-3 text-sm">You pay the full budget of <b>UGX {paying.budgetTotal.toLocaleString('en-US')}</b> from your phone. It is locked for this campaign and unused money is refunded to your wallet when it ends.</p></DirectPaySheet>}
       {q.data?.campaigns.map((c) => {
         const spent = c.budgetSpent ?? 0, total = c.budgetTotal, pct = Math.min(100, Math.round((spent / total) * 100));
         return (
@@ -35,7 +37,8 @@ export default function MyCampaigns() {
             {c.rejectionReason && <p className="text-xs text-red-700 dark:text-red-400">Reason: {c.rejectionReason}</p>}
             <div className="flex flex-wrap gap-2">
               {c.status === 'draft' && <><Link to={`/campaigns/${c.id}/edit`} className={`${btn2} py-2 text-sm`}>Edit</Link>
-                <button className={`${btn} py-2 text-sm`} onClick={() => act(c.id, 'submit', `Submit for review? UGX ${total} will be locked from your wallet. Unused money is refunded when the campaign ends.`)}>Fund & submit</button></>}
+                <button className={`${btn} py-2 text-sm`} onClick={() => act(c.id, 'submit', `Submit for review? UGX ${total} will be locked from your wallet. Unused money is refunded when the campaign ends.`)}>Fund & submit</button>
+                <button className={`${btn2} py-2 text-sm`} onClick={() => setPaying(c)}>Pay with mobile money</button></>}
               {c.status === 'active' && <button className={`${btn2} py-2 text-sm`} onClick={() => act(c.id, 'pause')}>Pause</button>}
               {c.status === 'paused' && !c.adminHold && <button className={`${btn2} py-2 text-sm`} onClick={() => act(c.id, 'resume')}>Resume</button>}
               {['draft', 'pending_approval', 'active', 'paused'].includes(c.status) && <button className={`${btn2} py-2 text-sm`} onClick={() => act(c.id, 'cancel', 'Cancel this campaign? Unused budget is returned to your wallet.')}>Cancel</button>}

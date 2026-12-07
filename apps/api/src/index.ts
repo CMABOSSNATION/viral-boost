@@ -31,16 +31,21 @@ import { autoApproveDue } from './campaigns/review';
 import { retryQualifiedReferrals } from './campaigns/referrals';
 import { paymentRoutes, webhookRoutes, adminPaymentRoutes } from './payments/routes';
 import { reconcileBatch } from './payments/service';
+import { directPayRoutes, adminDirectPayRoutes } from './payments/direct-routes';
+import { reconcileDirect } from './payments/direct';
+import { apiHardening } from './lib/security';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: SessionUser | null } }>();
 
 app.use('*', secureHeaders());
-app.use('/api/*', originGuard, loadSession);
+app.use('/api/*', apiHardening, originGuard, loadSession);
 
 app.get('/api/health', (c) => c.json({ ok: true }));
 app.route('/api/auth', authRoutes);
 app.route('/api', walletRoutes);
 app.route('/api/payments', paymentRoutes);
+app.route('/api/pay', directPayRoutes);                         // gifts (no account needed), campaign and boost paid straight from mobile money
+app.route('/api/admin/direct-payments', adminDirectPayRoutes);
 app.route('/api/webhooks', webhookRoutes);          // POST /api/webhooks/livepay
 app.route('/api/admin/payments', adminPaymentRoutes);
 app.route('/api/admin', adminRoutes);
@@ -66,6 +71,12 @@ app.route('/api/admin', adminContactRoutes);
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404));
 app.onError((err, c) => { console.error(err); return c.json({ error: 'Internal error' }, 500); });
+
+/** LivePay allows 50 status lookups per 15 minutes in total, so the two payment kinds share a budget of 3 lookups a minute. */
+async function reconcileAll(env: Env) {
+  const used = await reconcileBatch(env, 3);
+  await reconcileDirect(env, 3 - used);
+}
 
 async function housekeeping(env: Env) {
   const now = new Date().toISOString();
@@ -132,6 +143,6 @@ app.get('/sitemap.xml', async (c) => {
 export default {
   fetch: app.fetch,
   scheduled(_e: ScheduledEvent, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(Promise.all([reconcileBatch(env), housekeeping(env), campaignTick(env), releaseDueOrders(env.DB), settleGifts(env.DB)]));
+    ctx.waitUntil(Promise.all([reconcileAll(env), housekeeping(env), campaignTick(env), releaseDueOrders(env.DB), settleGifts(env.DB)]));
   },
 };

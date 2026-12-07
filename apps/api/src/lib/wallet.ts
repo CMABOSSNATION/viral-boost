@@ -3,7 +3,7 @@
  * One atomic D1 batch. Idempotent on `reference` (UNIQUE). Debits can never take balance below 0.
  * Callers pick deterministic references, e.g. `welcome:<userId>`, `campaign:<id>:user:<id>`, `referral:<referredId>`.
  */
-export type LedgerType = 'reward' | 'spend' | 'bonus' | 'admin_adjustment' | 'reversal' | 'expiry' | 'refund';
+export type LedgerType = 'purchase' | 'reward' | 'spend' | 'bonus' | 'admin_adjustment' | 'reversal' | 'expiry' | 'refund';
 export type LedgerResult = 'applied' | 'duplicate' | 'insufficient';
 
 export async function applyLedger(db: D1Database, e: {

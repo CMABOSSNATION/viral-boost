@@ -8,6 +8,7 @@ import { sniff } from './files';
 import { marketSettings } from '../lib/money';
 import { sendGift } from '../market/gifts';
 import { notify } from '../lib/notify';
+import { safePage } from '../lib/security';
 
 type Ctx = { Bindings: Env; Variables: { user: SessionUser | null } };
 export const musicRoutes = new Hono<Ctx>();
@@ -65,7 +66,7 @@ musicRoutes.get('/home', async (c) => {
 
 musicRoutes.get('/', async (c) => {
   const genre = c.req.query('genre'); const q = (c.req.query('q') ?? '').replace(/[%_]/g, '').trim().slice(0, 60);
-  const page = Math.max(0, Number(c.req.query('page') ?? 0) || 0);
+  const page = safePage(c.req.query('page'));
   const where: string[] = [`t.status='live'`]; const args: unknown[] = [];
   if (genre && (GENRES as readonly string[]).includes(genre)) { where.push(`t.genre=?${args.length + 1}`); args.push(genre); }
   if (q) { where.push(`(t.title LIKE ?${args.length + 1} OR t.artist_name LIKE ?${args.length + 1})`); args.push(`%${q}%`); }
@@ -83,14 +84,19 @@ musicRoutes.get('/mine', requireAuth, async (c) => {
 musicRoutes.get('/artist/me', requireAuth, async (c) => {
   const me = c.get('user')!; const db = c.env.DB;
   const u = await db.prepare(`SELECT artist_status, artist_name, artist_bio, artist_link FROM users WHERE id=?`).bind(me.id).first<any>();
+  // Gifts paid from a fan's wallet and gifts paid straight from mobile money (including by people with no account) are shown together.
   const [tot, recent] = await Promise.all([
-    db.prepare(`SELECT COUNT(*) n, COALESCE(SUM(artist_amount_ugx),0) s FROM gifts WHERE to_user_id=? AND status='paid'`).bind(me.id).first<{ n: number; s: number }>(),
-    db.prepare(`SELECT g.artist_amount_ugx, g.message, g.created_at, t.title, f.username FROM gifts g JOIN tracks t ON t.id=g.track_id JOIN users f ON f.id=g.from_user_id WHERE g.to_user_id=? AND g.status='paid' ORDER BY g.created_at DESC LIMIT 20`).bind(me.id).all<any>(),
+    db.prepare(`SELECT COUNT(*) n, COALESCE(SUM(a),0) s FROM (SELECT artist_amount_ugx a FROM gifts WHERE to_user_id=?1 AND status='paid' UNION ALL SELECT artist_amount_ugx FROM direct_payments WHERE to_user_id=?1 AND purpose='gift' AND credited_at IS NOT NULL)`).bind(me.id).first<{ n: number; s: number }>(),
+    db.prepare(`SELECT amt, message, at, title, who FROM (
+                  SELECT g.artist_amount_ugx amt, g.message message, g.created_at at, t.title title, f.username who FROM gifts g JOIN tracks t ON t.id=g.track_id JOIN users f ON f.id=g.from_user_id WHERE g.to_user_id=?1 AND g.status='paid'
+                  UNION ALL
+                  SELECT d.artist_amount_ugx, d.message, d.created_at, t.title, COALESCE(f.username, d.payer_name, 'A fan') FROM direct_payments d JOIN tracks t ON t.id=d.target_id LEFT JOIN users f ON f.id=d.user_id WHERE d.to_user_id=?1 AND d.purpose='gift' AND d.credited_at IS NOT NULL
+                ) ORDER BY at DESC LIMIT 20`).bind(me.id).all<any>(),
   ]);
   return c.json({
     status: u?.artist_status ?? null, name: u?.artist_name ?? null, bio: u?.artist_bio ?? null, link: u?.artist_link ?? null,
     giftsCount: tot?.n ?? 0, giftsTotal: tot?.s ?? 0,
-    gifts: recent.results.map((g: any) => ({ amount: g.artist_amount_ugx, message: g.message, createdAt: g.created_at, track: g.title, from: g.username })),
+    gifts: recent.results.map((g: any) => ({ amount: g.amt, message: g.message, createdAt: g.at, track: g.title, from: g.who })),
   });
 });
 

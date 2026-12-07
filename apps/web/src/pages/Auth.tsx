@@ -69,7 +69,7 @@ export function Register() {
         <input aria-label="Full name" name="fullName" required placeholder="Full name" autoComplete="name" className={input} />
         <input aria-label="Username" name="username" required placeholder="Username" autoComplete="username" className={input} />
         <input aria-label="Email" name="email" type="email" required placeholder="Email" autoComplete="email" className={input} />
-        <input aria-label="Password (6+ characters)" name="password" type="password" required minLength={6} placeholder="Password (6+ characters)" autoComplete="new-password" className={input} />
+        <input aria-label="Password (8+ characters)" name="password" type="password" required minLength={8} placeholder="Password (8+ characters)" autoComplete="new-password" className={input} />
         <input aria-label="Country code (UG)" name="country" required maxLength={2} defaultValue="UG" placeholder="Country code (UG)" className={input} />
         <input aria-label="Phone number" name="phone" type="tel" inputMode="tel" required placeholder="Phone number, e.g. 0771234567" autoComplete="tel" className={input} />
         <input aria-label="Referral code (optional)" name="referralCode" defaultValue={sp.get('ref') ?? ''} placeholder="Referral code (optional)" className={input} />
@@ -125,7 +125,7 @@ export function ResetPassword() {
   return (
     <Shell title="Choose a new password">
       <form onSubmit={f.submit} className="space-y-3">
-        <input aria-label="New password (6+ characters)" name="password" type="password" required minLength={6} placeholder="New password (6+ characters)" autoComplete="new-password" className={input} />
+        <input aria-label="New password (8+ characters)" name="password" type="password" required minLength={8} placeholder="New password (8+ characters)" autoComplete="new-password" className={input} />
         <Err m={f.error} /><button className={btn} disabled={f.busy}>Update password</button>
       </form>
     </Shell>

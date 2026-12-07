@@ -2,6 +2,7 @@ import type { Context, Next } from 'hono';
 import { getCookie } from 'hono/cookie';
 import type { Env } from '../env';
 import { sha256Hex } from '../lib/crypto';
+import { isForbiddenOrigin } from '../lib/security';
 
 export const COOKIE = 'sb_session';
 export interface SessionUser {
@@ -9,13 +10,12 @@ export interface SessionUser {
 }
 type C = Context<{ Bindings: Env; Variables: { user: SessionUser | null } }>;
 
-/** Same-origin guard for state-changing requests (CSRF). Webhooks are exempt (HMAC-authenticated). */
+/** Same-origin guard for state-changing requests (CSRF). Webhooks are exempt (HMAC-authenticated).
+ *  A browser always says where a request came from: a wrong Origin is refused, and so is a request with no Origin that the browser itself marks cross-site. */
 export async function originGuard(c: C, next: Next) {
-  const m = c.req.method;
-  if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS' && !c.req.path.startsWith('/api/webhooks/')) {
-    const origin = c.req.header('Origin');
-    const allowed = c.env.APP_ORIGIN.split(',').map((s) => s.trim());
-    if (origin && !allowed.includes(origin)) return c.json({ error: 'Forbidden origin' }, 403);
+  if (!c.req.path.startsWith('/api/webhooks/')) {
+    const allowed = c.env.APP_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean);
+    if (isForbiddenOrigin({ method: c.req.method, origin: c.req.header('Origin'), fetchSite: c.req.header('Sec-Fetch-Site'), allowed })) return c.json({ error: 'Forbidden origin' }, 403);
   }
   await next();
 }

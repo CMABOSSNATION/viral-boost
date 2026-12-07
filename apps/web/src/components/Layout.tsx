@@ -6,7 +6,7 @@ import { useLogout } from '../lib/auth';
 import { useSeo } from '../seo/useSeo';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
-import { Bag, Bell, Compass, Home, Logout, Megaphone, Note } from './Icons';
+import { Bag, Bell, Compass, Home, Logout, Megaphone, MusicWave } from './Icons';
 import { PlayerProvider, usePlayer } from '../lib/player';
 import { PlayerBar } from './PlayerBar';
 
@@ -27,7 +27,7 @@ function Shell() {
   const w = useQuery({ queryKey: ['wallet'], queryFn: () => api<{ balance: number }>('/wallet') });
   const unread = n.data?.notifications.filter((x) => !x.read).length ?? 0;
   const items: Item[] = [
-    { to: '/dashboard', label: 'Home', Icon: Home }, { to: '/discover', label: 'Discover', Icon: Compass }, { to: '/music', label: 'Music', Icon: Note },
+    { to: '/dashboard', label: 'Home', Icon: Home }, { to: '/discover', label: 'Discover', Icon: Compass }, { to: '/music', label: 'Music', Icon: MusicWave },
     { to: '/market', label: 'Market', Icon: Bag }, { to: '/campaigns', label: 'Promote', Icon: Megaphone }, { to: '/notifications', label: 'Alerts', Icon: Bell, badge: unread },
   ];
   return (

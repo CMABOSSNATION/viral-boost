@@ -6,6 +6,7 @@ import { btn, btn2, card, input, ugx, when } from '../lib/ui';
 import { Flag } from '../components/Icons';
 import { ShareButton } from '../components/ShareButton';
 import { price, type Listing } from './Market';
+import { DirectPaySheet } from '../components/DirectPay';
 
 interface Detail extends Listing { description: string; seller: string; mine: boolean; canBuy: boolean; reserved: boolean; commissionPercent?: number; photos: string[]; boostCost: number; boostDays: number }
 const COND: Record<string, string> = { new: 'New', used: 'Used', na: '' };
@@ -82,7 +83,7 @@ function BuySheet({ d, onClose }: { d: Detail; onClose: () => void }) {
 export default function MarketItem() {
   const { id } = useParams(); const nav = useNavigate(); const qc = useQueryClient();
   const q = useQuery({ queryKey: ['market-item', id], queryFn: () => api<Detail>(`/market/${id}`), retry: false });
-  const [shot, setShot] = useState(0); const [note, setNote] = useState(''); const [buying, setBuying] = useState(false);
+  const [shot, setShot] = useState(0); const [note, setNote] = useState(''); const [buying, setBuying] = useState(false); const [boostPay, setBoostPay] = useState(false);
   const d = q.data;
   const run = async (fn: () => Promise<unknown>, done?: string) => {
     try { await fn(); setNote(done ?? ''); qc.invalidateQueries({ queryKey: ['market-item', id] }); qc.invalidateQueries({ queryKey: ['market'] }); qc.invalidateQueries({ queryKey: ['market-mine'] }); qc.invalidateQueries({ queryKey: ['wallet'] }); }
@@ -121,6 +122,7 @@ export default function MarketItem() {
           {d.commissionPercent !== undefined && <p className="text-xs text-slate-500">When it sells you receive {ugx(d.price - Math.round((d.price * d.commissionPercent) / 100))} ({d.commissionPercent}% commission). The buyer pays inside the app and you are paid after they confirm delivery.</p>}
           <div className="flex flex-wrap gap-2">
             {d.status === 'active' && <button className={btn2} onClick={() => run(() => api(`/market/${id}/status`, { method: 'POST', body: { status: 'sold' } }), 'Marked as sold.')}>Mark as sold</button>}
+            {d.status === 'active' && <button className={btn2} onClick={() => setBoostPay(true)}>Boost with mobile money</button>}
             {d.status === 'sold' && <button className={btn2} onClick={() => run(() => api(`/market/${id}/status`, { method: 'POST', body: { status: 'active' } }), 'Item is active again.')}>Relist</button>}
             {d.status === 'active' && <button className={btn} onClick={() => { if (window.confirm(`Feature this item at the top for ${d.boostDays} days for UGX ${d.boostCost}?`)) void run(() => api(`/market/${id}/boost`, { method: 'POST', body: {} }), 'Boosted. Your item is featured.'); }}>Boost · UGX {d.boostCost}</button>}
             <button className={`${btn2} !text-rose-600`} onClick={() => { if (window.confirm('Delete this item permanently?')) void run(() => api(`/market/${id}`, { method: 'DELETE' })).then(() => nav('/market/sell')); }}>Delete</button>
@@ -128,6 +130,7 @@ export default function MarketItem() {
         </div>
       )}
       {note && <p className="rounded-xl bg-brand-500/10 p-3 text-sm" role="status">{note}</p>}
+      {boostPay && <DirectPaySheet title="Boost this item" subtitle={`Featured at the top for ${d.boostDays} days`} amountUgx={d.boostCost} endpoint="/pay/boost" body={{ listingId: id }} invalidate={['market-item']} successText="Your payment arrived and your item is now featured." onClose={() => setBoostPay(false)} />}
       {buying && <BuySheet d={d} onClose={() => setBuying(false)} />}
       {!d.mine && (
         <button onClick={() => { if (window.confirm('Report this item as a scam, illegal or not allowed?')) void run(() => api(`/market/${id}/report`, { method: 'POST', body: {} }), 'Thanks, we will review it.'); }} className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:underline"><Flag width="1em" height="1em" />Report this item</button>
