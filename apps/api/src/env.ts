@@ -1,6 +1,7 @@
 import type { PaymentEnv } from './payments/gateway';
+import type { EgoEnv } from './sms/egosms';
 
-export interface Env extends PaymentEnv {
+export interface Env extends PaymentEnv, EgoEnv {   // EGOSMS_USERNAME / EGOSMS_PASSWORD are Worker secrets: bulk SMS stays closed until both exist
   // vars
   APP_URL: string;               // public origin of the app, e.g. https://socialboost.<you>.workers.dev
   APP_ORIGIN: string;            // comma-separated allowed Origin values for state-changing requests

@@ -34,6 +34,8 @@ import { reconcileBatch } from './payments/service';
 import { directPayRoutes, adminDirectPayRoutes } from './payments/direct-routes';
 import { reconcileDirect } from './payments/direct';
 import { apiHardening } from './lib/security';
+import { smsRoutes, adminSmsRoutes } from './sms/routes';
+import { reconcileSms, purgeSms } from './sms/orders';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: SessionUser | null } }>();
 
@@ -46,6 +48,8 @@ app.route('/api', walletRoutes);
 app.route('/api/payments', paymentRoutes);
 app.route('/api/pay', directPayRoutes);                         // gifts (no account needed), campaign and boost paid straight from mobile money
 app.route('/api/admin/direct-payments', adminDirectPayRoutes);
+app.route('/api/sms', smsRoutes);                              // bulk SMS (EgoSMS), paid from mobile money or the wallet
+app.route('/api/admin/sms', adminSmsRoutes);
 app.route('/api/webhooks', webhookRoutes);          // POST /api/webhooks/livepay
 app.route('/api/admin/payments', adminPaymentRoutes);
 app.route('/api/admin', adminRoutes);
@@ -76,6 +80,7 @@ app.onError((err, c) => { console.error(err); return c.json({ error: 'Internal e
 async function reconcileAll(env: Env) {
   const used = await reconcileBatch(env, 3);
   await reconcileDirect(env, 3 - used);
+  await reconcileSms(env);
 }
 
 async function housekeeping(env: Env) {
@@ -86,6 +91,7 @@ async function housekeeping(env: Env) {
     env.DB.prepare(`DELETE FROM password_resets WHERE expires_at < ?`).bind(new Date(Date.now() - 7 * 86400_000).toISOString()),
     env.DB.prepare(`DELETE FROM rate_limits WHERE window_start < ?`).bind(Math.floor(Date.now() / 1000) - 86400),
   ]);
+  await purgeSms(env.DB);
 }
 
 async function campaignTick(env: Env) {

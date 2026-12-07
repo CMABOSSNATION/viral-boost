@@ -129,6 +129,9 @@ const SETTINGS: Record<string, z.ZodTypeAny> = {
   report_autopause_threshold: z.number().int().min(1).max(100),
   market_commission_percent: z.number().int().min(0).max(50),          // % Viral Boost keeps from each marketplace sale
   market_auto_release_days: z.number().int().min(1).max(30),           // days before a paid order is released to the seller if the buyer does not respond
+  sms_price_ugx: z.number().int().min(1).max(10_000),                    // price of ONE SMS part to ONE number, UGX
+  sms_enabled: z.boolean(),                                              // switch Bulk SMS on or off
+  sms_sender_id: z.string().regex(/^[A-Za-z0-9]{3,11}$/),                // sender name shown on phones; must exist in the EgoSMS account
   min_withdrawal_ugx: z.number().int().min(1000).max(1_000_000),
   social_enabled_platforms: z.array(z.enum(['youtube', 'x', 'facebook', 'instagram', 'tiktok'])).max(5),   // switch each integration on after its app is approved
 };

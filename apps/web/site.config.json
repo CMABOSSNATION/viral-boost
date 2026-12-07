@@ -66,6 +66,13 @@
       "summary": "Browse charts, new releases and genres. Stream and download free songs, and gift the artists you love."
     },
     {
+      "path": "/bulk-sms",
+      "title": "Bulk SMS in Uganda: pay with MTN MoMo or Airtel Money",
+      "description": "Send bulk SMS to customers, parents or members in Uganda. No account needed. See the price first, pay with mobile money or your wallet, refund if not sent.",
+      "h1": "Bulk SMS for Uganda",
+      "summary": "Paste or upload phone numbers, write your message, see the exact price, and pay with MTN MoMo or Airtel Money. No account is needed. Messages not sent are refunded."
+    },
+    {
       "path": "/faq",
       "title": "Frequently asked questions",
       "description": "Answers about your wallet, payments, the marketplace, music, campaigns, verification and safety.",

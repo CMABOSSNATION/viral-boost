@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import { Protected } from './lib/auth';
 import { Layout } from './components/Layout';
 import { PublicLayout } from './components/PublicLayout';
+import BulkSms from './pages/BulkSms';
 
 // Every page is code-split: a visitor reading the pricing page never downloads the dashboard, charts or admin console.
 const page = <T extends Record<string, any>>(load: () => Promise<T>, name: keyof T = 'default') => lazy(() => load().then((m) => ({ default: m[name] })));
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/songs" element={<PublicSongs />} />
+          <Route path="/bulk-sms" element={<BulkSms />} />
           <Route path="/song/:id" element={<PublicSong />} />
           <Route path="/item/:id" element={<PublicItem />} />
           <Route path="*" element={<NotFound />} />
@@ -73,6 +75,7 @@ export default function App() {
           <Route path="/market/sell" element={<MarketSell />} />
           <Route path="/market/:id" element={<MarketItem />} />
           <Route path="/music" element={<Music />} />
+          <Route path="/sms" element={<BulkSms />} />
           <Route path="/music/upload" element={<MusicStudio />} />
           <Route path="/surveys" element={<Surveys />} />
           <Route path="/surveys/:id" element={<SurveyRunner />} />
