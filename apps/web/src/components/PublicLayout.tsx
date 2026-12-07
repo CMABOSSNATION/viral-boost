@@ -8,7 +8,7 @@ import { Close as CloseIcon } from './PublicBits';
 import { Menu } from './Icons';
 
 const NAV = [
-  { to: '/how-it-works', label: 'How it works' }, { to: '/features', label: 'Features' }, { to: '/coins', label: 'Add money' },
+  { to: '/songs', label: 'Music' }, { to: '/how-it-works', label: 'How it works' }, { to: '/features', label: 'Features' }, { to: '/coins', label: 'Add money' },
   { to: '/pricing', label: 'Pricing' }, { to: '/business', label: 'Business' }, { to: '/creators', label: 'Creators' },
 ];
 const link = ({ isActive }: { isActive: boolean }) => `rounded-lg px-3 py-2 text-sm font-medium transition hover:bg-ink/5 dark:hover:bg-white/10 ${isActive ? 'text-brand-600 dark:text-sun-400' : ''}`;

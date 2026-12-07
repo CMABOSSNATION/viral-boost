@@ -59,6 +59,13 @@
       "summary": "Promote your content to real members, connect your accounts read-only, and track visits and completions. No fake engagement."
     },
     {
+      "path": "/songs",
+      "title": "Free music: stream and download",
+      "description": "Stream and download free songs from artists in Uganda and beyond. Charts, new releases and genres. Gift your favourite artists.",
+      "h1": "Free music",
+      "summary": "Browse charts, new releases and genres. Stream and download free songs, and gift the artists you love."
+    },
+    {
       "path": "/faq",
       "title": "Frequently asked questions",
       "description": "Answers about your wallet, payments, the marketplace, music, campaigns, verification and safety.",

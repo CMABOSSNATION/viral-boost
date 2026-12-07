@@ -8,12 +8,13 @@ export function Cover({ src, size = 44 }: { src: string | null; size?: number })
 }
 
 /** Mini player pinned above the bottom bar. */
-export function PlayerBar() {
+/** `offset` lifts the bar above the app's bottom menu; public pages have no bottom menu, so they pass offset={false}. */
+export function PlayerBar({ offset = true }: { offset?: boolean }) {
   const { current, playing, position, duration, toggle, next, prev, seek } = usePlayer();
   if (!current) return null;
   const total = duration || current.duration || 0;
   return (
-    <div className="fixed inset-x-0 bottom-[calc(4.6rem+env(safe-area-inset-bottom))] z-20 px-2">
+    <div className={`fixed inset-x-0 z-20 px-2 ${offset ? 'bottom-[calc(4.6rem+env(safe-area-inset-bottom))]' : 'bottom-[calc(0.5rem+env(safe-area-inset-bottom))]'}`}>
       <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white/95 p-2.5 shadow-lift backdrop-blur dark:border-white/10 dark:bg-ink-800/95">
         <div className="flex items-center gap-3">
           <Cover src={current.cover} />
