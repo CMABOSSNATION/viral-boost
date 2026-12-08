@@ -29,3 +29,9 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/api
           command: deploy
+          secrets: |
+            EGOSMS_USERNAME
+            EGOSMS_PASSWORD
+        env:
+          EGOSMS_USERNAME: ${{ secrets.EGOSMS_USERNAME }}   # GitHub > Settings > Secrets and variables > Actions. Pushed to the Worker on every deploy.
+          EGOSMS_PASSWORD: ${{ secrets.EGOSMS_PASSWORD }}
