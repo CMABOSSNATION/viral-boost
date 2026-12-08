@@ -26,7 +26,7 @@ const fail = (c: any, e: unknown) => {
 
 smsRoutes.get('/config', async (c) => {
   const s = await smsSettings(c.env.DB); const m = memberOf(c);
-  return c.json({ available: s.enabled && egoConfigured(c.env), unitUgx: s.unitUgx, sender: s.sender, maxRecipients: m ? SMS_MEMBER_MAX : SMS_GUEST_MAX, member: !!m });
+  return c.json({ available: s.enabled && egoConfigured(c.env), reason: !s.enabled ? 'switched_off' : !egoConfigured(c.env) ? 'missing_egosms_secrets' : undefined, unitUgx: s.unitUgx, sender: s.sender, maxRecipients: m ? SMS_MEMBER_MAX : SMS_GUEST_MAX, member: !!m });
 });
 
 /** Price check. Writes nothing; limited so it cannot be used to hammer the database. */
