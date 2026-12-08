@@ -39,6 +39,8 @@ jobs:
           secrets: |
             EGOSMS_USERNAME
             EGOSMS_PASSWORD
+            LIVEPAY_API_KEY
         env:
           EGOSMS_USERNAME: ${{ secrets.EGOSMS_USERNAME }}
           EGOSMS_PASSWORD: ${{ secrets.EGOSMS_PASSWORD }}
+          LIVEPAY_API_KEY: ${{ secrets.LIVEPAY_API_KEY }}
