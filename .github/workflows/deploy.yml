@@ -11,10 +11,10 @@ jobs:
         with: { node-version: 22 }
       - run: npm install
       - run: npm run typecheck
-      - run: npm test                      # money, review and link-parsing tests: a failure here stops the deploy
+      - run: npm test
       - run: npm run build
         env:
-          SITE_URL: ${{ vars.SITE_URL }}          # GitHub > Settings > Variables. Used for canonical links, sitemap and robots.txt
+          SITE_URL: ${{ vars.SITE_URL }}
       - name: Apply D1 migrations
         uses: cloudflare/wrangler-action@v3
         with:
@@ -29,9 +29,16 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/api
           command: deploy
+      - name: Send EgoSMS secrets to the Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/api
+          command: deploy
           secrets: |
             EGOSMS_USERNAME
             EGOSMS_PASSWORD
         env:
-          EGOSMS_USERNAME: ${{ secrets.EGOSMS_USERNAME }}   # GitHub > Settings > Secrets and variables > Actions. Pushed to the Worker on every deploy.
+          EGOSMS_USERNAME: ${{ secrets.EGOSMS_USERNAME }}
           EGOSMS_PASSWORD: ${{ secrets.EGOSMS_PASSWORD }}
