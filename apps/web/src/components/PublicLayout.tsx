@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import site from '../../site.config.json';
+import { AdSlot } from './AdSlot';
 import { useMe } from '../lib/auth';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
@@ -41,7 +42,7 @@ export function PublicLayout() {
           </nav>
         )}
       </header>
-      <main id="main" tabIndex={-1}><Outlet /></main>
+      <main id="main" tabIndex={-1}><Outlet /><AdSlot /></main>
       <Footer />
     </>
   );

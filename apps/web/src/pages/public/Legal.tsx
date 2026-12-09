@@ -104,6 +104,10 @@ export function Privacy() {
       `To make a request, write to ${site.supportEmail} and choose the topic "Privacy request" on our Contact page. We may need to confirm your identity first. Some records must be kept by law even if you ask for deletion.`] },
     { id: 'security', title: 'How we protect data', body: [
       'We hash passwords, encrypt connected-account tokens, protect sessions, rate-limit sensitive actions, keep an audit trail of administrator actions and apply strict browser security headers. No system is perfectly secure. If a breach affects your data we will notify you and the regulator as the law requires.'] },
+    { id: 'ads', title: 'Advertising and cookies', body: [
+      'We show ads from Google AdSense on some public pages, such as the home page, FAQ and music list. We never show them on payment, wallet, SMS-order, sign-in or admin screens.',
+      'Google and its partners may use cookies or similar technology to show ads based on your visits to this and other websites. You can manage or turn off personalised ads in your Google Ads Settings at adssettings.google.com. Google explains how it uses data in its own privacy policy.',
+      'We do not give Google your name, phone number or payment details.'] },
     { id: 'children', title: 'Children', body: ['VIRAL BOOST is not for anyone under 18 (or the age of majority where you live). If we learn that a child has registered we will close the account and delete their data.'] },
     { id: 'changes', title: 'Changes to this policy', body: ['We will update this policy when our practices change and tell you about material changes in the app or by email.'] },
   ]} />;
