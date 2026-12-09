@@ -15,6 +15,8 @@ import { releaseDueOrders } from './market/orders';
 import { settleGifts } from './market/gifts';
 import { artistMeta, castingMeta, itemMeta, rewriteHead, sitemapWith, songMeta } from './lib/seo';
 import { castingRoutes, adminCastingRoutes } from './casting/routes';
+import { reminderRoutes, adminReminderRoutes } from './reminders/routes';
+import { runTaskReminders } from './reminders/tasks';
 import { expireCasting, KIND_LABEL } from './casting/service';
 import { artistPrefix, artistKey } from './lib/artistKey';
 import { subscriptionRoutes } from './routes/subscriptions';
@@ -55,6 +57,8 @@ app.route('/api/sms', smsRoutes);                              // bulk SMS (EgoS
 app.route('/api/admin/sms', adminSmsRoutes);
 app.route('/api/casting', castingRoutes);                      // casting and gigs board
 app.route('/api/admin/casting', adminCastingRoutes);
+app.route('/api/reminders', reminderRoutes);                   // task reminder preferences and one-click unsubscribe
+app.route('/api/admin/reminders', adminReminderRoutes);
 app.route('/api/webhooks', webhookRoutes);          // POST /api/webhooks/livepay
 app.route('/api/admin/payments', adminPaymentRoutes);
 app.route('/api/admin', adminRoutes);
@@ -177,6 +181,6 @@ app.get('/sitemap.xml', async (c) => {
 export default {
   fetch: app.fetch,
   scheduled(_e: ScheduledEvent, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(Promise.all([reconcileAll(env), housekeeping(env), campaignTick(env), releaseDueOrders(env.DB), settleGifts(env.DB)]));
+    ctx.waitUntil(Promise.all([reconcileAll(env), runTaskReminders(env).catch((e) => console.error('task reminders failed', e)), housekeeping(env), campaignTick(env), releaseDueOrders(env.DB), settleGifts(env.DB)]));
   },
 };

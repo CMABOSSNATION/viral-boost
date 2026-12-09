@@ -11,6 +11,7 @@ import PublicCasting from './pages/public/PublicCasting';
 import PublicCastingPost from './pages/public/PublicCastingPost';
 import CastingNew from './pages/CastingNew';
 import MyCasting from './pages/MyCasting';
+import Unsubscribe from './pages/public/Unsubscribe';
 
 // Every page is code-split: a visitor reading the pricing page never downloads the dashboard, charts or admin console.
 const page = <T extends Record<string, any>>(load: () => Promise<T>, name: keyof T = 'default') => lazy(() => load().then((m) => ({ default: m[name] })));
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="/marketplace" element={<PublicMarket />} />
           <Route path="/artist/:key" element={<PublicArtist />} />
           <Route path="/charts" element={<PublicCharts />} />
+          <Route path="/unsubscribe" element={<Unsubscribe />} />
           <Route path="/casting" element={<PublicCasting />} />
           <Route path="/casting/:id" element={<PublicCastingPost />} />
           <Route path="/song/:id" element={<PublicSong />} />

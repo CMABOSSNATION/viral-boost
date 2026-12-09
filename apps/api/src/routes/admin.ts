@@ -129,6 +129,9 @@ const SETTINGS: Record<string, z.ZodTypeAny> = {
   report_autopause_threshold: z.number().int().min(1).max(100),
   market_commission_percent: z.number().int().min(0).max(50),          // % Viral Boost keeps from each marketplace sale
   market_auto_release_days: z.number().int().min(1).max(30),           // days before a paid order is released to the seller if the buyer does not respond
+  task_reminders_enabled: z.boolean(),                                  // switch the daily task reminder emails/notices on or off
+  task_email_daily_cap: z.number().int().min(0).max(100000),             // most reminder emails per day (match your email plan)
+  task_email_hour_utc: z.number().int().min(0).max(14),                  // window starts at this UTC hour for 10 hours (6 = 09:00 in Uganda)
   sms_price_ugx: z.number().int().min(1).max(10_000),                    // price of ONE SMS part to ONE number, UGX
   sms_enabled: z.boolean(),                                              // switch Bulk SMS on or off
   sms_sender_id: z.string().regex(/^[A-Za-z0-9]{3,11}$/),                // sender name shown on phones; must exist in the EgoSMS account
