@@ -73,6 +73,13 @@
       "summary": "Paste or upload phone numbers, write your message, see the exact price, and pay with MTN MoMo or Airtel Money. No account is needed. Messages not sent are refunded."
     },
     {
+      "path": "/marketplace",
+      "title": "Marketplace Uganda: buy and sell safely with mobile money",
+      "description": "Browse items for sale in Uganda without an account. Order with MTN MoMo or Airtel Money, with your money held until delivery is confirmed.",
+      "h1": "Marketplace",
+      "summary": "Browse items for sale in Uganda for free. A free account is needed to order or sell. Payment is by MTN MoMo or Airtel Money and is held until you confirm delivery."
+    },
+    {
       "path": "/faq",
       "title": "Frequently asked questions",
       "description": "Answers about your wallet, payments, the marketplace, music, campaigns, verification and safety.",

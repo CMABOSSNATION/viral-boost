@@ -4,6 +4,7 @@ import { Protected } from './lib/auth';
 import { Layout } from './components/Layout';
 import { PublicLayout } from './components/PublicLayout';
 import BulkSms from './pages/BulkSms';
+import PublicMarket from './pages/public/PublicMarket';
 
 // Every page is code-split: a visitor reading the pricing page never downloads the dashboard, charts or admin console.
 const page = <T extends Record<string, any>>(load: () => Promise<T>, name: keyof T = 'default') => lazy(() => load().then((m) => ({ default: m[name] })));
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/songs" element={<PublicSongs />} />
           <Route path="/bulk-sms" element={<BulkSms />} />
+          <Route path="/marketplace" element={<PublicMarket />} />
           <Route path="/song/:id" element={<PublicSong />} />
           <Route path="/item/:id" element={<PublicItem />} />
           <Route path="*" element={<NotFound />} />
