@@ -3,7 +3,7 @@ import { api } from './api';
 
 export interface Track {
   id: string; title: string; artist: string; genre: string; duration: number | null; plays: number; downloads: number;
-  createdAt: string; owner: string | null; cover: string | null; audio: string; status?: string; reports?: number;
+  createdAt: string; owner: string | null; cover: string | null; audio: string; status?: string; reports?: number; artistKey?: string | null; weekPlays?: number; rank?: number;
 }
 
 interface PlayerValue {

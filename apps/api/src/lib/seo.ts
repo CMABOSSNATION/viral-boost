@@ -77,3 +77,14 @@ export function sitemapWith(xml: string, urls: { loc: string; lastmod?: string }
   const add = urls.map((u) => `  <url><loc>${escAttr(u.loc)}</loc>${u.lastmod ? `<lastmod>${escAttr(u.lastmod)}</lastmod>` : ''}<priority>0.6</priority></url>`).join('\n');
   return xml.includes('</urlset>') ? xml.replace('</urlset>', `${add}\n</urlset>`) : xml;
 }
+
+export function artistMeta(base: string, a: { key: string; name: string; bio: string | null; songs: number; plays: number }): PageMeta {
+  const url = `${base}/artist/${a.key}`;
+  const description = clip(`${a.name}${a.bio ? `: ${oneLine(a.bio)}` : ''} Listen free, download and gift ${a.name} on VIRAL BOOST. ${a.songs} song${a.songs === 1 ? '' : 's'}, ${fmt(a.plays)} plays.`, 200);
+  return { title: `${a.name}: songs, downloads and gifts | VIRAL BOOST`, description, url, image: `${base}/og-image.png`, ogType: 'profile', jsonLd: { '@context': 'https://schema.org', '@type': 'MusicGroup', name: a.name, url, ...(a.bio ? { description: clip(oneLine(a.bio), 300) } : {}) } };
+}
+
+export function castingMeta(base: string, p: { id: string; title: string; description: string; location: string; kindLabel: string; pay: string }): PageMeta {
+  const url = `${base}/casting/${p.id}`;
+  return { title: `${p.title} (${p.location}) | VIRAL BOOST Casting`, description: clip(`${p.kindLabel} wanted in ${p.location}. ${p.pay}. ${oneLine(p.description)}`, 200), url, image: `${base}/og-image.png`, ogType: 'article' };
+}

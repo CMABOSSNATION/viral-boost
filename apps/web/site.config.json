@@ -80,6 +80,20 @@
       "summary": "Browse items for sale in Uganda for free. A free account is needed to order or sell. Payment is by MTN MoMo or Airtel Money and is held until you confirm delivery."
     },
     {
+      "path": "/charts",
+      "title": "Top songs in Uganda this week | Weekly music chart",
+      "description": "The most-played songs and artists on VIRAL BOOST in the last 7 days. Listen free, download, and gift your favourite artists with MTN MoMo or Airtel Money.",
+      "h1": "Top songs in Uganda this week",
+      "summary": "The weekly chart of the most-played songs and artists in Uganda on VIRAL BOOST, updated from real listens."
+    },
+    {
+      "path": "/casting",
+      "title": "Casting calls and gigs in Uganda: actors, dancers, video crew",
+      "description": "Find casting calls and gigs in Uganda for actors, dancers, musicians, models and video crew. Read for free and apply with a free account. No fees, ever.",
+      "h1": "Casting calls and gigs in Uganda",
+      "summary": "Open casting calls and gigs from Ugandan artists and producers. Applying is free and needs a free account. Phone numbers are shown only to the person who posted."
+    },
+    {
       "path": "/faq",
       "title": "Frequently asked questions",
       "description": "Answers about your wallet, payments, the marketplace, music, campaigns, verification and safety.",

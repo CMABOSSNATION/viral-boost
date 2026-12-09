@@ -9,7 +9,7 @@ import { Close as CloseIcon } from './PublicBits';
 import { Menu } from './Icons';
 
 const NAV = [
-  { to: '/songs', label: 'Music' }, { to: '/marketplace', label: 'Marketplace' }, { to: '/bulk-sms', label: 'Bulk SMS' }, { to: '/how-it-works', label: 'How it works' }, { to: '/features', label: 'Features' }, { to: '/coins', label: 'Add money' },
+  { to: '/songs', label: 'Music' }, { to: '/charts', label: 'Charts' }, { to: '/casting', label: 'Casting' }, { to: '/marketplace', label: 'Marketplace' }, { to: '/bulk-sms', label: 'Bulk SMS' }, { to: '/how-it-works', label: 'How it works' }, { to: '/features', label: 'Features' }, { to: '/coins', label: 'Add money' },
   { to: '/pricing', label: 'Pricing' }, { to: '/business', label: 'Business' }, { to: '/creators', label: 'Creators' },
 ];
 const link = ({ isActive }: { isActive: boolean }) => `rounded-lg px-3 py-2 text-sm font-medium transition hover:bg-ink/5 dark:hover:bg-white/10 ${isActive ? 'text-brand-600 dark:text-sun-400' : ''}`;
@@ -59,7 +59,7 @@ function Footer() {
           <p className="max-w-xs text-sm text-slate-600 dark:text-slate-300">A promotion marketplace that sells genuine exposure inside VIRAL BOOST. No fake followers. No automation.</p>
           <p className="text-sm font-medium">Pay with MTN Mobile Money or Airtel Money.</p>
         </div>
-        <nav aria-label="Product" className={col}><b>Product</b><Link className={a} to="/how-it-works">How it works</Link><Link className={a} to="/features">Features</Link><Link className={a} to="/coins">Add money</Link><Link className={a} to="/pricing">Pricing</Link><Link className={a} to="/marketplace">Marketplace</Link><Link className={a} to="/bulk-sms">Bulk SMS</Link></nav>
+        <nav aria-label="Product" className={col}><b>Product</b><Link className={a} to="/how-it-works">How it works</Link><Link className={a} to="/features">Features</Link><Link className={a} to="/coins">Add money</Link><Link className={a} to="/pricing">Pricing</Link><Link className={a} to="/charts">Weekly chart</Link><Link className={a} to="/casting">Casting calls</Link><Link className={a} to="/marketplace">Marketplace</Link><Link className={a} to="/bulk-sms">Bulk SMS</Link></nav>
         <nav aria-label="Solutions" className={col}><b>Solutions</b><Link className={a} to="/business">Business advertising</Link><Link className={a} to="/creators">Creator promotion</Link><Link className={a} to="/faq">FAQ</Link></nav>
         <nav aria-label="Company" className={col}><b>Company</b><Link className={a} to="/contact">Contact</Link><Link className={a} to="/terms">Terms</Link><Link className={a} to="/privacy">Privacy</Link></nav>
       </div>

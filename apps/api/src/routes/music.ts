@@ -9,6 +9,7 @@ import { marketSettings } from '../lib/money';
 import { sendGift } from '../market/gifts';
 import { notify } from '../lib/notify';
 import { safePage } from '../lib/security';
+import { artistKey, artistPrefix } from '../lib/artistKey';
 
 type Ctx = { Bindings: Env; Variables: { user: SessionUser | null } };
 export const musicRoutes = new Hono<Ctx>();
@@ -34,6 +35,7 @@ const view = (r: any) => ({
   id: r.id, title: r.title, artist: r.artist_name, genre: r.genre, duration: r.duration_sec ?? null,
   plays: r.plays, downloads: r.downloads, createdAt: r.created_at, owner: r.owner_username ?? null,
   cover: r.cover_key ? `/api/music/${r.id}/cover` : null, audio: `/api/music/${r.id}/audio`,
+  artistKey: r.owner_id ? artistKey(r.artist_name, r.owner_id) : null,
 });
 const SELECT = `SELECT t.*, u.username AS owner_username FROM tracks t JOIN users u ON u.id = t.owner_id`;
 const isId = (s: string) => /^[0-9a-f-]{36}$/.test(s);
@@ -97,6 +99,37 @@ musicRoutes.get('/artist/me', requireAuth, async (c) => {
     status: u?.artist_status ?? null, name: u?.artist_name ?? null, bio: u?.artist_bio ?? null, link: u?.artist_link ?? null,
     giftsCount: tot?.n ?? 0, giftsTotal: tot?.s ?? 0,
     gifts: recent.results.map((g: any) => ({ amount: g.amt, message: g.message, createdAt: g.at, track: g.title, from: g.who })),
+  });
+});
+
+/** Public artist page: approved artists only. The address ends in the first 8 characters of the artist's id. */
+musicRoutes.get('/artist/:key', async (c) => {
+  const prefix = artistPrefix(c.req.param('key')!);
+  if (!prefix) return c.json({ error: 'Artist not found' }, 404);
+  const db = c.env.DB;
+  const a = await db.prepare(`SELECT id, username, artist_name, artist_bio, artist_link, created_at FROM users WHERE id LIKE ?1 AND artist_status='approved' AND status='active' LIMIT 1`).bind(prefix + '%').first<any>();
+  if (!a) return c.json({ error: 'Artist not found' }, 404);
+  const [songs, tot] = await Promise.all([
+    db.prepare(`${SELECT} WHERE t.owner_id=? AND t.status='live' ORDER BY t.plays DESC, t.created_at DESC LIMIT 50`).bind(a.id).all(),
+    db.prepare(`SELECT COUNT(*) n, COALESCE(SUM(plays),0) plays, COALESCE(SUM(downloads),0) downloads FROM tracks WHERE owner_id=? AND status='live'`).bind(a.id).first<{ n: number; plays: number; downloads: number }>(),
+  ]);
+  const name = a.artist_name || a.username;
+  const weekAgo = new Date(Date.now() - 7 * 86400_000).toISOString();
+  const wk = await db.prepare(`SELECT COUNT(*) n FROM track_plays p JOIN tracks t ON t.id=p.track_id WHERE t.owner_id=? AND p.created_at>?`).bind(a.id, weekAgo).first<{ n: number }>();
+  return c.json({ key: artistKey(name, a.id), name, bio: a.artist_bio ?? null, link: /^https?:\/\//i.test(a.artist_link ?? '') ? a.artist_link : null, since: a.created_at, songs: songs.results.map(view), totals: { songs: tot?.n ?? 0, plays: tot?.plays ?? 0, downloads: tot?.downloads ?? 0, playsThisWeek: wk?.n ?? 0 } });
+});
+
+/** Public weekly chart: the most-played songs and artists of the last 7 days. */
+musicRoutes.get('/charts', async (c) => {
+  const db = c.env.DB; const weekAgo = new Date(Date.now() - 7 * 86400_000).toISOString();
+  const [songs, artists] = await Promise.all([
+    db.prepare(`SELECT t.*, u.username AS owner_username, COUNT(p.id) AS week_plays FROM track_plays p JOIN tracks t ON t.id=p.track_id JOIN users u ON u.id=t.owner_id WHERE p.created_at>? AND t.status='live' GROUP BY t.id ORDER BY week_plays DESC, t.plays DESC LIMIT 20`).bind(weekAgo).all<any>(),
+    db.prepare(`SELECT u.id, u.username, u.artist_name, COUNT(p.id) AS week_plays, COUNT(DISTINCT t.id) AS songs FROM track_plays p JOIN tracks t ON t.id=p.track_id JOIN users u ON u.id=t.owner_id WHERE p.created_at>? AND t.status='live' AND u.artist_status='approved' GROUP BY u.id ORDER BY week_plays DESC LIMIT 10`).bind(weekAgo).all<any>(),
+  ]);
+  return c.json({
+    since: weekAgo,
+    songs: songs.results.map((r: any, i: number) => ({ ...view(r), rank: i + 1, weekPlays: r.week_plays })),
+    artists: artists.results.map((r: any, i: number) => ({ rank: i + 1, name: r.artist_name || r.username, key: artistKey(r.artist_name || r.username, r.id), weekPlays: r.week_plays, songs: r.songs })),
   });
 });
 

@@ -5,6 +5,12 @@ import { Layout } from './components/Layout';
 import { PublicLayout } from './components/PublicLayout';
 import BulkSms from './pages/BulkSms';
 import PublicMarket from './pages/public/PublicMarket';
+import PublicArtist from './pages/public/PublicArtist';
+import PublicCharts from './pages/public/PublicCharts';
+import PublicCasting from './pages/public/PublicCasting';
+import PublicCastingPost from './pages/public/PublicCastingPost';
+import CastingNew from './pages/CastingNew';
+import MyCasting from './pages/MyCasting';
 
 // Every page is code-split: a visitor reading the pricing page never downloads the dashboard, charts or admin console.
 const page = <T extends Record<string, any>>(load: () => Promise<T>, name: keyof T = 'default') => lazy(() => load().then((m) => ({ default: m[name] })));
@@ -47,6 +53,10 @@ export default function App() {
           <Route path="/songs" element={<PublicSongs />} />
           <Route path="/bulk-sms" element={<BulkSms />} />
           <Route path="/marketplace" element={<PublicMarket />} />
+          <Route path="/artist/:key" element={<PublicArtist />} />
+          <Route path="/charts" element={<PublicCharts />} />
+          <Route path="/casting" element={<PublicCasting />} />
+          <Route path="/casting/:id" element={<PublicCastingPost />} />
           <Route path="/song/:id" element={<PublicSong />} />
           <Route path="/item/:id" element={<PublicItem />} />
           <Route path="*" element={<NotFound />} />
@@ -78,6 +88,8 @@ export default function App() {
           <Route path="/market/:id" element={<MarketItem />} />
           <Route path="/music" element={<Music />} />
           <Route path="/sms" element={<BulkSms />} />
+          <Route path="/post-casting" element={<CastingNew />} />
+          <Route path="/my-casting" element={<MyCasting />} />
           <Route path="/music/upload" element={<MusicStudio />} />
           <Route path="/surveys" element={<Surveys />} />
           <Route path="/surveys/:id" element={<SurveyRunner />} />

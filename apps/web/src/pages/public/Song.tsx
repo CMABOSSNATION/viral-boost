@@ -31,7 +31,7 @@ export default function PublicSong() {
       </div>
       <div>
         <h1 className="font-display text-2xl font-extrabold">{t.title}</h1>
-        <p className="mt-1 text-slate-600 dark:text-slate-300">{t.artist} · {t.genre}</p>
+        <p className="mt-1 text-slate-600 dark:text-slate-300">{t.artistKey ? <Link to={`/artist/${t.artistKey}`} className="underline">{t.artist}</Link> : t.artist} · {t.genre}</p>
         <p className="mt-1 text-sm text-slate-500">{fmtCount(t.plays)} plays · {fmtCount(t.downloads)} downloads</p>
       </div>
       <audio controls preload="none" src={t.audio} className="w-full"

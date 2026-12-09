@@ -13,7 +13,10 @@ import { marketRoutes, adminMarketRoutes } from './routes/market';
 import { orderRoutes, moneyRoutes, adminOrderRoutes } from './routes/orders';
 import { releaseDueOrders } from './market/orders';
 import { settleGifts } from './market/gifts';
-import { itemMeta, rewriteHead, sitemapWith, songMeta } from './lib/seo';
+import { artistMeta, castingMeta, itemMeta, rewriteHead, sitemapWith, songMeta } from './lib/seo';
+import { castingRoutes, adminCastingRoutes } from './casting/routes';
+import { expireCasting, KIND_LABEL } from './casting/service';
+import { artistPrefix, artistKey } from './lib/artistKey';
 import { subscriptionRoutes } from './routes/subscriptions';
 import { analyticsRoutes, adminAnalyticsRoutes } from './routes/analytics';
 import { adminUserRoutes } from './routes/admin-users';
@@ -50,6 +53,8 @@ app.route('/api/pay', directPayRoutes);                         // gifts (no acc
 app.route('/api/admin/direct-payments', adminDirectPayRoutes);
 app.route('/api/sms', smsRoutes);                              // bulk SMS (EgoSMS), paid from mobile money or the wallet
 app.route('/api/admin/sms', adminSmsRoutes);
+app.route('/api/casting', castingRoutes);                      // casting and gigs board
+app.route('/api/admin/casting', adminCastingRoutes);
 app.route('/api/webhooks', webhookRoutes);          // POST /api/webhooks/livepay
 app.route('/api/admin/payments', adminPaymentRoutes);
 app.route('/api/admin', adminRoutes);
@@ -92,6 +97,7 @@ async function housekeeping(env: Env) {
     env.DB.prepare(`DELETE FROM rate_limits WHERE window_start < ?`).bind(Math.floor(Date.now() / 1000) - 86400),
   ]);
   await purgeSms(env.DB);
+  await expireCasting(env.DB);
 }
 
 async function campaignTick(env: Env) {
@@ -132,16 +138,38 @@ app.get('/item/:id', async (c) => {
            : rewriteHead(shell, { title: 'Item not found | VIRAL BOOST', description: 'This item is no longer available.', url: `${base(c)}/item/${id}`, image: `${base(c)}/og-image.png`, ogType: 'website', noindex: true }, 404);
 });
 
+app.get('/artist/:key', async (c) => {
+  if (!c.env.ASSETS) return c.notFound();
+  const key = c.req.param('key'); const prefix = artistPrefix(key);
+  const a = prefix ? await c.env.DB.prepare(`SELECT u.id, u.username, u.artist_name, u.artist_bio, (SELECT COUNT(*) FROM tracks t WHERE t.owner_id=u.id AND t.status='live') AS songs, (SELECT COALESCE(SUM(plays),0) FROM tracks t WHERE t.owner_id=u.id AND t.status='live') AS plays FROM users u WHERE u.id LIKE ? AND u.artist_status='approved' AND u.status='active' LIMIT 1`).bind(prefix + '%').first<any>() : null;
+  const shell = await shellOf(c);
+  return a ? rewriteHead(shell, artistMeta(base(c), { key: artistKey(a.artist_name || a.username, a.id), name: a.artist_name || a.username, bio: a.artist_bio, songs: a.songs, plays: a.plays }))
+           : rewriteHead(shell, { title: 'Artist not found | VIRAL BOOST', description: 'This artist page is not available.', url: `${base(c)}/artist/${key}`, image: `${base(c)}/og-image.png`, ogType: 'website', noindex: true }, 404);
+});
+
+app.get('/casting/:id', async (c) => {
+  if (!c.env.ASSETS) return c.notFound();
+  const id = c.req.param('id');
+  const p = UUID.test(id) ? await c.env.DB.prepare(`SELECT id,title,description,location,kind,pay_type,pay_ugx FROM casting_posts WHERE id=? AND status='live' AND expires_at>?`).bind(id, new Date().toISOString()).first<any>() : null;
+  const shell = await shellOf(c);
+  return p ? rewriteHead(shell, castingMeta(base(c), { id: p.id, title: p.title, description: p.description, location: p.location, kindLabel: KIND_LABEL[p.kind] ?? 'Talent', pay: p.pay_type === 'paid' ? `Paid: UGX ${Number(p.pay_ugx).toLocaleString('en-US')}` : p.pay_type === 'unpaid' ? 'Unpaid' : 'Pay negotiable' }))
+           : rewriteHead(shell, { title: 'Casting post closed | VIRAL BOOST', description: 'This casting post is closed or no longer available.', url: `${base(c)}/casting/${id}`, image: `${base(c)}/og-image.png`, ogType: 'website', noindex: true }, 404);
+});
+
 app.get('/sitemap.xml', async (c) => {
   if (!c.env.ASSETS) return c.notFound();
   const staticXml = await (await c.env.ASSETS.fetch(new Request(new URL('/sitemap.xml', c.req.url)))).text();
-  const [songs, items] = await Promise.all([
+  const [songs, items, artists, castings] = await Promise.all([
     c.env.DB.prepare(`SELECT id, created_at FROM tracks WHERE status='live' ORDER BY created_at DESC LIMIT 2000`).all<{ id: string; created_at: string }>(),
     c.env.DB.prepare(`SELECT id, updated_at FROM listings WHERE status='active' ORDER BY created_at DESC LIMIT 2000`).all<{ id: string; updated_at: string }>(),
+    c.env.DB.prepare(`SELECT u.id, u.username, u.artist_name, u.created_at FROM users u WHERE u.artist_status='approved' AND u.status='active' AND EXISTS (SELECT 1 FROM tracks t WHERE t.owner_id=u.id AND t.status='live') LIMIT 2000`).all<any>(),
+    c.env.DB.prepare(`SELECT id, updated_at FROM casting_posts WHERE status='live' AND expires_at>? ORDER BY created_at DESC LIMIT 1000`).bind(new Date().toISOString()).all<{ id: string; updated_at: string }>(),
   ]);
   const urls = [
     ...songs.results.map((r) => ({ loc: `${base(c)}/song/${r.id}`, lastmod: r.created_at.slice(0, 10) })),
     ...items.results.map((r) => ({ loc: `${base(c)}/item/${r.id}`, lastmod: r.updated_at.slice(0, 10) })),
+    ...artists.results.map((r: any) => ({ loc: `${base(c)}/artist/${artistKey(r.artist_name || r.username, r.id)}`, lastmod: r.created_at.slice(0, 10) })),
+    ...castings.results.map((r) => ({ loc: `${base(c)}/casting/${r.id}`, lastmod: r.updated_at.slice(0, 10) })),
   ];
   return new Response(sitemapWith(staticXml, urls), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=900' } });
 });

@@ -40,6 +40,7 @@ export function MusicSpotlight({ libraryTo }: { libraryTo: string }) {
         ))}
         {q.isSuccess && !tracks.length && <li className="p-2 text-sm text-slate-500">New songs are on the way. Check back soon.</li>}
       </ul>
+      <p className="mt-3 flex gap-4 text-sm font-semibold"><Link to="/charts" className="text-brand-600 underline dark:text-brand-400">Weekly chart</Link><Link to="/casting" className="text-brand-600 underline dark:text-brand-400">Casting calls</Link></p>
     </section>
   );
 }

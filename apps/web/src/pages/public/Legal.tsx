@@ -104,6 +104,9 @@ export function Privacy() {
       `To make a request, write to ${site.supportEmail} and choose the topic "Privacy request" on our Contact page. We may need to confirm your identity first. Some records must be kept by law even if you ask for deletion.`] },
     { id: 'security', title: 'How we protect data', body: [
       'We hash passwords, encrypt connected-account tokens, protect sessions, rate-limit sensitive actions, keep an audit trail of administrator actions and apply strict browser security headers. No system is perfectly secure. If a breach affects your data we will notify you and the regulator as the law requires.'] },
+    { id: 'casting', title: 'Casting posts and applications', body: [
+      'When you apply to a casting post, we pass your message, username and the phone number you give to the person who posted it, so they can contact you. We do not show your phone number publicly.',
+      'Casting posts are public. Do not put personal contact details in a post. We may hide or remove posts that break our rules.'] },
     { id: 'ads', title: 'Advertising and cookies', body: [
       'We show ads from Google AdSense on some public pages, such as the home page, FAQ and music list. We never show them on payment, wallet, SMS-order, sign-in or admin screens.',
       'Google and its partners may use cookies or similar technology to show ads based on your visits to this and other websites. You can manage or turn off personalised ads in your Google Ads Settings at adssettings.google.com. Google explains how it uses data in its own privacy policy.',
