@@ -12,6 +12,11 @@ import PublicCastingPost from './pages/public/PublicCastingPost';
 import CastingNew from './pages/CastingNew';
 import MyCasting from './pages/MyCasting';
 import Unsubscribe from './pages/public/Unsubscribe';
+import PublicGigs from './pages/public/PublicGigs';
+import PublicGig from './pages/public/PublicGig';
+import GigNew from './pages/GigNew';
+import MyGigs from './pages/MyGigs';
+import GigThread from './pages/GigThread';
 
 // Every page is code-split: a visitor reading the pricing page never downloads the dashboard, charts or admin console.
 const page = <T extends Record<string, any>>(load: () => Promise<T>, name: keyof T = 'default') => lazy(() => load().then((m) => ({ default: m[name] })));
@@ -58,6 +63,8 @@ export default function App() {
           <Route path="/charts" element={<PublicCharts />} />
           <Route path="/unsubscribe" element={<Unsubscribe />} />
           <Route path="/casting" element={<PublicCasting />} />
+          <Route path="/gigs" element={<PublicGigs />} />
+          <Route path="/gig/:id" element={<PublicGig />} />
           <Route path="/casting/:id" element={<PublicCastingPost />} />
           <Route path="/song/:id" element={<PublicSong />} />
           <Route path="/item/:id" element={<PublicItem />} />
@@ -90,6 +97,9 @@ export default function App() {
           <Route path="/market/:id" element={<MarketItem />} />
           <Route path="/music" element={<Music />} />
           <Route path="/sms" element={<BulkSms />} />
+          <Route path="/post-gig" element={<GigNew />} />
+          <Route path="/my-gigs" element={<MyGigs />} />
+          <Route path="/gig-offer/:id" element={<GigThread />} />
           <Route path="/post-casting" element={<CastingNew />} />
           <Route path="/my-casting" element={<MyCasting />} />
           <Route path="/music/upload" element={<MusicStudio />} />

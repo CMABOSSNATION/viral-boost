@@ -94,6 +94,13 @@
       "summary": "Open casting calls and gigs from Ugandan artists and producers. Applying is free and needs a free account. Phone numbers are shown only to the person who posted."
     },
     {
+      "path": "/gigs",
+      "title": "Gigs and services in Uganda: post a job, get offers, pay safely",
+      "description": "Post what you need or find work in Uganda: repairs, tech, design, tutoring, events and more. Get offers, agree the price online, and pay safely with mobile money held in escrow.",
+      "h1": "Gigs and services in Uganda",
+      "summary": "Post a gig and get offers, or find work. Negotiate the price online. Payment is held safely until the work is done. Phone numbers are shared only after payment."
+    },
+    {
       "path": "/faq",
       "title": "Frequently asked questions",
       "description": "Answers about your wallet, payments, the marketplace, music, campaigns, verification and safety.",

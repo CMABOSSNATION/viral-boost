@@ -107,6 +107,9 @@ export function Privacy() {
     { id: 'casting', title: 'Casting posts and applications', body: [
       'When you apply to a casting post, we pass your message, username and the phone number you give to the person who posted it, so they can contact you. We do not show your phone number publicly.',
       'Casting posts are public. Do not put personal contact details in a post. We may hide or remove posts that break our rules.'] },
+    { id: 'gigs', title: 'Gigs and services', body: [
+      'When you post a gig or make an offer, the details you write are public on the gig page, except phone numbers, which are shared only between the customer and the provider after payment into escrow.',
+      'Messages between a customer and a provider are stored so we can resolve disputes. We may read them when a dispute or report is opened.'] },
     { id: 'ads', title: 'Advertising and cookies', body: [
       'We show ads from Google AdSense on some public pages, such as the home page, FAQ and music list. We never show them on payment, wallet, SMS-order, sign-in or admin screens.',
       'Google and its partners may use cookies or similar technology to show ads based on your visits to this and other websites. You can manage or turn off personalised ads in your Google Ads Settings at adssettings.google.com. Google explains how it uses data in its own privacy policy.',

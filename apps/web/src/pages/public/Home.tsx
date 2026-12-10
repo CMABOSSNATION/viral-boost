@@ -7,6 +7,7 @@ import { HeroPreview } from '../../components/HeroPreview';
 import { MusicChip, MusicSpotlight } from '../../components/MusicSpotlight';
 import { SmsChip, SmsCard } from '../../components/SmsPromo';
 import { MarketChip, MarketSpotlight } from '../../components/MarketPromo';
+import { GigsChip } from '../../components/GigsPromo';
 import { CoinChip, CtaBand, Is, Orbit, Section } from '../../components/PublicBits';
 import { Arrow, Bag, Bolt, Chart, Coin, Globe, Link2, Lock, Megaphone, Note, Shield, Users, Eye, Phone } from '../../components/Icons';
 import { usePackages, usePlans } from '../../lib/public';
@@ -60,7 +61,7 @@ export default function Home() {
         <Orbit className="-left-48 top-0 h-[640px] w-[640px]" />
         <div className="wrap relative grid items-center gap-12 py-14 sm:py-24 lg:grid-cols-[1.15fr_0.85fr]">
           <div>
-            <div className="flex flex-wrap gap-x-3"><MusicChip to="/songs" /><SmsChip to="/bulk-sms" /><MarketChip to="/marketplace" /></div>
+            <div className="flex flex-wrap gap-x-3"><MusicChip to="/songs" /><SmsChip to="/bulk-sms" /><MarketChip to="/marketplace" /><GigsChip to="/gigs" /></div>
             <p className="eyebrow mb-4">Earn · Listen · Shop · Promote · Built in Uganda</p>
             <h1 className="text-5xl font-extrabold leading-[1.02] sm:text-7xl">Your Social Growth <span className="grad-text">Starts Here.</span></h1>
             <p className="mt-6 max-w-xl text-lg text-slate-600 dark:text-slate-300">Earn from simple tasks, stream and download free music, buy and sell safely with mobile money, and promote your brand to real people, all in one app.</p>

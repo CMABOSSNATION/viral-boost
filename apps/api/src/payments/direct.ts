@@ -8,6 +8,7 @@ import { rateLimit } from '../lib/ratelimit';
 import { randomToken, sha256Hex, timingSafeEqual } from '../lib/crypto';
 import { uniqueNow } from '../lib/time';
 import { sendSmsOrder } from '../sms/orders';
+import { announcePaid, gigSettings, paidStatements } from '../gigs/service';
 import type { EgoEnv } from '../sms/egosms';
 
 /**
@@ -15,11 +16,12 @@ import type { EgoEnv } from '../sms/egosms';
  *   gift      -> the artist's wallet (minus the admin-set commission). The payer may have NO account.
  *   campaign  -> funds a draft campaign and submits it for review (registered members).
  *   boost     -> pays for a marketplace boost (registered members).
+ *   gig       -> pays a gig order into escrow (members). Released to the provider when the customer confirms.
  *   sms       -> pays a bulk SMS order (guests too). The order is released for sending once the payment is verified.
  * Rules shared with the wallet top-up flow: price and split always come from the server, a payment is only trusted after
  * LivePay confirms it by a status query, and every money step is atomic and once-only (UNIQUE ledger reference).
  */
-export type DirectPurpose = 'gift' | 'campaign' | 'boost' | 'sms';
+export type DirectPurpose = 'gift' | 'campaign' | 'boost' | 'sms' | 'gig';
 type DEnv = PaymentEnv & EgoEnv;   // SMS orders are sent as soon as their payment is confirmed
 export type Network = 'MTN' | 'AIRTEL';
 
@@ -74,7 +76,7 @@ export async function canSeeDirect(p: DirectRow, who: { userId: string | null; t
 
 export const directView = (p: DirectRow) => ({
   id: p.id, purpose: p.purpose, receiptRef: p.reference, amountUgx: p.amount_ugx, network: p.provider_network ?? p.network, phone: maskPhone(p.phone), status: p.status,
-  delivered: p.purpose === 'gift' || p.purpose === 'sms' ? !!p.credited_at : !!p.action_done_at, note: p.action_note,
+  delivered: p.purpose === 'gift' || p.purpose === 'sms' || p.purpose === 'gig' ? !!p.credited_at : !!p.action_done_at, note: p.action_note,
   failureReason: p.status === 'failed' ? 'Payment was not completed' : undefined, createdAt: p.created_at,
 });
 
@@ -122,6 +124,13 @@ export async function planSms(db: D1Database, i: { orderId: string; userId: stri
   if (o.status !== 'awaiting_payment') throw new DirectPayError(409, 'This order was already paid or has expired');
   if (Date.parse(o.expires_at) <= Date.now()) throw new DirectPayError(409, 'This order expired. Please make a new one.');
   return { purpose: 'sms', targetId: o.id, toUserId: null, amount: o.total_ugx, commission: 0, artistAmount: 0, message: null, payerName: null, description: `VIRAL BOOST SMS x${o.recipient_count}`.slice(0, 60) };
+}
+
+export async function planGig(db: D1Database, i: { orderId: string; userId: string }): Promise<Plan> {
+  const o = await db.prepare(`SELECT id, customer_id, title, price_ugx, status FROM gig_orders WHERE id=?`).bind(i.orderId).first<{ id: string; customer_id: string; title: string; price_ugx: number; status: string }>();
+  if (!o || o.customer_id !== i.userId) throw new DirectPayError(404, 'Order not found');
+  if (o.status !== 'awaiting_payment') throw new DirectPayError(409, 'This order is already paid or closed');
+  return { purpose: 'gig', targetId: o.id, toUserId: null, amount: o.price_ugx, commission: 0, artistAmount: 0, message: null, payerName: null, description: `VIRAL BOOST gig ${o.id.slice(0, 8)}` };
 }
 
 // ───────────────────────── start a payment ─────────────────────────
@@ -209,6 +218,20 @@ async function fulfilGift(db: D1Database, p: DirectRow, providerStatus: string):
 }
 
 /** SMS order: the verified payment itself pays the order. If the order cannot take it (already paid another way), the payment is flagged for a person instead of lost. */
+/** Gig order: the verified payment pays the order into escrow. Money and order change in ONE transaction; a payment the order cannot take is flagged, never lost. */
+async function fulfilGig(db: D1Database, p: DirectRow, providerStatus: string): Promise<'credited' | 'already' | 'not_eligible'> {
+  const now = iso(); const s = await gigSettings(db);
+  await db.batch([
+    db.prepare(`UPDATE direct_payments SET status='successful', provider_status=?2, updated_at=?3 WHERE id=?1 AND purpose='gig' AND status IN ('pending','expired')`).bind(p.id, providerStatus, now),
+    ...paidStatements(db, p.target_id, 'momo', p.id, p.phone, s.autoReleaseDays, now),
+    db.prepare(`UPDATE direct_payments SET credited_at=?2, updated_at=?2 WHERE id=?1 AND credited_at IS NULL AND EXISTS (SELECT 1 FROM gig_orders WHERE payment_id=?1 AND status<>'awaiting_payment')`).bind(p.id, now),
+  ]);
+  const row = await getRow(db, p.id);
+  if (row?.credited_at) { await announcePaid(db, p.target_id); return 'credited'; }
+  await db.prepare(`UPDATE direct_payments SET needs_review=1, review_note='verified payment, but the gig order could not take it (already paid or cancelled): refund this payer', updated_at=? WHERE id=?`).bind(now, p.id).run();
+  return 'not_eligible';
+}
+
 async function fulfilSms(db: D1Database, p: DirectRow, providerStatus: string): Promise<'credited' | 'already' | 'not_eligible'> {
   const now = iso();
   await db.batch([
@@ -244,7 +267,7 @@ async function finishAction(db: D1Database, p: DirectRow, note: string, tell?: {
 
 /** Make the purchase the payment was for. Safe to repeat: each step is guarded, and the cron retries it. If it can never complete, the money simply stays in the wallet. */
 export async function runAction(db: D1Database, p: DirectRow): Promise<void> {
-  if (p.purpose === 'gift' || p.purpose === 'sms' || p.status !== 'successful' || !p.credited_at || p.action_done_at || !p.user_id) return;
+  if (p.purpose === 'gift' || p.purpose === 'sms' || p.purpose === 'gig' || p.status !== 'successful' || !p.credited_at || p.action_done_at || !p.user_id) return;
   const tries = p.action_tries + 1;
   await db.prepare(`UPDATE direct_payments SET action_tries=action_tries+1 WHERE id=?`).bind(p.id).run();
   const left = (why: string) => ({ title: 'Payment received', body: `UGX ${p.amount_ugx.toLocaleString('en-US')} was added to your wallet. ${why}` });
@@ -273,7 +296,7 @@ export async function runAction(db: D1Database, p: DirectRow): Promise<void> {
 
 // ───────────────────────── verify with LivePay ─────────────────────────
 async function fulfil(db: D1Database, p: DirectRow, providerStatus: string) {
-  return p.purpose === 'gift' ? fulfilGift(db, p, providerStatus) : p.purpose === 'sms' ? fulfilSms(db, p, providerStatus) : fulfilToWallet(db, p, providerStatus);
+  return p.purpose === 'gift' ? fulfilGift(db, p, providerStatus) : p.purpose === 'sms' ? fulfilSms(db, p, providerStatus) : p.purpose === 'gig' ? fulfilGig(db, p, providerStatus) : fulfilToWallet(db, p, providerStatus);
 }
 
 async function applyDirectStatus(env: DEnv, p: DirectRow, st: StatusResult): Promise<DirectRow> {
@@ -307,7 +330,7 @@ export async function refreshDirect(env: DEnv, id: string): Promise<DirectRow | 
   if (['failed', 'cancelled', 'refunded'].includes(p.status)) return p;
   if (p.status === 'successful') {                                            // verified earlier; finish whatever was interrupted
     if (!p.credited_at) await fulfil(env.DB, p, p.provider_status ?? 'successful');
-    else if (p.purpose !== 'gift' && p.purpose !== 'sms' && !p.action_done_at) await runAction(env.DB, p);
+    else if (p.purpose !== 'gift' && p.purpose !== 'sms' && p.purpose !== 'gig' && !p.action_done_at) await runAction(env.DB, p);
     return getRow(env.DB, id);
   }
   try {
@@ -332,7 +355,7 @@ export async function reconcileDirect(env: DEnv, limit = 1): Promise<number> {
   if (limit <= 0) return 0;
   const t60 = iso(Date.now() - 60_000), t300 = iso(Date.now() - 300_000), t20 = iso(Date.now() - 20_000), day = iso(Date.now() - 24 * 3600_000);
   // Verified payments whose delivery was interrupted need no LivePay call, so they never use the budget.
-  const { results: stuck } = await env.DB.prepare(`SELECT id FROM direct_payments WHERE status='successful' AND needs_review=0 AND (credited_at IS NULL OR (purpose NOT IN ('gift','sms') AND action_done_at IS NULL)) LIMIT 10`).all<{ id: string }>();
+  const { results: stuck } = await env.DB.prepare(`SELECT id FROM direct_payments WHERE status='successful' AND needs_review=0 AND (credited_at IS NULL OR (purpose NOT IN ('gift','sms','gig') AND action_done_at IS NULL)) LIMIT 10`).all<{ id: string }>();
   for (const r of stuck) await refreshDirect(env, r.id);
   const { results } = await env.DB.prepare(
     `SELECT id FROM direct_payments WHERE

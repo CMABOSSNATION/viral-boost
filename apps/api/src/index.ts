@@ -16,6 +16,8 @@ import { settleGifts } from './market/gifts';
 import { artistMeta, castingMeta, itemMeta, rewriteHead, sitemapWith, songMeta } from './lib/seo';
 import { castingRoutes, adminCastingRoutes } from './casting/routes';
 import { reminderRoutes, adminReminderRoutes } from './reminders/routes';
+import { gigRoutes, adminGigRoutes } from './gigs/routes';
+import { gigHousekeeping } from './gigs/service';
 import { runTaskReminders } from './reminders/tasks';
 import { expireCasting, KIND_LABEL } from './casting/service';
 import { artistPrefix, artistKey } from './lib/artistKey';
@@ -59,6 +61,8 @@ app.route('/api/casting', castingRoutes);                      // casting and gi
 app.route('/api/admin/casting', adminCastingRoutes);
 app.route('/api/reminders', reminderRoutes);                   // task reminder preferences and one-click unsubscribe
 app.route('/api/admin/reminders', adminReminderRoutes);
+app.route('/api/gigs', gigRoutes);                             // gigs and services: offers, negotiation, escrow
+app.route('/api/admin/gigs', adminGigRoutes);
 app.route('/api/webhooks', webhookRoutes);          // POST /api/webhooks/livepay
 app.route('/api/admin/payments', adminPaymentRoutes);
 app.route('/api/admin', adminRoutes);
@@ -102,6 +106,7 @@ async function housekeeping(env: Env) {
   ]);
   await purgeSms(env.DB);
   await expireCasting(env.DB);
+  await gigHousekeeping(env.DB);
 }
 
 async function campaignTick(env: Env) {
@@ -163,17 +168,19 @@ app.get('/casting/:id', async (c) => {
 app.get('/sitemap.xml', async (c) => {
   if (!c.env.ASSETS) return c.notFound();
   const staticXml = await (await c.env.ASSETS.fetch(new Request(new URL('/sitemap.xml', c.req.url)))).text();
-  const [songs, items, artists, castings] = await Promise.all([
+  const [songs, items, artists, castings, gigsOpen] = await Promise.all([
     c.env.DB.prepare(`SELECT id, created_at FROM tracks WHERE status='live' ORDER BY created_at DESC LIMIT 2000`).all<{ id: string; created_at: string }>(),
     c.env.DB.prepare(`SELECT id, updated_at FROM listings WHERE status='active' ORDER BY created_at DESC LIMIT 2000`).all<{ id: string; updated_at: string }>(),
     c.env.DB.prepare(`SELECT u.id, u.username, u.artist_name, u.created_at FROM users u WHERE u.artist_status='approved' AND u.status='active' AND EXISTS (SELECT 1 FROM tracks t WHERE t.owner_id=u.id AND t.status='live') LIMIT 2000`).all<any>(),
     c.env.DB.prepare(`SELECT id, updated_at FROM casting_posts WHERE status='live' AND expires_at>? ORDER BY created_at DESC LIMIT 1000`).bind(new Date().toISOString()).all<{ id: string; updated_at: string }>(),
+    c.env.DB.prepare(`SELECT id, updated_at FROM gigs WHERE status='open' AND expires_at>? ORDER BY created_at DESC LIMIT 1000`).bind(new Date().toISOString()).all<{ id: string; updated_at: string }>(),
   ]);
   const urls = [
     ...songs.results.map((r) => ({ loc: `${base(c)}/song/${r.id}`, lastmod: r.created_at.slice(0, 10) })),
     ...items.results.map((r) => ({ loc: `${base(c)}/item/${r.id}`, lastmod: r.updated_at.slice(0, 10) })),
     ...artists.results.map((r: any) => ({ loc: `${base(c)}/artist/${artistKey(r.artist_name || r.username, r.id)}`, lastmod: r.created_at.slice(0, 10) })),
     ...castings.results.map((r) => ({ loc: `${base(c)}/casting/${r.id}`, lastmod: r.updated_at.slice(0, 10) })),
+    ...gigsOpen.results.map((r) => ({ loc: `${base(c)}/gig/${r.id}`, lastmod: r.updated_at.slice(0, 10) })),
   ];
   return new Response(sitemapWith(staticXml, urls), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=900' } });
 });
