@@ -17,6 +17,12 @@ import PublicGig from './pages/public/PublicGig';
 import GigNew from './pages/GigNew';
 import MyGigs from './pages/MyGigs';
 import GigThread from './pages/GigThread';
+import PublicServices from './pages/public/PublicServices';
+import PublicService from './pages/public/PublicService';
+import PublicProvider from './pages/public/PublicProvider';
+import GigsHub from './pages/GigsHub';
+import ServiceNew from './pages/ServiceNew';
+import MyServices from './pages/MyServices';
 
 // Every page is code-split: a visitor reading the pricing page never downloads the dashboard, charts or admin console.
 const page = <T extends Record<string, any>>(load: () => Promise<T>, name: keyof T = 'default') => lazy(() => load().then((m) => ({ default: m[name] })));
@@ -64,6 +70,9 @@ export default function App() {
           <Route path="/unsubscribe" element={<Unsubscribe />} />
           <Route path="/casting" element={<PublicCasting />} />
           <Route path="/gigs" element={<PublicGigs />} />
+          <Route path="/services" element={<PublicServices />} />
+          <Route path="/service/:id" element={<PublicService />} />
+          <Route path="/provider/:username" element={<PublicProvider />} />
           <Route path="/gig/:id" element={<PublicGig />} />
           <Route path="/casting/:id" element={<PublicCastingPost />} />
           <Route path="/song/:id" element={<PublicSong />} />
@@ -97,6 +106,10 @@ export default function App() {
           <Route path="/market/:id" element={<MarketItem />} />
           <Route path="/music" element={<Music />} />
           <Route path="/sms" element={<BulkSms />} />
+          <Route path="/gigs-home" element={<GigsHub />} />
+          <Route path="/post-service" element={<ServiceNew />} />
+          <Route path="/edit-service/:id" element={<ServiceNew />} />
+          <Route path="/my-services" element={<MyServices />} />
           <Route path="/post-gig" element={<GigNew />} />
           <Route path="/my-gigs" element={<MyGigs />} />
           <Route path="/gig-offer/:id" element={<GigThread />} />

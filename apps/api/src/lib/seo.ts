@@ -88,3 +88,22 @@ export function castingMeta(base: string, p: { id: string; title: string; descri
   const url = `${base}/casting/${p.id}`;
   return { title: `${p.title} (${p.location}) | VIRAL BOOST Casting`, description: clip(`${p.kindLabel} wanted in ${p.location}. ${p.pay}. ${oneLine(p.description)}`, 200), url, image: `${base}/og-image.png`, ogType: 'article' };
 }
+
+export function gigMeta(base: string, g: { id: string; title: string; description: string; location: string; categoryLabel: string; budgetUgx: number }): PageMeta {
+  const url = `${base}/gig/${g.id}`;
+  return { title: `${g.title} (${g.location}) | Gigs on VIRAL BOOST`, description: clip(`${g.categoryLabel} gig in ${g.location}. Budget UGX ${g.budgetUgx.toLocaleString('en-US')}. ${oneLine(g.description)}`, 200), url, image: `${base}/og-image.png`, ogType: 'article' };
+}
+
+export function serviceMeta(base: string, s: { id: string; title: string; description: string; location: string; categoryLabel: string; provider: string; fromUgx: number; rating: number | null; reviews: number }): PageMeta {
+  const url = `${base}/service/${s.id}`;
+  return {
+    title: `${s.title} in ${s.location} | VIRAL BOOST`, description: clip(`${s.categoryLabel} by ${s.provider} in ${s.location}, from UGX ${s.fromUgx.toLocaleString('en-US')}. ${oneLine(s.description)}`, 200), url, image: `${base}/og-image.png`, ogType: 'article',
+    jsonLd: { '@context': 'https://schema.org', '@type': 'Service', name: s.title, description: clip(oneLine(s.description), 300), serviceType: s.categoryLabel, areaServed: s.location, url, provider: { '@type': 'Person', name: s.provider },
+      offers: { '@type': 'Offer', priceCurrency: 'UGX', price: s.fromUgx, url }, ...(s.reviews > 0 && s.rating ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: s.rating, reviewCount: s.reviews } } : {}) },
+  };
+}
+
+export function providerMeta(base: string, p: { username: string; completed: number; rating: number | null; reviews: number }): PageMeta {
+  const url = `${base}/provider/${p.username}`;
+  return { title: `${p.username}: services and reviews | VIRAL BOOST`, description: clip(`${p.username} on VIRAL BOOST. ${p.completed} job${p.completed === 1 ? '' : 's'} completed${p.rating ? `, rated ${p.rating} out of 5 from ${p.reviews} review${p.reviews === 1 ? '' : 's'}` : ''}.`, 200), url, image: `${base}/og-image.png`, ogType: 'profile' };
+}

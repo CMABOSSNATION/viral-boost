@@ -101,6 +101,13 @@
       "summary": "Post a gig and get offers, or find work. Negotiate the price online. Payment is held safely until the work is done. Phone numbers are shared only after payment."
     },
     {
+      "path": "/services",
+      "title": "Services in Uganda: hire trusted providers, pay safely with mobile money",
+      "description": "Hire plumbers, IT help, designers, DJs, tutors and more in Uganda. Compare packages and reviews, pay with MTN MoMo or Airtel Money, and your money is held until the work is done.",
+      "h1": "Services in Uganda",
+      "summary": "Browse services in packages with real customer reviews. Order with mobile money; payment is held in escrow until you confirm the work is done."
+    },
+    {
       "path": "/faq",
       "title": "Frequently asked questions",
       "description": "Answers about your wallet, payments, the marketplace, music, campaigns, verification and safety.",

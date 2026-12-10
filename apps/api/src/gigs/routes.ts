@@ -4,6 +4,7 @@ import type { Env } from '../env';
 import { requireAuth, requireVerified, requireAdmin, type SessionUser } from '../middleware/auth';
 import { ipHash } from '../lib/request';
 import { safePage } from '../lib/security';
+import { myReviewOfOrder } from './services';
 import { DirectPayError, directView, planGig, refreshForViewer, startDirect, type DirectRow } from '../payments/direct';
 import {
   CATEGORIES, GIG_MAX_UGX, GIG_MIN_UGX, GigError, accept, chat, closeGig, confirmOrder, counter, createGig, createOffer, decline, disputeOrder, getGig, getOrderFor, getThread, gigSettings, listGigs,
@@ -54,7 +55,7 @@ gigRoutes.get('/orders/:id', requireAuth, async (c) => {
     const p = await c.env.DB.prepare(`SELECT * FROM direct_payments WHERE purpose='gig' AND target_id=? ORDER BY created_at DESC LIMIT 1`).bind(id).first<DirectRow>();
     if (p && p.status === 'pending') { await refreshForViewer(c.env, p); o = (await getOrderFor(c.env.DB, id, me.id)) ?? o; }
   }
-  return c.json({ order: orderView(o, me.id) });
+  return c.json({ order: orderView(o, me.id), review: o.status === 'completed' ? await myReviewOfOrder(c.env.DB, id) : null });
 });
 gigRoutes.post('/orders/:id/pay-wallet', requireAuth, requireVerified, async (c) => {
   const id = c.req.param('id')!; if (!UUID.test(id)) return bad(c);

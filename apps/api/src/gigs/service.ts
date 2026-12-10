@@ -20,8 +20,8 @@ export const CATEGORIES: Record<string, string> = {
 export const GIG_MIN_UGX = 10_000; export const GIG_MAX_UGX = 5_000_000; export const MAX_COUNTERS = 6;
 const MAX_OPEN_GIGS = 5; const AUTO_HIDE_REPORTS = 3;
 const iso = (d = Date.now()) => new Date(d).toISOString();
-const ugx = (n: number) => `UGX ${n.toLocaleString('en-US')}`;
-const clean = (s: unknown, max: number) => (typeof s === 'string' ? s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').trim().slice(0, max) : '');
+export const ugx = (n: number) => `UGX ${n.toLocaleString('en-US')}`;
+export const clean = (s: unknown, max: number) => (typeof s === 'string' ? s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').trim().slice(0, max) : '');
 
 const SCAM: [RegExp, string][] = [
   [/(registration|booking|processing|admin|agent|advance|upfront)\s+(fee|payment)|pay\s+(me|us)\s+(first|outside|directly)|outside\s+(the\s+)?(site|app|viral\s*boost)|send\s+(me|us)\s+(money|mobile\s*money|momo|airtel)/i, 'Do not ask for money or payment outside VIRAL BOOST. Payment is held safely here.'],
@@ -32,7 +32,7 @@ const SCAM: [RegExp, string][] = [
 ];
 /** Before payment, phone numbers and outside links stay out of every text so the deal stays on VIRAL BOOST. */
 const CONTACT = /(\+?\d[\d\s().-]{8,}\d)|(https?:\/\/)|(www\.)|(\S+@\S+\.\S+)|\bwhats\s?app\b|\btelegram\b|\bsignal\b|\bcall\s+me\b/i;
-const screen = (text: string, contact = true) => {
+export const screen = (text: string, contact = true) => {
   for (const [re, msg] of SCAM) if (re.test(text)) throw new GigError(400, msg);
   if (contact && CONTACT.test(text)) throw new GigError(400, 'Do not put phone numbers, WhatsApp, email or links here. Contact details are shared after payment.');
 };
@@ -82,7 +82,7 @@ export async function createGig(db: D1Database, userId: string, input: GigInput)
 }
 
 export async function listGigs(db: D1Database, q: { category?: string; q?: string; location?: string; page: number }) {
-  const where = [`g.status='open'`, `g.expires_at > ?1`]; const args: unknown[] = [iso()];
+  const where = [`g.status='open'`, `g.expires_at > ?1`, `g.service_id IS NULL`]; const args: unknown[] = [iso()];
   if (q.category && q.category in CATEGORIES) { args.push(q.category); where.push(`g.category=?${args.length}`); }
   const t = (q.q ?? '').replace(/[%_]/g, '').trim().slice(0, 60); if (t) { args.push(`%${t}%`); where.push(`(g.title LIKE ?${args.length} OR g.description LIKE ?${args.length})`); }
   const l = (q.location ?? '').replace(/[%_]/g, '').trim().slice(0, 40); if (l) { args.push(`%${l}%`); where.push(`g.location LIKE ?${args.length}`); }
@@ -95,13 +95,13 @@ export async function getGig(db: D1Database, id: string, viewerId: string | null
   const g = await db.prepare(`SELECT g.*, u.username AS poster FROM gigs g JOIN users u ON u.id=g.user_id WHERE g.id=?`).bind(id).first<GigRow & { poster: string }>();
   if (!g) return null;
   const mine = viewerId === g.user_id;
-  const open = g.status === 'open' && g.expires_at > iso();
+  const open = g.status === 'open' && g.expires_at > iso() && !(g as any).service_id;
   const myOffer = viewerId && !mine ? await db.prepare(`SELECT id, price_ugx, turn, status FROM gig_offers WHERE gig_id=? AND provider_id=?`).bind(id, viewerId).first<{ id: string; price_ugx: number; turn: string; status: string }>() : null;
   if (!open && !mine && !myOffer) return null;
   let offers: unknown[] = [];
   if (mine) {
-    const { results } = await db.prepare(`SELECT o.id, o.price_ugx, o.turn, o.status, o.counters, o.created_at, u.username, (SELECT body FROM gig_messages m WHERE m.offer_id=o.id AND m.kind='offer' LIMIT 1) AS message FROM gig_offers o JOIN users u ON u.id=o.provider_id WHERE o.gig_id=? AND o.status IN ('open','accepted') ORDER BY o.updated_at DESC LIMIT 50`).bind(id).all<any>();
-    offers = results.map((o) => ({ id: o.id, priceUgx: o.price_ugx, yourMove: o.turn === 'customer', status: o.status, counters: o.counters, provider: o.username, message: o.message, createdAt: o.created_at }));
+    const { results } = await db.prepare(`SELECT o.id, o.price_ugx, o.turn, o.status, o.counters, o.created_at, u.username, (SELECT body FROM gig_messages m WHERE m.offer_id=o.id AND m.kind='offer' LIMIT 1) AS message, (SELECT ROUND(AVG(rating),1) FROM reviews r WHERE r.provider_id=o.provider_id AND r.status='visible') AS avg_rating, (SELECT COUNT(*) FROM reviews r WHERE r.provider_id=o.provider_id AND r.status='visible') AS review_count FROM gig_offers o JOIN users u ON u.id=o.provider_id WHERE o.gig_id=? AND o.status IN ('open','accepted') ORDER BY o.updated_at DESC LIMIT 50`).bind(id).all<any>();
+    offers = results.map((o) => ({ id: o.id, priceUgx: o.price_ugx, yourMove: o.turn === 'customer', status: o.status, counters: o.counters, provider: o.username, message: o.message, createdAt: o.created_at, rating: o.avg_rating ?? null, reviews: o.review_count ?? 0 }));
   }
   const order = (mine || myOffer) ? await db.prepare(`SELECT id, status FROM gig_orders WHERE gig_id=? AND status<>'cancelled' ORDER BY created_at DESC LIMIT 1`).bind(id).first<{ id: string; status: string }>() : null;
   return { ...gigView(g), open, mine, offersList: offers, myOffer: myOffer ? { id: myOffer.id, priceUgx: myOffer.price_ugx, yourMove: myOffer.turn === 'provider', status: myOffer.status } : null, order: order && (mine || myOffer?.status === 'accepted') ? order : null };
@@ -308,7 +308,7 @@ export async function getOrderFor(db: D1Database, id: string, userId: string) {
 
 export async function mine(db: D1Database, userId: string) {
   const [gigs, offers, orders] = await Promise.all([
-    db.prepare(`SELECT * FROM gigs WHERE user_id=? ORDER BY created_at DESC LIMIT 30`).bind(userId).all<GigRow>(),
+    db.prepare(`SELECT * FROM gigs WHERE user_id=? AND service_id IS NULL ORDER BY created_at DESC LIMIT 30`).bind(userId).all<GigRow>(),
     db.prepare(`SELECT o.id, o.price_ugx, o.turn, o.status, g.title, g.id AS gig_id FROM gig_offers o JOIN gigs g ON g.id=o.gig_id WHERE o.provider_id=? ORDER BY o.updated_at DESC LIMIT 30`).bind(userId).all<any>(),
     db.prepare(`SELECT o.*, uc.username AS customer_name, up.username AS provider_name, f.provider_phone FROM gig_orders o JOIN users uc ON uc.id=o.customer_id JOIN users up ON up.id=o.provider_id JOIN gig_offers f ON f.id=o.offer_id WHERE (o.customer_id=?1 OR o.provider_id=?1) AND o.status<>'cancelled' ORDER BY o.created_at DESC LIMIT 30`).bind(userId).all<any>(),
   ]);

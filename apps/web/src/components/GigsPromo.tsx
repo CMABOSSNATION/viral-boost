@@ -25,3 +25,29 @@ export function GigsChip({ to }: { to: string }) {
     </Link>
   );
 }
+
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../lib/api';
+import { ugx } from '../lib/ui';
+import { Stars } from './Stars';
+
+interface MiniGig { id: string; title: string; budgetUgx: number; location: string }
+interface MiniSvc { id: string; title: string; fromUgx: number; provider: string; rating: number | null; reviews: number }
+
+/** Home and dashboard card: the newest open gigs and services. `to` is where "Open" goes (public /gigs or the in-app hub). */
+export function GigsCard({ to }: { to: string }) {
+  const g = useQuery({ queryKey: ['gigs-home'], staleTime: 60_000, queryFn: () => api<{ gigs: MiniGig[] }>('/gigs?page=0') });
+  const s = useQuery({ queryKey: ['services-home'], staleTime: 60_000, queryFn: () => api<{ services: MiniSvc[] }>('/services?page=0') });
+  const gigs = g.data?.gigs.slice(0, 3) ?? []; const svcs = s.data?.services.slice(0, 2) ?? [];
+  return (
+    <section aria-labelledby="gigs-card" className="rounded-3xl border border-emerald-600/15 bg-gradient-to-br from-emerald-500/10 via-white/60 to-brand-500/10 p-4 shadow-card dark:border-white/10 dark:from-emerald-500/10 dark:via-transparent dark:to-brand-500/10">
+      <div className="flex items-center gap-3"><GigsIcon /><div className="min-w-0 flex-1"><h2 id="gigs-card" className="font-display text-lg font-extrabold">Gigs &amp; services</h2><p className="text-xs text-slate-600 dark:text-slate-300">Post what you need, get offers, pay safely. Or sell your skills.</p></div>
+        <Link to={to} className="shrink-0 rounded-xl bg-boost-btn px-3.5 py-2 text-sm font-semibold text-white">Open</Link></div>
+      <ul className="mt-3 space-y-1.5">
+        {gigs.map((x) => <li key={x.id}><Link to={`/gig/${x.id}`} className="flex items-center justify-between gap-3 rounded-xl bg-white/70 px-3 py-2 text-sm dark:bg-white/5"><span className="min-w-0"><b className="block truncate">{x.title}</b><span className="text-xs text-slate-500">{x.location}</span></span><b className="shrink-0 tabular-nums">{ugx(x.budgetUgx)}</b></Link></li>)}
+        {svcs.map((x) => <li key={x.id}><Link to={`/service/${x.id}`} className="flex items-center justify-between gap-3 rounded-xl bg-white/70 px-3 py-2 text-sm dark:bg-white/5"><span className="min-w-0"><b className="block truncate">{x.title}</b><span className="text-xs text-slate-500"><Stars value={x.rating} count={x.reviews} size={13} /></span></span><span className="shrink-0 text-xs">from <b className="tabular-nums">{ugx(x.fromUgx)}</b></span></Link></li>)}
+        {g.isSuccess && s.isSuccess && !gigs.length && !svcs.length && <li className="p-2 text-sm text-slate-500">Be the first to post a gig or list a service.</li>}
+      </ul>
+    </section>
+  );
+}

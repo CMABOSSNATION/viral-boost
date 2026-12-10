@@ -8,6 +8,7 @@ import { Bag, Bolt, Chart, Chevron, Coin, Compass, Clipboard, Link2, Megaphone, 
 import { COLORS, TrendChart } from '../components/Charts';
 import { MusicSpotlight } from '../components/MusicSpotlight';
 import { SmsCard } from '../components/SmsPromo';
+import { GigsCard } from '../components/GigsPromo';
 
 interface Overview {
   balance: number; pendingCoins: number; earned30: number; spent30: number; series: { day: string; earned: number; spent: number }[];
@@ -45,6 +46,7 @@ export default function Dashboard() {
         {o && <Link to="/plans" className="shrink-0 rounded-full border border-brand-500/30 bg-brand-500/10 px-3 py-1.5 text-xs font-semibold text-brand-600">{o.plan.name} plan</Link>}
       </div>
       <MusicSpotlight libraryTo="/music" />
+      <GigsCard to="/gigs-home" />
       <SmsCard to="/sms" />
       {!me?.emailVerified && (
         <div className="flex items-start justify-between gap-3 rounded-2xl border border-amber-300/60 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-200">

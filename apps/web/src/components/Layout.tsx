@@ -6,7 +6,7 @@ import { useLogout } from '../lib/auth';
 import { useSeo } from '../seo/useSeo';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
-import { Bag, Bell, Compass, Home, Logout, Megaphone, MusicWave } from './Icons';
+import { Bag, Bell, Briefcase, Compass, Home, Logout, Megaphone, MusicWave } from './Icons';
 import { PlayerProvider, usePlayer } from '../lib/player';
 import { PlayerBar } from './PlayerBar';
 
@@ -28,7 +28,7 @@ function Shell() {
   const unread = n.data?.notifications.filter((x) => !x.read).length ?? 0;
   const items: Item[] = [
     { to: '/dashboard', label: 'Home', Icon: Home }, { to: '/discover', label: 'Discover', Icon: Compass }, { to: '/music', label: 'Music', Icon: MusicWave },
-    { to: '/market', label: 'Market', Icon: Bag }, { to: '/campaigns', label: 'Promote', Icon: Megaphone }, { to: '/notifications', label: 'Alerts', Icon: Bell, badge: unread },
+    { to: '/market', label: 'Market', Icon: Bag }, { to: '/gigs-home', label: 'Gigs', Icon: Briefcase }, { to: '/campaigns', label: 'Promote', Icon: Megaphone }, { to: '/notifications', label: 'Alerts', Icon: Bell, badge: unread },
   ];
   return (
     <div className={`mx-auto min-h-screen max-w-2xl ${current ? 'pb-48' : 'pb-28'}`}><a href="#main" className="skip-link">Skip to content</a>
@@ -45,12 +45,12 @@ function Shell() {
       <main id="main" tabIndex={-1} className="outline-none"><Outlet /></main>
       <PlayerBar />
       <nav aria-label="App" className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:border-white/10 dark:bg-ink/90">
-        <ul className="mx-auto grid max-w-2xl grid-cols-6 px-1 pt-1.5">
+        <ul className="mx-auto grid max-w-2xl grid-cols-7 px-0.5 pt-1.5">
           {items.map(({ to, label, Icon, badge }) => (
             <li key={to}>
-              <NavLink to={to} aria-label={badge ? `${label}, ${badge} unread` : label} className={({ isActive }) => `group flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition ${isActive ? 'text-brand-600 dark:text-brand-400' : 'text-slate-500'}`}>
+              <NavLink to={to} aria-label={badge ? `${label}, ${badge} unread` : label} className={({ isActive }) => `group flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition ${isActive ? 'text-brand-600 dark:text-brand-400' : 'text-slate-500'}`}>
                 {({ isActive }) => (<>
-                  <span className={`relative grid h-8 w-11 place-items-center rounded-full transition ${isActive ? 'bg-brand-500/15' : 'group-hover:bg-slate-100 dark:group-hover:bg-white/5'}`}>
+                  <span className={`relative grid h-8 w-9 place-items-center rounded-full transition ${isActive ? 'bg-brand-500/15' : 'group-hover:bg-slate-100 dark:group-hover:bg-white/5'}`}>
                     <Icon width="1.4em" height="1.4em" />
                     {!!badge && <span className="absolute -right-0.5 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-coral-500 px-1 text-[10px] font-bold leading-none text-white">{badge > 9 ? '9+' : badge}</span>}
                   </span>

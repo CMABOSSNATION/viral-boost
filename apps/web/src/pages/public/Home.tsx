@@ -7,7 +7,7 @@ import { HeroPreview } from '../../components/HeroPreview';
 import { MusicChip, MusicSpotlight } from '../../components/MusicSpotlight';
 import { SmsChip, SmsCard } from '../../components/SmsPromo';
 import { MarketChip, MarketSpotlight } from '../../components/MarketPromo';
-import { GigsChip } from '../../components/GigsPromo';
+import { GigsChip, GigsCard } from '../../components/GigsPromo';
 import { CoinChip, CtaBand, Is, Orbit, Section } from '../../components/PublicBits';
 import { Arrow, Bag, Bolt, Chart, Coin, Globe, Link2, Lock, Megaphone, Note, Shield, Users, Eye, Phone } from '../../components/Icons';
 import { usePackages, usePlans } from '../../lib/public';
@@ -73,7 +73,7 @@ export default function Home() {
         </div>
       </header>
 
-      <div className="wrap -mt-4 mb-4 grid gap-4 lg:grid-cols-3"><MusicSpotlight libraryTo="/songs" /><MarketSpotlight /><SmsCard to="/bulk-sms" /></div>
+      <div className="wrap -mt-4 mb-4 grid gap-4 lg:grid-cols-2"><MusicSpotlight libraryTo="/songs" /><MarketSpotlight /><GigsCard to="/gigs" /><SmsCard to="/bulk-sms" /></div>
 
       <Section eyebrow="Everything in one place" title="Earn, listen, shop and promote" intro="One account and one wallet for tasks, music, the marketplace and your own promotions.">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -7,9 +7,10 @@ import { rememberNext } from '../../lib/next';
 import { btn, btn2, card, input, ugx, when } from '../../lib/ui';
 import { useSeo } from '../../seo/useSeo';
 import { ShareButton } from '../../components/ShareButton';
+import { Stars } from '../../components/Stars';
 import type { Gig } from './PublicGigs';
 
-type Detail = Gig & { open: boolean; mine: boolean; offersList: { id: string; priceUgx: number; yourMove: boolean; status: string; counters: number; provider: string; message: string | null; createdAt: string }[]; myOffer: { id: string; priceUgx: number; yourMove: boolean; status: string } | null; order: { id: string; status: string } | null };
+type Detail = Gig & { open: boolean; mine: boolean; offersList: { id: string; priceUgx: number; yourMove: boolean; status: string; counters: number; provider: string; message: string | null; createdAt: string; rating: number | null; reviews: number }[]; myOffer: { id: string; priceUgx: number; yourMove: boolean; status: string } | null; order: { id: string; status: string } | null };
 
 export default function PublicGig() {
   const { id = '' } = useParams(); const me = useMe().data; const qc = useQueryClient();
@@ -38,7 +39,7 @@ export default function PublicGig() {
         <section className={`${card} space-y-3`} aria-labelledby="offers"><h2 id="offers" className="font-display text-lg font-extrabold">Offers ({g.offersList.length})</h2>
           {!g.offersList.length && <p className="text-sm text-slate-500">No offers yet. We will notify you when someone makes one.</p>}
           {g.order && <p className="text-sm"><Link className="font-semibold underline" to={`/gig-offer/${g.offersList.find((o) => o.status === 'accepted')?.id ?? ''}`}>Open the order ({g.order.status.replace('_', ' ')})</Link></p>}
-          <ul className="space-y-2">{g.offersList.map((o) => (<li key={o.id}><Link to={`/gig-offer/${o.id}`} className="block rounded-xl bg-slate-50 p-3 text-sm dark:bg-white/5"><span className="flex items-center justify-between gap-2"><b>@{o.provider}</b><b className="tabular-nums">{ugx(o.priceUgx)}</b></span><span className="mt-1 line-clamp-2 block text-slate-600 dark:text-slate-300">{o.message}</span><span className="mt-1 block text-xs font-semibold text-brand-600 dark:text-brand-400">{o.status === 'accepted' ? 'Accepted: waiting for payment or in progress' : o.yourMove ? 'Your move: answer this offer' : 'Waiting for the provider'}</span></Link></li>))}</ul>
+          <ul className="space-y-2">{g.offersList.map((o) => (<li key={o.id}><Link to={`/gig-offer/${o.id}`} className="block rounded-xl bg-slate-50 p-3 text-sm dark:bg-white/5"><span className="flex items-center justify-between gap-2"><b>@{o.provider}</b><b className="tabular-nums">{ugx(o.priceUgx)}</b></span><span className="mt-0.5 block"><Stars value={o.rating} count={o.reviews} size={13} /></span><span className="mt-1 line-clamp-2 block text-slate-600 dark:text-slate-300">{o.message}</span><span className="mt-1 block text-xs font-semibold text-brand-600 dark:text-brand-400">{o.status === 'accepted' ? 'Accepted: waiting for payment or in progress' : o.yourMove ? 'Your move: answer this offer' : 'Waiting for the provider'}</span></Link></li>))}</ul>
           {g.open && <button className={`${btn2} !py-2 text-sm`} onClick={close}>Close this gig</button>}
         </section>)}
       {!g.mine && g.open && (

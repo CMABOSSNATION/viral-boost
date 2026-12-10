@@ -13,11 +13,12 @@ import { marketRoutes, adminMarketRoutes } from './routes/market';
 import { orderRoutes, moneyRoutes, adminOrderRoutes } from './routes/orders';
 import { releaseDueOrders } from './market/orders';
 import { settleGifts } from './market/gifts';
-import { artistMeta, castingMeta, itemMeta, rewriteHead, sitemapWith, songMeta } from './lib/seo';
+import { artistMeta, castingMeta, gigMeta, itemMeta, providerMeta, rewriteHead, serviceMeta, sitemapWith, songMeta } from './lib/seo';
 import { castingRoutes, adminCastingRoutes } from './casting/routes';
 import { reminderRoutes, adminReminderRoutes } from './reminders/routes';
 import { gigRoutes, adminGigRoutes } from './gigs/routes';
-import { gigHousekeeping } from './gigs/service';
+import { gigHousekeeping, CATEGORIES as GIG_CATEGORIES } from './gigs/service';
+import { serviceRoutes, providerRoutes, reviewRoutes, adminServiceRoutes } from './gigs/services-routes';
 import { runTaskReminders } from './reminders/tasks';
 import { expireCasting, KIND_LABEL } from './casting/service';
 import { artistPrefix, artistKey } from './lib/artistKey';
@@ -63,6 +64,10 @@ app.route('/api/reminders', reminderRoutes);                   // task reminder 
 app.route('/api/admin/reminders', adminReminderRoutes);
 app.route('/api/gigs', gigRoutes);                             // gigs and services: offers, negotiation, escrow
 app.route('/api/admin/gigs', adminGigRoutes);
+app.route('/api/services', serviceRoutes);                     // services with packages
+app.route('/api/providers', providerRoutes);                   // public provider profiles
+app.route('/api/reviews', reviewRoutes);
+app.route('/api/admin/services', adminServiceRoutes);
 app.route('/api/webhooks', webhookRoutes);          // POST /api/webhooks/livepay
 app.route('/api/admin/payments', adminPaymentRoutes);
 app.route('/api/admin', adminRoutes);
@@ -165,15 +170,49 @@ app.get('/casting/:id', async (c) => {
            : rewriteHead(shell, { title: 'Casting post closed | VIRAL BOOST', description: 'This casting post is closed or no longer available.', url: `${base(c)}/casting/${id}`, image: `${base(c)}/og-image.png`, ogType: 'website', noindex: true }, 404);
 });
 
+const notFoundMeta = (c: any, path: string, title: string) => ({ title: `${title} | VIRAL BOOST`, description: 'This page is not available.', url: `${base(c)}${path}`, image: `${base(c)}/og-image.png`, ogType: 'website' as const, noindex: true });
+
+app.get('/gig/:id', async (c) => {
+  if (!c.env.ASSETS) return c.notFound();
+  const id = c.req.param('id');
+  const g = UUID.test(id) ? await c.env.DB.prepare(`SELECT id,title,description,location,category,budget_ugx FROM gigs WHERE id=? AND status='open' AND service_id IS NULL AND expires_at>?`).bind(id, new Date().toISOString()).first<any>() : null;
+  const shell = await shellOf(c);
+  return g ? rewriteHead(shell, gigMeta(base(c), { id: g.id, title: g.title, description: g.description, location: g.location, categoryLabel: GIG_CATEGORIES[g.category] ?? 'Gig', budgetUgx: g.budget_ugx }))
+           : rewriteHead(shell, notFoundMeta(c, `/gig/${id}`, 'Gig closed'), 404);
+});
+
+app.get('/service/:id', async (c) => {
+  if (!c.env.ASSETS) return c.notFound();
+  const id = c.req.param('id');
+  const s = UUID.test(id) ? await c.env.DB.prepare(`SELECT s.id, s.title, s.description, s.location, s.category, u.username AS provider, (SELECT MIN(price_ugx) FROM service_packages p WHERE p.service_id=s.id) AS from_ugx,
+      (SELECT ROUND(AVG(r.rating),1) FROM reviews r WHERE r.service_id=s.id AND r.status='visible') AS rating, (SELECT COUNT(*) FROM reviews r WHERE r.service_id=s.id AND r.status='visible') AS reviews
+      FROM services s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.status='active' AND u.status='active'`).bind(id).first<any>() : null;
+  const shell = await shellOf(c);
+  return s ? rewriteHead(shell, serviceMeta(base(c), { id: s.id, title: s.title, description: s.description, location: s.location, categoryLabel: GIG_CATEGORIES[s.category] ?? 'Service', provider: s.provider, fromUgx: s.from_ugx ?? 0, rating: s.rating, reviews: s.reviews }))
+           : rewriteHead(shell, notFoundMeta(c, `/service/${id}`, 'Service not available'), 404);
+});
+
+app.get('/provider/:username', async (c) => {
+  if (!c.env.ASSETS) return c.notFound();
+  const name = c.req.param('username');
+  const u = await c.env.DB.prepare(`SELECT u.id, u.username, (SELECT COUNT(*) FROM gig_orders o WHERE o.provider_id=u.id AND o.status='completed') AS completed, (SELECT ROUND(AVG(r.rating),1) FROM reviews r WHERE r.provider_id=u.id AND r.status='visible') AS rating,
+      (SELECT COUNT(*) FROM reviews r WHERE r.provider_id=u.id AND r.status='visible') AS reviews, (SELECT COUNT(*) FROM services s WHERE s.user_id=u.id AND s.status='active') AS services FROM users u WHERE u.username=? AND u.status='active'`).bind(name.slice(0, 40)).first<any>();
+  const shell = await shellOf(c);
+  return u && (u.services > 0 || u.completed > 0 || u.reviews > 0) ? rewriteHead(shell, providerMeta(base(c), { username: u.username, completed: u.completed, rating: u.rating, reviews: u.reviews }))
+           : rewriteHead(shell, notFoundMeta(c, `/provider/${name}`, 'Provider not found'), 404);
+});
+
 app.get('/sitemap.xml', async (c) => {
   if (!c.env.ASSETS) return c.notFound();
   const staticXml = await (await c.env.ASSETS.fetch(new Request(new URL('/sitemap.xml', c.req.url)))).text();
-  const [songs, items, artists, castings, gigsOpen] = await Promise.all([
+  const [songs, items, artists, castings, gigsOpen, svcs, provs] = await Promise.all([
     c.env.DB.prepare(`SELECT id, created_at FROM tracks WHERE status='live' ORDER BY created_at DESC LIMIT 2000`).all<{ id: string; created_at: string }>(),
     c.env.DB.prepare(`SELECT id, updated_at FROM listings WHERE status='active' ORDER BY created_at DESC LIMIT 2000`).all<{ id: string; updated_at: string }>(),
     c.env.DB.prepare(`SELECT u.id, u.username, u.artist_name, u.created_at FROM users u WHERE u.artist_status='approved' AND u.status='active' AND EXISTS (SELECT 1 FROM tracks t WHERE t.owner_id=u.id AND t.status='live') LIMIT 2000`).all<any>(),
     c.env.DB.prepare(`SELECT id, updated_at FROM casting_posts WHERE status='live' AND expires_at>? ORDER BY created_at DESC LIMIT 1000`).bind(new Date().toISOString()).all<{ id: string; updated_at: string }>(),
-    c.env.DB.prepare(`SELECT id, updated_at FROM gigs WHERE status='open' AND expires_at>? ORDER BY created_at DESC LIMIT 1000`).bind(new Date().toISOString()).all<{ id: string; updated_at: string }>(),
+    c.env.DB.prepare(`SELECT id, updated_at FROM gigs WHERE status='open' AND service_id IS NULL AND expires_at>? ORDER BY created_at DESC LIMIT 1000`).bind(new Date().toISOString()).all<{ id: string; updated_at: string }>(),
+    c.env.DB.prepare(`SELECT s.id, s.updated_at FROM services s JOIN users u ON u.id=s.user_id WHERE s.status='active' AND u.status='active' ORDER BY s.created_at DESC LIMIT 2000`).all<{ id: string; updated_at: string }>(),
+    c.env.DB.prepare(`SELECT u.username, u.created_at FROM users u WHERE u.status='active' AND EXISTS (SELECT 1 FROM services s WHERE s.user_id=u.id AND s.status='active') LIMIT 2000`).all<{ username: string; created_at: string }>(),
   ]);
   const urls = [
     ...songs.results.map((r) => ({ loc: `${base(c)}/song/${r.id}`, lastmod: r.created_at.slice(0, 10) })),
@@ -181,6 +220,8 @@ app.get('/sitemap.xml', async (c) => {
     ...artists.results.map((r: any) => ({ loc: `${base(c)}/artist/${artistKey(r.artist_name || r.username, r.id)}`, lastmod: r.created_at.slice(0, 10) })),
     ...castings.results.map((r) => ({ loc: `${base(c)}/casting/${r.id}`, lastmod: r.updated_at.slice(0, 10) })),
     ...gigsOpen.results.map((r) => ({ loc: `${base(c)}/gig/${r.id}`, lastmod: r.updated_at.slice(0, 10) })),
+    ...svcs.results.map((r) => ({ loc: `${base(c)}/service/${r.id}`, lastmod: r.updated_at.slice(0, 10) })),
+    ...provs.results.map((r) => ({ loc: `${base(c)}/provider/${encodeURIComponent(r.username)}`, lastmod: r.created_at.slice(0, 10) })),
   ];
   return new Response(sitemapWith(staticXml, urls), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=900' } });
 });

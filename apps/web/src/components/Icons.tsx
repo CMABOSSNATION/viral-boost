@@ -47,3 +47,5 @@ export const Gift = (p: P) => base(<><rect x="4" y="9" width="16" height="11" rx
 export const Share = (p: P) => base(<><circle cx="6" cy="12" r="2.3" /><circle cx="17.5" cy="6" r="2.3" /><circle cx="17.5" cy="18" r="2.3" /><path d="M8 11l7.5-4M8 13l7.5 4" /></>, p);
 /** Music: a note riding a sound wave. Used for the Music tab and the Music shortcut. */
 export const MusicWave = (p: P) => base(<><path d="M9.5 17.5V6.5l8-1.8v10.8" /><circle cx="7" cy="17.5" r="2.5" /><circle cx="15.5" cy="15.5" r="2.5" /><path d="M2.5 11v2M21.5 9.5v3" /></>, p);
+/** Gigs: a briefcase. */
+export const Briefcase = (p: P) => base(<><rect x="3" y="7.5" width="18" height="12" rx="2.5" /><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5M3 13h18" /></>, p);
