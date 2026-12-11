@@ -27,6 +27,10 @@ import LandingSms from './pages/public/LandingSms';
 import LandingArtists from './pages/public/LandingArtists';
 import LandingMusic from './pages/public/LandingMusic';
 import LandingHire from './pages/public/LandingHire';
+import LandingSkills from './pages/public/LandingSkills';
+import LandingMarket from './pages/public/LandingMarket';
+import LandingEarn from './pages/public/LandingEarn';
+import LandingSocial from './pages/public/LandingSocial';
 
 // Every page is code-split: a visitor reading the pricing page never downloads the dashboard, charts or admin console.
 const page = <T extends Record<string, any>>(load: () => Promise<T>, name: keyof T = 'default') => lazy(() => load().then((m) => ({ default: m[name] })));
@@ -72,6 +76,10 @@ export default function App() {
           <Route path="/promote-music-uganda" element={<LandingArtists />} />
           <Route path="/ugandan-music" element={<LandingMusic />} />
           <Route path="/hire-services-uganda" element={<LandingHire />} />
+          <Route path="/earn-with-your-skills-uganda" element={<LandingSkills />} />
+          <Route path="/online-marketplace-uganda" element={<LandingMarket />} />
+          <Route path="/earn-money-online-uganda" element={<LandingEarn />} />
+          <Route path="/social-media-marketing-uganda" element={<LandingSocial />} />
           <Route path="/marketplace" element={<PublicMarket />} />
           <Route path="/artist/:key" element={<PublicArtist />} />
           <Route path="/charts" element={<PublicCharts />} />

@@ -40,7 +40,7 @@ export default function LandingArtists() {
         <Section eyebrow="On VIRAL BOOST now" title="Top artists this week">
           <ol className="grid gap-3 sm:grid-cols-2">{top.map((a) => <li key={a.key}><Link to={`/artist/${a.key}`} className="panel flex items-center justify-between gap-3"><span className="font-bold">{a.rank}. {a.name}</span><span className="text-sm text-slate-500">{fmtCount(a.weekPlays)} plays this week</span></Link></li>)}</ol>
         </Section>)}
-      <Section tone="soft" eyebrow="Earn more" title="Earn while you grow" intro={<>Members also earn by completing simple online tasks. Read how it works on <Link className="font-semibold underline" to="/how-it-works">earning online</Link>, or browse <Link className="font-semibold underline" to="/casting">casting calls</Link> and <Link className="font-semibold underline" to="/gigs">gigs</Link>.</>} />
+      <Section tone="soft" eyebrow="Earn more" title="Earn while you grow" intro={<>Members also earn by completing simple online tasks. Read how it works on <Link className="font-semibold underline" to="/earn-money-online-uganda">earning online</Link>, or browse <Link className="font-semibold underline" to="/casting">casting calls</Link> and <Link className="font-semibold underline" to="/gigs">gigs</Link>.</>} />
       <Section eyebrow="Questions" title="Artist FAQ"><Faqs id="artists" items={FAQ} /></Section>
       <CtaBand title="Put your music in front of Uganda" body="Free to join. Upload, share your link and get your first gift." primary={{ to: '/register', label: 'Join as an artist' }} secondary={{ to: '/songs', label: 'Hear the music first' }} />
     </>
