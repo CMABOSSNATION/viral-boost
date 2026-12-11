@@ -23,6 +23,10 @@ import PublicProvider from './pages/public/PublicProvider';
 import GigsHub from './pages/GigsHub';
 import ServiceNew from './pages/ServiceNew';
 import MyServices from './pages/MyServices';
+import LandingSms from './pages/public/LandingSms';
+import LandingArtists from './pages/public/LandingArtists';
+import LandingMusic from './pages/public/LandingMusic';
+import LandingHire from './pages/public/LandingHire';
 
 // Every page is code-split: a visitor reading the pricing page never downloads the dashboard, charts or admin console.
 const page = <T extends Record<string, any>>(load: () => Promise<T>, name: keyof T = 'default') => lazy(() => load().then((m) => ({ default: m[name] })));
@@ -64,6 +68,10 @@ export default function App() {
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/songs" element={<PublicSongs />} />
           <Route path="/bulk-sms" element={<BulkSms />} />
+          <Route path="/bulk-sms-uganda" element={<LandingSms />} />
+          <Route path="/promote-music-uganda" element={<LandingArtists />} />
+          <Route path="/ugandan-music" element={<LandingMusic />} />
+          <Route path="/hire-services-uganda" element={<LandingHire />} />
           <Route path="/marketplace" element={<PublicMarket />} />
           <Route path="/artist/:key" element={<PublicArtist />} />
           <Route path="/charts" element={<PublicCharts />} />

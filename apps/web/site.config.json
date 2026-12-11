@@ -149,6 +149,34 @@
       "description": "Join VIRAL BOOST. One account per person: verify your email and phone number to start earning.",
       "h1": "Create your account",
       "summary": "Create a free account and receive a welcome reward after you verify your email."
+    },
+    {
+      "path": "/bulk-sms-uganda",
+      "title": "Bulk SMS Uganda: send to many, pay with MTN MoMo or Airtel Money",
+      "description": "Send bulk SMS in Uganda without an account. See the exact price first, pay with mobile money, and get a refund if messages are not sent.",
+      "h1": "Bulk SMS in Uganda",
+      "summary": "Paste or upload your numbers, write your message, see the exact price and pay with MTN MoMo, Airtel Money or your wallet. Invalid and repeated numbers are not charged, and messages that are not sent are refunded."
+    },
+    {
+      "path": "/promote-music-uganda",
+      "title": "Promote your music in Uganda: free upload, artist page and fan gifts",
+      "description": "Upload your songs free, get your own artist page, receive gifts from fans on MTN MoMo and Airtel Money, and grow with real listeners. No fake streams.",
+      "h1": "Promote your music in Uganda",
+      "summary": "Approved artists upload free, get a public artist page with a gift button, appear on the weekly chart and can promote with real members. There are no bots and no fake streams."
+    },
+    {
+      "path": "/ugandan-music",
+      "title": "Listen to and download Ugandan music free",
+      "description": "Stream and download new Ugandan songs for free, see the weekly chart, and gift your favourite artists from MTN MoMo or Airtel Money. No account needed.",
+      "h1": "Listen to and download Ugandan music free",
+      "summary": "Stream and download songs from Ugandan artists for free, see the most-played songs this week, and gift artists straight from mobile money without an account."
+    },
+    {
+      "path": "/hire-services-uganda",
+      "title": "Hire trusted services in Uganda: post a gig or order a package",
+      "description": "Post a gig and get offers, or order a service package in Uganda. Negotiate online, pay with mobile money held in escrow, and read real reviews.",
+      "h1": "Hire trusted services in Uganda",
+      "summary": "Post a gig and negotiate with providers, or order a ready-made package. Your payment is held in escrow until you confirm the work is done, and only paying customers can review."
     }
   ]
 }
