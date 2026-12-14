@@ -68,6 +68,12 @@ export async function categoryItems(env: Env, cat: { slug: string; ytId?: string
   return { items, region: used, regionLabel: used === 'AF' ? 'Across Africa' : REGIONS[used] ?? used, nextPageToken: next };
 }
 
+videoRoutes.get('/teaser', guard(async (c) => {
+  await limit(c, 'read', 120, 60);
+  const t = (await cachedHome(c.env)).sections.find((x) => x.slug === 'trending');
+  return c.json({ label: t?.regionLabel ?? '', videos: (t?.videos ?? []).slice(0, 4) }, 200, PUBLIC(300));
+}));
+
 videoRoutes.get('/list/:slug', guard(async (c) => {
   await limit(c, 'read', 120, 60);
   const cat = categoryOf(c.req.param('slug') ?? ''); if (!cat) throw new VideoError(404, 'not_found', 'Unknown category');

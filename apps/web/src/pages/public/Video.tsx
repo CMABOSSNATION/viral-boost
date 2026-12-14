@@ -40,6 +40,7 @@ export function VideoHome() {
         {q.data.creators.length > 0 && (<><SectionHead title="Popular creators and channels" /><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{q.data.creators.map((c) => <ChannelCard key={c.id} c={c} />)}</div></>)}
       </>)}
 
+      <p className="mt-6 text-sm text-slate-400">Follow along: <a className="font-semibold text-vid-400 underline" href="/video/feed.xml">Trending videos RSS feed</a></p>
       <SectionHead title="Top categories" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{CATS.map((c) => <Link key={c.slug} to={`/video/${c.slug}`} className={`grid h-24 place-items-center rounded-2xl bg-gradient-to-br ${c.tint} text-center font-display text-lg font-extrabold shadow-lg transition hover:scale-[1.02]`}>{c.label}</Link>)}</div>
       <div className="mt-10 rounded-2xl border border-white/10 bg-navy-800 p-5"><h2 className="flex items-center gap-2 font-display text-lg font-bold"><Download />About downloads</h2>

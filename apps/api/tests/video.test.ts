@@ -9,7 +9,7 @@ import { openDevDb, runMigrations } from '../dev/db';
 import { VideoError, chart, cleanOrder, cleanQuery, cleanRegion, channelIndexable, isChannelId, isoDuration, isVideoId, mapVideo, parseYouTubeLink, searchVideos, titleSlug, videoIndexable, videoPath } from '../src/video/youtube';
 import { _md5, allowedHost, archiveFiles, archiveLicence, classifyLink, fileUrl, type Authorised } from '../src/video/sources';
 import { purgeVideoCache, recentlyDiscovered, rememberVideos, sitemapVideos } from '../src/video/store';
-import { crumbLd, isoSeconds, videoSitemapXml } from '../src/video/pages';
+import { crumbLd, isoSeconds, videoFeedXml, videoSitemapXml } from '../src/video/pages';
 import { rewriteHead } from '../src/lib/seo';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -133,4 +133,15 @@ test('page head: video data cannot break out of the HTML, and noindex is honoure
   const out = await rewriteHead(shell, { title: `T ${evil}`, description: 'd', url: 'https://viral-boost.shop/video/x', image: 'i', ogType: 'video.other', noindex: true, bodyHtml: '<h1>Hello</h1>', jsonLd: { '@context': 'https://schema.org', name: evil } }).text();
   assert.ok(!out.includes('<script>alert(1)')); assert.match(out, /<meta name="robots" content="noindex" \/>/); assert.match(out, /<div id="ssr-content"><h1>Hello<\/h1><\/div>/); assert.match(out, /rel="canonical"/);
   assert.equal((crumbLd([{ name: 'A', url: 'u' }]) as any).itemListElement[0].position, 1);
+});
+
+test('RSS feed: every item links to our own watch page, text is escaped, nothing is invented', () => {
+  const xml = videoFeedXml('https://viral-boost.shop', { slug: 'trending', title: 'Trending videos', description: 'Popular now.' }, [
+    { id: ID, title: 'Rock & <Roll> "live"', channelTitle: 'A&B', publishedAt: '2026-12-01T10:00:00Z', thumb: 'https://i.ytimg.com/vi/x/hq.jpg', views: 1500 },
+    { id: 'AAAAAAAAAAA', title: 'No date', channelTitle: 'C', publishedAt: '', thumb: 'https://i.ytimg.com/vi/y/hq.jpg', views: null },
+  ], new Date('2026-12-14T00:00:00Z'));
+  assert.match(xml, /<rss version="2.0"/); assert.match(xml, /<link>https:\/\/viral-boost\.shop\/video\/dQw4w9WgXcQ\/rock-roll-live<\/link>/);
+  assert.ok(xml.includes('Rock &amp; &lt;Roll&gt; &quot;live&quot;')); assert.ok(!xml.includes('<Roll>')); assert.match(xml, /<pubDate>Tue, 01 Dec 2026 10:00:00 GMT<\/pubDate>/);
+  assert.equal((xml.match(/<pubDate>/g) ?? []).length, 1);                                   // an item with no known date gets no made-up date
+  assert.match(xml, /rel="self"/); assert.equal((xml.match(/<item>/g) ?? []).length, 2);
 });

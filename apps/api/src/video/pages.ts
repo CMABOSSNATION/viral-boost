@@ -27,6 +27,25 @@ function unavailable(c: any, path: string, title: string, status: number): Promi
   return shellOf(c).then((shell: Response) => rewriteHead(shell, { title: `${title} | VIRAL BOOST`, description: 'This page is not available right now.', url: `${b}${path}`, image: `${b}/og-image.png`, ogType: 'website', noindex: true }, status));
 }
 
+// ── RSS feed (must be registered before /video/:seg) ──
+const rfc822 = (iso: string) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toUTCString() : null; };
+export function videoFeedXml(b: string, cat: { slug: string; title: string; description: string }, items: { id: string; title: string; channelTitle: string; publishedAt: string; thumb: string; views: number | null }[], now = new Date()): string {
+  const self = `${b}/video/feed.xml${cat.slug === 'trending' ? '' : `?category=${cat.slug}`}`;
+  const rows = items.slice(0, 30).map((v) => {
+    const link = `${b}${videoPath(v)}`; const date = rfc822(v.publishedAt);
+    const html = `<p><a href="${link}"><img src="${v.thumb}" alt="" width="480" height="360" /></a></p><p>By ${v.channelTitle}${v.views !== null ? ` \u00b7 ${fmt(v.views)} views on YouTube` : ''}</p>`;
+    return `    <item>\n      <title>${x(v.title)}</title>\n      <link>${x(link)}</link>\n      <guid isPermaLink="true">${x(link)}</guid>${date ? `\n      <pubDate>${date}</pubDate>` : ''}\n      <dc:creator>${x(v.channelTitle)}</dc:creator>\n      <media:thumbnail url="${x(v.thumb)}" />\n      <description>${x(html)}</description>\n    </item>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/">\n  <channel>\n    <title>${x(`VIRAL BOOST Video: ${cat.title}`)}</title>\n    <link>${x(`${b}/video/${cat.slug}`)}</link>\n    <description>${x(cat.description)} Video information from YouTube.</description>\n    <language>en</language>\n    <lastBuildDate>${now.toUTCString()}</lastBuildDate>\n    <atom:link href="${x(self)}" rel="self" type="application/rss+xml" />\n${rows.join('\n')}\n  </channel>\n</rss>\n`;
+}
+videoPages.get('/video/feed.xml', async (c) => {
+  const cat = categoryOf(c.req.query('category') ?? 'trending') ?? CATEGORIES[0];
+  try {
+    const section = (await cachedHome(c.env)).sections.find((s) => s.slug === cat.slug);
+    return new Response(videoFeedXml(base(c), cat, section?.videos ?? []), { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=900' } });
+  } catch (err) { if (err instanceof VideoError) return new Response('The feed is resting. Please try again later.', { status: 503, headers: { 'Retry-After': '900', 'Cache-Control': 'no-store' } }); throw err; }
+});
+
 // ── /video : the hub ──
 videoPages.get('/video', async (c) => {
   if (!c.env.ASSETS) return c.notFound();
@@ -34,7 +53,7 @@ videoPages.get('/video', async (c) => {
   let body = `<h1>VIRAL BOOST Video</h1><p>Search YouTube, watch with the official player and discover what Uganda and Africa are watching: trending, music, entertainment, comedy, sports, technology, education and African videos.</p>${catLinks()}`;
   try { const h = await cachedHome(c.env); const t = h.sections[0]; if (t) body += `<h2>${e(t.label)}</h2>${cards(t.videos.slice(0, 8))}`; } catch { /* the page still has its own words */ }
   const m: PageMeta = {
-    title: 'VIRAL BOOST Video: search, watch and discover videos', url: `${b}/video`, image: `${b}/og-image.png`, ogType: 'website', bodyHtml: body,
+    title: 'VIRAL BOOST Video: search, watch and discover videos', url: `${b}/video`, feedUrl: `${b}/video/feed.xml`, image: `${b}/og-image.png`, ogType: 'website', bodyHtml: body,
     description: 'Search YouTube, watch with the official player and discover trending, music, comedy, sports, technology and African videos. Uganda first, the whole world welcome.',
     jsonLd: { '@context': 'https://schema.org', '@type': 'WebSite', name: 'VIRAL BOOST Video', url: `${b}/video`, potentialAction: { '@type': 'SearchAction', target: `${b}/video/search?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
   };

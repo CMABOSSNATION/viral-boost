@@ -5,6 +5,8 @@ export interface PageMeta {
   jsonLd?: Record<string, unknown>; noindex?: boolean;
   /** Real page content for crawlers and link previews that do not run JavaScript; React replaces it once the app loads. */
   bodyHtml?: string;
+  /** RSS/Atom feed to advertise to readers and crawlers. */
+  feedUrl?: string;
 }
 
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
@@ -55,6 +57,7 @@ export function rewriteHead(shell: Response, m: PageMeta, status = 200): Respons
     `<meta name="twitter:description" content="${escAttr(m.description)}" />` +
     `<meta name="twitter:image" content="${escAttr(m.image)}" />` +
     (m.noindex ? '<meta name="robots" content="noindex" />' : '') +
+    (m.feedUrl ? `<link rel="alternate" type="application/rss+xml" title="${escAttr(m.title)}" href="${escAttr(m.feedUrl)}" />` : '') +
     (m.jsonLd ? `<script type="application/ld+json">${jsonLdSafe(m.jsonLd)}</script>` : '');
   const out = new HTMLRewriter()
     .on('title', { element(e) { e.setInnerContent(m.title); } })
