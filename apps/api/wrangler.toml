@@ -7,7 +7,7 @@ compatibility_date = "2026-11-01"
 [assets]
 directory = "../web/dist"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*", "/song/*", "/item/*", "/sitemap.xml", "/artist/*", "/casting/*", "/gig/*", "/service/*", "/provider/*"]
+run_worker_first = ["/api/*", "/song/*", "/item/*", "/sitemap.xml", "/artist/*", "/casting/*", "/gig/*", "/service/*", "/provider/*", "/video", "/video/*", "/video-sitemap.xml"]
 binding = "ASSETS"
 
 [[d1_databases]]
@@ -40,6 +40,7 @@ bucket_name = "socialboost-files"
 enabled = true
 
 # Secrets (never in this file):
+#   wrangler secret put YOUTUBE_API_KEY           (Video Hub: YouTube Data API v3 key, restricted to that one API)
 #   wrangler secret put IP_HASH_SALT
 #   wrangler secret put RESEND_API_KEY
 #   wrangler secret put SOCIAL_TOKEN_KEY          (base64 of 32 random bytes; required before any social platform can be enabled)

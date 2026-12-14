@@ -205,6 +205,85 @@
       "description": "Promote your TikTok, YouTube, Instagram, Facebook or X content to real members. Set a reward and budget, approve each action. No fake followers or bots.",
       "h1": "Social media marketing in Uganda",
       "summary": "Paste a public link, choose view, like, follow, comment or share, and set a reward and budget. Real members do the action and you approve each claim. No bots and no guaranteed counts."
+    },
+    {
+      "path": "/video",
+      "title": "VIRAL BOOST Video: search, watch and discover videos",
+      "description": "Search YouTube, watch with the official player and discover trending, music, comedy, sports, technology and African videos. Uganda first, the whole world welcome.",
+      "h1": "VIRAL BOOST Video",
+      "summary": "Search YouTube, watch with the official player and discover trending, music, comedy, sports, technology, education and African videos."
+    },
+    {
+      "path": "/video/trending",
+      "title": "Trending videos in Uganda and Africa",
+      "description": "The most popular YouTube videos right now, starting with Uganda. Watch on VIRAL BOOST with the official YouTube player.",
+      "h1": "Trending videos",
+      "summary": "The most popular YouTube videos right now, starting with Uganda. Watch on VIRAL BOOST with the official YouTube player."
+    },
+    {
+      "path": "/video/music",
+      "title": "Popular music videos from Uganda and Africa",
+      "description": "Popular music videos on YouTube from Uganda, East Africa and beyond. Watch with the official player, then discover more artists.",
+      "h1": "Popular music videos",
+      "summary": "Popular music videos on YouTube from Uganda, East Africa and beyond. Watch with the official player, then discover more artists."
+    },
+    {
+      "path": "/video/entertainment",
+      "title": "Popular entertainment videos",
+      "description": "Popular entertainment videos on YouTube: shows, interviews, vlogs and more from Uganda and the world.",
+      "h1": "Entertainment videos",
+      "summary": "Popular entertainment videos on YouTube: shows, interviews, vlogs and more from Uganda and the world."
+    },
+    {
+      "path": "/video/comedy",
+      "title": "Popular comedy videos and skits",
+      "description": "Popular comedy videos and skits on YouTube from Uganda, Africa and the world.",
+      "h1": "Comedy videos",
+      "summary": "Popular comedy videos and skits on YouTube from Uganda, Africa and the world."
+    },
+    {
+      "path": "/video/sports",
+      "title": "Popular sports videos and highlights",
+      "description": "Popular sports videos and match highlights on YouTube, with Uganda and African sport first.",
+      "h1": "Sports videos",
+      "summary": "Popular sports videos and match highlights on YouTube, with Uganda and African sport first."
+    },
+    {
+      "path": "/video/technology",
+      "title": "Popular technology and programming videos",
+      "description": "Popular technology, science and programming videos on YouTube. Tutorials, reviews and explainers.",
+      "h1": "Technology and programming videos",
+      "summary": "Popular technology, science and programming videos on YouTube. Tutorials, reviews and explainers."
+    },
+    {
+      "path": "/video/education",
+      "title": "Popular education videos and tutorials",
+      "description": "Popular education videos and tutorials on YouTube. Learn new skills with the official player.",
+      "h1": "Education videos",
+      "summary": "Popular education videos and tutorials on YouTube. Learn new skills with the official player."
+    },
+    {
+      "path": "/video/african-videos",
+      "title": "African videos: what Africa is watching on YouTube",
+      "description": "What is popular on YouTube in Uganda, Kenya, Tanzania, Rwanda, Nigeria, Ghana, South Africa, Ethiopia and Egypt.",
+      "h1": "African videos",
+      "summary": "What is popular on YouTube in Uganda, Kenya, Tanzania, Rwanda, Nigeria, Ghana, South Africa, Ethiopia and Egypt."
+    },
+    {
+      "path": "/video/search",
+      "title": "Search videos",
+      "description": "Search YouTube videos and channels from Uganda and around the world.",
+      "h1": "Search videos",
+      "summary": "Search YouTube videos and channels.",
+      "noindex": true
+    },
+    {
+      "path": "/video/download",
+      "title": "Paste a link",
+      "description": "Paste a video link to watch it or to download files that are free to share.",
+      "h1": "Paste a link",
+      "summary": "Paste a video link to watch it or to download free-to-share files.",
+      "noindex": true
     }
   ]
 }

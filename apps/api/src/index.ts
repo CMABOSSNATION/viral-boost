@@ -44,6 +44,9 @@ import { reconcileDirect } from './payments/direct';
 import { apiHardening } from './lib/security';
 import { smsRoutes, adminSmsRoutes } from './sms/routes';
 import { reconcileSms, purgeSms } from './sms/orders';
+import { videoRoutes } from './video/routes';
+import { videoPages } from './video/pages';
+import { purgeVideoCache } from './video/store';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: SessionUser | null } }>();
 
@@ -56,6 +59,7 @@ app.route('/api', walletRoutes);
 app.route('/api/payments', paymentRoutes);
 app.route('/api/pay', directPayRoutes);                         // gifts (no account needed), campaign and boost paid straight from mobile money
 app.route('/api/admin/direct-payments', adminDirectPayRoutes);
+app.route('/api/video', videoRoutes);                          // Video Hub: YouTube discovery (official API) and free-to-share downloads
 app.route('/api/sms', smsRoutes);                              // bulk SMS (EgoSMS), paid from mobile money or the wallet
 app.route('/api/admin/sms', adminSmsRoutes);
 app.route('/api/casting', castingRoutes);                      // casting and gigs board
@@ -112,6 +116,7 @@ async function housekeeping(env: Env) {
   await purgeSms(env.DB);
   await expireCasting(env.DB);
   await gigHousekeeping(env.DB);
+  await purgeVideoCache(env.DB).catch((e) => console.error('video purge failed', e));   // YouTube API data is kept at most 25 days
 }
 
 async function campaignTick(env: Env) {
@@ -201,6 +206,8 @@ app.get('/provider/:username', async (c) => {
   return u && (u.services > 0 || u.completed > 0 || u.reviews > 0) ? rewriteHead(shell, providerMeta(base(c), { username: u.username, completed: u.completed, rating: u.rating, reviews: u.reviews }))
            : rewriteHead(shell, notFoundMeta(c, `/provider/${name}`, 'Provider not found'), 404);
 });
+
+app.route('/', videoPages);                                       // /video, /video/<category>, /video/<id>/<title>, /video/channel/<id>, /video-sitemap.xml
 
 app.get('/sitemap.xml', async (c) => {
   if (!c.env.ASSETS) return c.notFound();

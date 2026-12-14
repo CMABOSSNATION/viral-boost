@@ -3,6 +3,8 @@
 export interface PageMeta {
   title: string; description: string; url: string; image: string; ogType: string;
   jsonLd?: Record<string, unknown>; noindex?: boolean;
+  /** Real page content for crawlers and link previews that do not run JavaScript; React replaces it once the app loads. */
+  bodyHtml?: string;
 }
 
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
@@ -65,6 +67,7 @@ export function rewriteHead(shell: Response, m: PageMeta, status = 200): Respons
     .on('meta[property="og:url"]', { element(e) { e.remove(); } })
     .on('meta[name="robots"]', { element(e) { e.remove(); } })
     .on('head', { element(e) { e.append(extra, { html: true }); } })
+    .on('div#root', { element(e) { if (m.bodyHtml) e.append(`<div id="ssr-content">${m.bodyHtml}</div>`, { html: true }); } })
     .transform(shell);
   const headers = new Headers(out.headers);
   headers.set('Content-Type', 'text/html; charset=utf-8'); headers.set('Cache-Control', status === 200 ? 'public, max-age=300' : 'no-store');

@@ -23,6 +23,8 @@ export interface Env extends PaymentEnv, EgoEnv {   // EGOSMS_USERNAME / EGOSMS_
   FACEBOOK_APP_ID?: string; FACEBOOK_APP_SECRET?: string;
   INSTAGRAM_APP_ID?: string; INSTAGRAM_APP_SECRET?: string;
   TIKTOK_CLIENT_KEY?: string; TIKTOK_CLIENT_SECRET?: string; TIKTOK_SCOPES?: string;
+  YOUTUBE_API_KEY?: string;                    // YouTube Data API v3 key (Worker secret). Video Hub stays closed until it exists.
+  YT_SEARCH_DAILY_BUDGET?: string;             // optional: live YouTube searches per day (each costs ~101 of the 10,000 daily units). Default 60.
   SUPPORT_EMAIL?: string;                      // where contact-form messages are emailed (also stored in the admin inbox)
   FILES?: R2Bucket;
 }

@@ -45,6 +45,8 @@ const Admin = page(() => import('./pages/Admin')), Discover = page(() => import(
 const Analytics = page(() => import('./pages/Business')), Social = page(() => import('./pages/Social'));
 const MyCampaigns = page(() => import('./pages/MyCampaigns')), CampaignForm = page(() => import('./pages/MyCampaigns'), 'CampaignForm'), CampaignStats = page(() => import('./pages/MyCampaigns'), 'CampaignStats');
 const CampaignReview = page(() => import('./pages/MyCampaigns'), 'CampaignReview');
+const VideoHome = page(() => import('./pages/public/Video'), 'VideoHome'), VideoSeg = page(() => import('./pages/public/Video'), 'VideoSeg'), VideoWatch = page(() => import('./pages/public/Video'), 'VideoWatch');
+const VideoSearch = page(() => import('./pages/public/Video'), 'VideoSearch'), VideoChannel = page(() => import('./pages/public/Video'), 'VideoChannel'), VideoDownload = page(() => import('./pages/public/Video'), 'VideoDownload');
 const PublicSongs = page(() => import('./pages/public/Songs'));
 const PublicSong = page(() => import('./pages/public/Song')), PublicItem = page(() => import('./pages/public/Item'));
 const Orders = page(() => import('./pages/Orders')), Earnings = page(() => import('./pages/Earnings'));
@@ -70,6 +72,12 @@ export default function App() {
           <Route path="/contact" element={<Contact />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/privacy" element={<Privacy />} />
+          <Route path="/video" element={<VideoHome />} />
+          <Route path="/video/search" element={<VideoSearch />} />
+          <Route path="/video/download" element={<VideoDownload />} />
+          <Route path="/video/channel/:id" element={<VideoChannel />} />
+          <Route path="/video/:seg" element={<VideoSeg />} />
+          <Route path="/video/:id/:slug" element={<VideoWatch />} />
           <Route path="/songs" element={<PublicSongs />} />
           <Route path="/bulk-sms" element={<BulkSms />} />
           <Route path="/bulk-sms-uganda" element={<LandingSms />} />
