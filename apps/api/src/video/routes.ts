@@ -70,7 +70,7 @@ export async function categoryItems(env: Env, cat: { slug: string; ytId?: string
 
 videoRoutes.get('/list/:slug', guard(async (c) => {
   await limit(c, 'read', 120, 60);
-  const cat = categoryOf(c.req.param('slug')); if (!cat) throw new VideoError(404, 'not_found', 'Unknown category');
+  const cat = categoryOf(c.req.param('slug') ?? ''); if (!cat) throw new VideoError(404, 'not_found', 'Unknown category');
   const tok = c.req.query('page'); const r = await categoryItems(c.env, cat, cleanRegion(c.req.query('region')), isPageToken(tok) ? tok : undefined);
   await keep(rememberVideos(c.env.DB, r.items, cat.slug));
   return c.json({ slug: cat.slug, label: cat.label, region: r.region, regionLabel: r.regionLabel, items: r.items.map(lite), nextPageToken: r.nextPageToken }, 200, PUBLIC(300));
@@ -144,7 +144,7 @@ videoRoutes.get('/file/:source/:id{.+}', guard(async (c) => {
   await limit(c, 'file', 15, 3600);
   const source = c.req.param('source') as SourceKind; if (source !== 'archive' && source !== 'commons') throw new VideoError(404, 'not_found', 'Unknown source');
   const name = c.req.query('name') ?? ''; if (!name || name.length > 300) throw new VideoError(400, 'bad_request', 'Missing file name');
-  const found = await lookupAuthorised(source, c.req.param('id'));
+  const found = await lookupAuthorised(source, c.req.param('id') ?? '');
   if (!found || 'refused' in found) throw new VideoError(404, 'not_found', 'This file is not available for download.');
   const file = found.item.files.find((f) => f.name === name); if (!file) throw new VideoError(404, 'not_found', 'This file is not available for download.');
   const up = await openFile(found.item, file, c.req.header('Range') ?? null);
