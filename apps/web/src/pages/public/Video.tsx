@@ -3,11 +3,12 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { useSeo } from '../../seo/useSeo';
-import { Embed } from '../../components/Embed';
+import { YouTubeSlot } from '../../lib/ytdock';
+import { usePlayer, type Track } from '../../lib/player';
 import { ShareButton } from '../../components/ShareButton';
 import { Download, Link2, Play, Spark } from '../../components/Icons';
 import {
-  CATS, REGIONS, ago, downloadFile, fmtBytes, fmtCount, fmtDuration, isVideoId, videoHref,
+  CATS, REGIONS, ago, downloadFile, fileHref, streamHref, fmtBytes, fmtCount, fmtDuration, isVideoId, videoHref,
   type AuthorisedFile, type AuthorisedItem, type ChannelFull, type ChannelLite, type ListPage, type VideoFull, type VideoLite,
 } from '../../lib/video';
 import { ChannelCard, Problem, SectionHead, SkeletonGrid, VideoCard, VideoGrid, VideoShell, vbtn, vbtn2, vfield } from '../../components/VideoBits';
@@ -152,7 +153,7 @@ export function VideoWatch({ bare = false }: { bare?: boolean }) {
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="min-w-0">
             <nav aria-label="Breadcrumb" className="mb-2 truncate text-sm text-slate-400"><Link to="/" className="hover:underline">Home</Link> / <Link to="/video" className="hover:underline">Video</Link>{cat && <> / <Link to={`/video/${cat.slug}`} className="hover:underline">{cat.label}</Link></>}</nav>
-            <Embed url={`https://www.youtube-nocookie.com/embed/${v.id}?rel=0&playsinline=1`} platform="youtube" title={v.title} />
+            <YouTubeSlot video={{ id: v.id, title: v.title, channel: v.channelTitle, path: videoHref(v) }} />
             <h1 className="mt-4 font-display text-xl font-extrabold leading-snug sm:text-2xl">{v.title}</h1>
             <p className="mt-1 text-sm text-slate-400">{v.views !== null && `${v.views.toLocaleString('en-US')} views · `}{ago(v.publishedAt)}{v.durationSec > 0 && ` · ${fmtDuration(v.durationSec)}`}{v.likes !== null && ` · ${fmtCount(v.likes)} likes`}</p>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -258,7 +259,13 @@ function ItemCard({ item }: { item: AuthorisedItem }) {
   );
 }
 
+function fileTrack(item: AuthorisedItem, f: AuthorisedFile): Track {
+  return { id: `file:${item.source}:${item.id}:${f.name}`, title: item.title, artist: item.creator ?? item.license, genre: '', duration: null, plays: 0, downloads: 0, createdAt: '', owner: null, cover: item.thumb,
+    audio: streamHref(item, f), external: true, hasVideo: f.kind === 'video', download: fileHref(item, f) };
+}
+
 function FileRow({ item, f }: { item: AuthorisedItem; f: AuthorisedFile }) {
+  const player = usePlayer(); const track = fileTrack(item, f); const isCurrent = player.current?.id === track.id;
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'handed' | 'error'>('idle'); const [pct, setPct] = useState<number | null>(0); const [done, setDone] = useState(0); const [err, setErr] = useState('');
   const go = async () => {
     setState('busy'); setErr(''); setPct(0); setDone(0);
@@ -269,7 +276,10 @@ function FileRow({ item, f }: { item: AuthorisedItem; f: AuthorisedFile }) {
     <li className="rounded-xl bg-navy-900 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 text-sm"><span className="mr-2 rounded-md bg-vid-600 px-2 py-0.5 text-xs font-bold">{f.format}</span>{f.height ? `${f.height}p · ` : ''}{fmtBytes(f.size)}<span className="block truncate text-xs text-slate-400">{f.name}</span></div>
-        <button onClick={go} disabled={state === 'busy'} className={`${vbtn} !px-4 !py-2 text-sm`}><Download width="1.1em" height="1.1em" />{state === 'busy' ? 'Downloading…' : state === 'done' ? 'Download again' : 'Download'}</button>
+        <span className="flex flex-wrap gap-2">
+          <button onClick={() => player.play(track, [track], 'audio')} className={`${vbtn2} !px-4 !py-2 text-sm`} aria-label={`Listen to ${f.format} file`}>{isCurrent && player.playing && player.mode === 'audio' ? 'Pause' : 'Listen'}</button>
+          {f.kind === 'video' && <button onClick={() => player.play(track, [track], 'video')} className={`${vbtn2} !px-4 !py-2 text-sm`}>Watch</button>}
+        <button onClick={go} disabled={state === 'busy'} className={`${vbtn} !px-4 !py-2 text-sm`}><Download width="1.1em" height="1.1em" />{state === 'busy' ? 'Downloading…' : state === 'done' ? 'Download again' : 'Download'}</button></span>
       </div>
       {state === 'busy' && (<div className="mt-2" role="status"><div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-vid-500 transition-all" style={{ width: pct === null ? '35%' : `${pct}%` }} /></div><p className="mt-1 text-xs text-slate-400">{pct === null ? fmtBytes(done) : `${pct}% · ${fmtBytes(done)}`}</p></div>)}
       {state === 'done' && <p className="mt-2 text-xs text-emerald-300">Saved to your device.</p>}

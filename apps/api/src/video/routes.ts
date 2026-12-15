@@ -146,8 +146,8 @@ videoRoutes.get('/resolve', guard(async (c) => {
 }));
 
 /** Stream an authorised file. The file name must be one the source itself listed, and the host must be on the allow-list. */
-videoRoutes.get('/file/:source/:id{.+}', guard(async (c) => {
-  await limit(c, 'file', 15, 3600);
+const serveFile = (inline: boolean) => guard(async (c) => {
+  await limit(c, inline ? 'stream' : 'file', inline ? 400 : 15, 3600);
   const source = c.req.param('source') as SourceKind; if (source !== 'archive' && source !== 'commons') throw new VideoError(404, 'not_found', 'Unknown source');
   const name = c.req.query('name') ?? ''; if (!name || name.length > 300) throw new VideoError(400, 'bad_request', 'Missing file name');
   const found = await lookupAuthorised(source, c.req.param('id') ?? '');
@@ -158,8 +158,10 @@ videoRoutes.get('/file/:source/:id{.+}', guard(async (c) => {
   const len = Number(up.headers.get('Content-Length')); if (Number.isFinite(len) && len > MAX_FILE_BYTES) throw new VideoError(502, 'upstream', 'This file is too large to download here.');
   const type = up.headers.get('Content-Type') ?? ''; const okType = /^(video|audio)\//.test(type) || type === 'application/ogg' || type === 'application/octet-stream';
   const fname = downloadName(found.item, file);
-  const h = new Headers({ 'Content-Type': okType ? type : file.kind === 'audio' ? 'audio/mpeg' : 'video/mp4', 'Content-Disposition': `attachment; filename="${fname}"; filename*=UTF-8''${encodeURIComponent(fname)}`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes', 'Access-Control-Expose-Headers': 'Content-Length' });
+  const h = new Headers({ 'Content-Type': okType ? type : file.kind === 'audio' ? 'audio/mpeg' : 'video/mp4', 'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${fname}"; filename*=UTF-8''${encodeURIComponent(fname)}`, 'Cache-Control': inline ? 'private, max-age=600' : 'no-store', 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes', 'Access-Control-Expose-Headers': 'Content-Length' });
   for (const k of ['Content-Length', 'Content-Range']) { const v = up.headers.get(k); if (v) h.set(k, v); }
   return new Response(up.body, { status: up.status, headers: h });
-}));
+});
+videoRoutes.get('/file/:source/:id{.+}', serveFile(false));     // download: attachment, 15 an hour
+videoRoutes.get('/stream/:source/:id{.+}', serveFile(true));    // play in the site player: inline, range requests allowed
 

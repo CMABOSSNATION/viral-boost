@@ -37,6 +37,7 @@ export function clearRecent() { try { localStorage.removeItem(KEY); } catch { /*
 
 // ── downloads ──
 export const fileHref = (item: Pick<AuthorisedItem, 'source' | 'id'>, f: Pick<AuthorisedFile, 'name'>) => `/api/video/file/${item.source}/${encodeURIComponent(item.id)}?name=${encodeURIComponent(f.name)}`;
+export const streamHref = (item: Pick<AuthorisedItem, 'source' | 'id'>, f: Pick<AuthorisedFile, 'name'>) => `/api/video/stream/${item.source}/${encodeURIComponent(item.id)}?name=${encodeURIComponent(f.name)}`;
 export const downloadName = (item: AuthorisedItem, f: AuthorisedFile) => `${titleSlug(item.title)}${f.height ? `-${f.height}p` : ''}.${f.ext}`;
 const IN_MEMORY_LIMIT = 250 * 1024 * 1024;
 

@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { Protected } from './lib/auth';
+import { PlayerProvider } from './lib/player';
+import { YouTubeDockProvider } from './lib/ytdock';
 import { Layout } from './components/Layout';
 import { PublicLayout } from './components/PublicLayout';
 import BulkSms from './pages/BulkSms';
@@ -58,6 +60,7 @@ const Loading = () => <p role="status" className="p-8 text-center text-sm text-s
 
 export default function App() {
   return (
+    <PlayerProvider><YouTubeDockProvider>
     <Suspense fallback={<Loading />}>
       <Routes>
         <Route element={<PublicLayout />}>
@@ -146,5 +149,6 @@ export default function App() {
         </Route>
       </Routes>
     </Suspense>
+    </YouTubeDockProvider></PlayerProvider>
   );
 }

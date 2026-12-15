@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { useSeo } from '../../seo/useSeo';
 import { useMe } from '../../lib/auth';
-import { PlayerProvider, fmtCount, usePlayer, type Track } from '../../lib/player';
+import { fmtCount, usePlayer, type Track } from '../../lib/player';
 import { btn, btn2, card, input } from '../../lib/ui';
-import { Cover, PlayerBar } from '../../components/PlayerBar';
+import { Cover } from '../../components/PlayerBar';
 import { ShareButton } from '../../components/ShareButton';
 import { Download, Pause, Play } from '../../components/Icons';
 
@@ -86,5 +86,5 @@ function Library() {
 
 /** The public music library: anyone can browse, stream and download without an account. */
 export default function PublicSongs() {
-  return <PlayerProvider><Library /><PlayerBar offset={false} /></PlayerProvider>;
+  return <Library />;
 }

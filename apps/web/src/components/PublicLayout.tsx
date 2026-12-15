@@ -1,3 +1,4 @@
+import { PlayerBar } from './PlayerBar';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import site from '../../site.config.json';
@@ -44,6 +45,8 @@ export function PublicLayout() {
       </header>
       <main id="main" tabIndex={-1}><Outlet /><AdSlot /></main>
       <Footer />
+      <div aria-hidden="true" style={{ height: 'var(--vb-bar-h, 0px)' }} />
+      <PlayerBar offset={false} />
     </>
   );
 }

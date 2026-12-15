@@ -7,7 +7,7 @@ import { useSeo } from '../seo/useSeo';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 import { Bag, Bell, Briefcase, Compass, Home, Logout, Megaphone, MusicWave } from './Icons';
-import { PlayerProvider, usePlayer } from '../lib/player';
+import { usePlayer } from '../lib/player';
 import { PlayerBar } from './PlayerBar';
 
 export interface Notice { id: string; type: string; title: string; body: string; read: boolean; createdAt: string }
@@ -15,7 +15,7 @@ export interface Notice { id: string; type: string; title: string; body: string;
 type Item = { to: string; label: string; Icon: ComponentType<SVGProps<SVGSVGElement>>; badge?: number };
 
 export function Layout() {
-  return <PlayerProvider><Shell /></PlayerProvider>;
+  return <Shell />;
 }
 
 function Shell() {
