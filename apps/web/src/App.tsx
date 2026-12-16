@@ -49,6 +49,7 @@ const MyCampaigns = page(() => import('./pages/MyCampaigns')), CampaignForm = pa
 const CampaignReview = page(() => import('./pages/MyCampaigns'), 'CampaignReview');
 const VideoHome = page(() => import('./pages/public/Video'), 'VideoHome'), VideoSeg = page(() => import('./pages/public/Video'), 'VideoSeg'), VideoWatch = page(() => import('./pages/public/Video'), 'VideoWatch');
 const VideoSearch = page(() => import('./pages/public/Video'), 'VideoSearch'), VideoChannel = page(() => import('./pages/public/Video'), 'VideoChannel'), VideoDownload = page(() => import('./pages/public/Video'), 'VideoDownload');
+const ReceiptsPage = page(() => import('./pages/public/Receipts'), 'default'), ReceiptVerify = page(() => import('./pages/public/Receipts'), 'ReceiptVerify');
 const PublicSongs = page(() => import('./pages/public/Songs'));
 const PublicSong = page(() => import('./pages/public/Song')), PublicItem = page(() => import('./pages/public/Item'));
 const Orders = page(() => import('./pages/Orders')), Earnings = page(() => import('./pages/Earnings'));
@@ -75,6 +76,9 @@ export default function App() {
           <Route path="/contact" element={<Contact />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/privacy" element={<Privacy />} />
+          <Route path="/receipts" element={<ReceiptsPage />} />
+          <Route path="/receipts/verify" element={<ReceiptVerify />} />
+          <Route path="/receipts/verify/:code" element={<ReceiptVerify />} />
           <Route path="/video" element={<VideoHome />} />
           <Route path="/video/search" element={<VideoSearch />} />
           <Route path="/video/download" element={<VideoDownload />} />

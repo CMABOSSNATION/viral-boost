@@ -137,6 +137,7 @@ const SETTINGS: Record<string, z.ZodTypeAny> = {
   sms_price_ugx: z.number().int().min(1).max(10_000),                    // price of ONE SMS part to ONE number, UGX
   sms_enabled: z.boolean(),                                              // switch Bulk SMS on or off
   sms_sender_id: z.string().regex(/^[A-Za-z0-9]{3,11}$/),                // sender name shown on phones; must exist in the EgoSMS account
+  receipt_price_ugx: z.number().int().min(0).max(50_000),               // price of saving ONE receipt to an account (taken from the wallet), UGX. 0 = free. Quick receipts that are only printed are always free.
   min_withdrawal_ugx: z.number().int().min(1000).max(1_000_000),
   social_enabled_platforms: z.array(z.enum(['youtube', 'x', 'facebook', 'instagram', 'tiktok'])).max(5),   // switch each integration on after its app is approved
 };

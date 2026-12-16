@@ -284,6 +284,21 @@
       "h1": "Paste a link",
       "summary": "Paste a video link to watch it or to download free-to-share files.",
       "noindex": true
+    },
+    {
+      "path": "/receipts",
+      "title": "Free receipt generator for any business",
+      "description": "Make professional receipts for shops, restaurants, salons, rent, school fees and services. Print, save as PDF or share on WhatsApp. Free, no account needed.",
+      "h1": "Free receipt generator",
+      "summary": "Make a clean receipt for any business in under a minute. Print, save as PDF or send on WhatsApp."
+    },
+    {
+      "path": "/receipts/verify",
+      "title": "Verify a receipt",
+      "description": "Check that a VIRAL BOOST receipt is genuine.",
+      "h1": "Verify a receipt",
+      "summary": "Check a receipt code.",
+      "noindex": true
     }
   ]
 }

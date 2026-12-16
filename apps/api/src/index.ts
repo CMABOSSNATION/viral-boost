@@ -45,6 +45,7 @@ import { apiHardening } from './lib/security';
 import { smsRoutes, adminSmsRoutes } from './sms/routes';
 import { reconcileSms, purgeSms } from './sms/orders';
 import { videoRoutes } from './video/routes';
+import { receiptRoutes } from './receipts/routes';
 import { videoPages } from './video/pages';
 import { purgeVideoCache } from './video/store';
 
@@ -59,6 +60,7 @@ app.route('/api', walletRoutes);
 app.route('/api/payments', paymentRoutes);
 app.route('/api/pay', directPayRoutes);                         // gifts (no account needed), campaign and boost paid straight from mobile money
 app.route('/api/admin/direct-payments', adminDirectPayRoutes);
+app.route('/api/receipts', receiptRoutes);                      // receipts: saved history, reports, verification, admin-set price
 app.route('/api/video', videoRoutes);                          // Video Hub: YouTube discovery (official API) and free-to-share downloads
 app.route('/api/sms', smsRoutes);                              // bulk SMS (EgoSMS), paid from mobile money or the wallet
 app.route('/api/admin/sms', adminSmsRoutes);
