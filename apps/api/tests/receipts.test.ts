@@ -36,6 +36,14 @@ test('the form is validated: no empty receipts, no negative prices, no unknown c
   assert.ok(inputSchema.safeParse({ business: { name: 'X', logo: 'data:image/png;base64,iVBORw0KGgo=' }, currency: 'USD', items: [{ name: 'a', qty: 1, unit: 100 }] }).success);
 });
 
+test('stamp, signature and signatory are accepted as small pictures and text, and oversized or non-image data is refused', () => {
+  const tiny = 'data:image/png;base64,iVBORw0KGgo=';
+  const ok = inputSchema.safeParse({ business: { name: 'X', logo: tiny, stamp: tiny, signature: tiny, signatory: 'J. Okello', signatoryTitle: 'Manager' }, currency: 'UGX', items: [{ name: 'a', qty: 1, unit: 100 }] });
+  assert.ok(ok.success);
+  for (const bad of [{ stamp: 'data:image/png;base64,' + 'A'.repeat(16_100) }, { signature: 'data:image/png;base64,' + 'A'.repeat(12_100) }, { stamp: 'https://evil.example/s.png' }, { signature: 'data:text/html;base64,PGI+' }])
+    assert.ok(!inputSchema.safeParse({ business: { name: 'X', ...bad }, currency: 'UGX', items: [{ name: 'a', qty: 1, unit: 100 }] }).success, Object.keys(bad)[0]);
+});
+
 test('saved receipts get their own sequential numbers per business owner, and totals come from the server', async () => {
   const a = user(), b = user();
   const r1 = await createReceipt(db, a, input()); const r2 = await createReceipt(db, a, { ...input(), total: 1 } as any); const rb = await createReceipt(db, b, input({ prefix: 'INV-' }));
@@ -70,8 +78,10 @@ test('voiding keeps the receipt and its number, needs the owner, and happens onc
 });
 
 test('public verification shows the headline facts only: never the customer or the items', async () => {
-  const a = user(); const r = await createReceipt(db, a, input({ customer: { name: 'Secret Customer', phone: '0755000000' } })); assert.ok('receipt' in r); if (!('receipt' in r)) return;
+  const a = user(); const tiny = 'data:image/png;base64,iVBORw0KGgo=';
+  const r = await createReceipt(db, a, input({ business: { name: 'Mama Joy Shop', phone: '0700000000', stamp: tiny, signature: tiny, signatory: 'Joy N.' }, customer: { name: 'Secret Customer', phone: '0755000000' } })); assert.ok('receipt' in r); if (!('receipt' in r)) return;
   const v = (await verifyReceipt(db, r.receipt.code))!; assert.equal(v.valid, true); assert.equal(v.businessName, 'Mama Joy Shop'); assert.equal(v.total, 12500); assert.equal(v.status, 'issued');
+  assert.equal(v.stamp, tiny); assert.equal(v.signatory, 'Joy N.');                                       // the printed stamp and signature, for comparing paper with record
   assert.ok(!JSON.stringify(v).includes('Secret') && !JSON.stringify(v).includes('Sugar') && !JSON.stringify(v).includes('0755'));
   assert.equal(await verifyReceipt(db, 'ZZZZZZZZZZ'), null); assert.equal(await verifyReceipt(db, "x' OR 1=1 --"), null);
 });

@@ -138,6 +138,7 @@ export default function App() {
           <Route path="/music" element={<Music />} />
           <Route path="/sms" element={<BulkSms />} />
           <Route path="/gigs-home" element={<GigsHub />} />
+          <Route path="/my-receipts" element={<ReceiptsPage inApp />} />
           <Route path="/post-service" element={<ServiceNew />} />
           <Route path="/edit-service/:id" element={<ServiceNew />} />
           <Route path="/my-services" element={<MyServices />} />

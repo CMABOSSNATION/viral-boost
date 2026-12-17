@@ -1,3 +1,4 @@
+import { ReceiptsCard } from '../components/ReceiptsPromo';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -47,6 +48,7 @@ export default function Dashboard() {
       </div>
       <MusicSpotlight libraryTo="/music" />
       <GigsCard to="/gigs-home" />
+      <ReceiptsCard to="/my-receipts" saved="/my-receipts" />
       <SmsCard to="/sms" />
       {!me?.emailVerified && (
         <div className="flex items-start justify-between gap-3 rounded-2xl border border-amber-300/60 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-200">

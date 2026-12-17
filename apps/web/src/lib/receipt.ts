@@ -43,7 +43,7 @@ export const fmtDateTime = (iso: string) => new Date(iso).toLocaleString('en-GB'
 /** The receipt as it is drawn and shared. Saved receipts come from the server; quick receipts are built on this device. */
 export interface ReceiptDoc {
   number: string; issuedAt: string; currency: string; exp: number; status?: 'issued' | 'void'; voidReason?: string | null; code?: string | null; fingerprint?: string | null;
-  business: { name: string; address?: string; phone?: string; email?: string; taxId?: string; logo?: string };
+  business: { name: string; address?: string; phone?: string; email?: string; taxId?: string; logo?: string; stamp?: string; signature?: string; signatory?: string; signatoryTitle?: string };
   customer: { name?: string; phone?: string; email?: string; address?: string };
   items: Line[]; subtotal: number; discount: number; tax: number; total: number; paid: number; changeDue: number; balance: number;
   method: string; reference?: string | null; note?: string | null; taxRate: number; taxMode: string; discountSpec?: { type: 'percent' | 'amount'; value: number };
@@ -73,17 +73,31 @@ export function printReceipt(size: PaperSize) {
   window.addEventListener('afterprint', done); window.print();
 }
 
-/** Shrinks a chosen logo to a small PNG so it fits in the receipt. */
-export function logoToDataUrl(file: File): Promise<string> {
+/** Shrinks a chosen picture (logo, stamp, signature) until it fits `maxChars`. Tries PNG first, then JPEG, then smaller sizes. */
+export function imageToDataUrl(file: File, maxPx: number, maxChars: number): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return reject(new Error('Choose a PNG, JPG or WebP image'));
     const url = URL.createObjectURL(file); const img = new Image();
     img.onload = () => {
-      const k = Math.min(1, 160 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
-      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-      let out = c.toDataURL('image/png'); if (out.length > 28_000) out = c.toDataURL('image/jpeg', 0.7);
-      out.length > 28_000 ? reject(new Error('That logo is too detailed. Try a simpler one.')) : resolve(out);
+      URL.revokeObjectURL(url);
+      for (const scale of [1, 0.8, 0.65, 0.5, 0.4]) {
+        const k = Math.min(1, (maxPx * scale) / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+        const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        for (const out of [c.toDataURL('image/png'), c.toDataURL('image/jpeg', 0.7), c.toDataURL('image/jpeg', 0.5)]) if (out.length <= maxChars) return resolve(out);
+      }
+      reject(new Error('That picture is too detailed. Try a simpler or smaller one.'));
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image')); }; img.src = url;
   });
+}
+export const logoToDataUrl = (f: File) => imageToDataUrl(f, 160, 15_500);
+export const stampToDataUrl = (f: File) => imageToDataUrl(f, 200, 15_500);
+export const signatureToDataUrl = (f: File) => imageToDataUrl(f, 240, 11_500);
+
+/** The payment stamp printed on a receipt. */
+export function paymentStamp(r: Pick<ReceiptDoc, 'status' | 'paid' | 'total' | 'balance'>): { label: string; tone: 'paid' | 'part' | 'bad' } {
+  if (r.status === 'void') return { label: 'VOID', tone: 'bad' };
+  if (r.total > 0 && r.paid <= 0) return { label: 'UNPAID', tone: 'bad' };
+  if (r.balance > 0) return { label: 'PART PAID', tone: 'part' };
+  return { label: 'PAID', tone: 'paid' };
 }

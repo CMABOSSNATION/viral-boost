@@ -11,11 +11,13 @@ export const TEMPLATES = ['retail', 'restaurant', 'salon', 'services', 'rent', '
 export const PRICE_KEY = 'receipt_price_ugx';
 
 const t = (max: number) => z.string().trim().max(max);
+const img = (max: number) => z.string().regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/).max(max);
 const money = z.number().int().min(0).max(1_000_000_000_000);
 export const inputSchema = z.object({
   business: z.object({
     name: t(80).min(1), address: t(160).optional(), phone: t(30).optional(), email: t(80).optional(), taxId: t(40).optional(),
-    logo: z.string().regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/).max(30_000).optional(),
+    logo: img(16_000).optional(),                          // the three pictures together stay under the 64 KB request limit
+    stamp: img(16_000).optional(), signature: img(12_000).optional(), signatory: t(60).optional(), signatoryTitle: t(60).optional(),
   }),
   customer: z.object({ name: t(80).optional(), phone: t(30).optional(), email: t(80).optional(), address: t(160).optional() }).default({}),
   currency: z.enum(Object.keys(EXP) as [string, ...string[]]),
@@ -124,7 +126,9 @@ export async function verifyReceipt(db: D1Database, code: string) {
   if (!/^[A-Z2-9]{10}$/.test(code)) return null;
   const r = await db.prepare(`SELECT number,currency,business,total,status,issued_at,hash FROM receipts WHERE code=?`).bind(code).first<any>();
   if (!r) return null;
-  return { valid: true, number: r.number, businessName: j(r.business)?.name ?? '', currency: r.currency, exp: EXP[r.currency] ?? 0, total: r.total, status: r.status, issuedAt: r.issued_at, fingerprint: String(r.hash).slice(0, 12).toUpperCase() };
+  const b = j(r.business) ?? {};
+  // the stamp and signature are printed on every copy of the receipt, so showing them here lets a customer compare the paper with the record
+  return { valid: true, number: r.number, businessName: b.name ?? '', businessAddress: b.address ?? null, businessPhone: b.phone ?? null, stamp: b.stamp ?? null, signature: b.signature ?? null, signatory: b.signatory ?? null, signatoryTitle: b.signatoryTitle ?? null, currency: r.currency, exp: EXP[r.currency] ?? 0, total: r.total, status: r.status, issuedAt: r.issued_at, fingerprint: String(r.hash).slice(0, 12).toUpperCase() };
 }
 
 const EAT_MS = 3 * 3600_000;

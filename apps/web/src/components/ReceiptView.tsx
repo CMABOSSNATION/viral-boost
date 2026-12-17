@@ -1,10 +1,38 @@
-import { fmtDateTime, fmtMoney, methodLabel, type PaperSize, type ReceiptDoc } from '../lib/receipt';
+import { useId } from 'react';
+import { fmtDateTime, fmtMoney, methodLabel, paymentStamp, type PaperSize, type ReceiptDoc } from '../lib/receipt';
+import { qrMatrix, qrPath } from '../lib/qr';
+
+function Qr({ text, px }: { text: string; px: number }) {
+  let shape: { d: string; size: number } | null = null; try { shape = qrPath(qrMatrix(text)); } catch { /* link too long: no code is better than a wrong one */ }
+  if (!shape) return null;
+  return <svg role="img" aria-label="QR code: scan to verify this receipt" width={px} height={px} viewBox={`0 0 ${shape.size} ${shape.size}`} shapeRendering="crispEdges"><rect width={shape.size} height={shape.size} fill="#fff" /><path d={shape.d} fill="#000" /></svg>;
+}
+
+/** A round business seal drawn from the receipt's own details, used when the owner has not uploaded a stamp. */
+function Seal({ name, number, date, px }: { name: string; number: string; date: string; px: number }) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, ''); const top = name.toUpperCase().slice(0, 24); const bottom = `NO. ${number}`.slice(0, 22);
+  return (
+    <svg role="img" aria-label={`Seal of ${name}`} width={px} height={px} viewBox="0 0 120 120" style={{ mixBlendMode: 'multiply' }}>
+      <defs><path id={`t${id}`} d="M 17 60 A 43 43 0 0 1 103 60" /><path id={`b${id}`} d="M 11 60 A 49 49 0 0 0 109 60" /></defs>
+      <g fill="none" stroke="#1e3a8a" strokeWidth="2.5"><circle cx="60" cy="60" r="57" /><circle cx="60" cy="60" r="38" strokeWidth="1.5" /></g>
+      <g fill="#1e3a8a" fontFamily="Arial, sans-serif" fontWeight="700" textAnchor="middle">
+        <text fontSize="11" letterSpacing="1"><textPath href={`#t${id}`} startOffset="50%">{top}</textPath></text>
+        <text fontSize="9.5" letterSpacing="1"><textPath href={`#b${id}`} startOffset="50%">{bottom}</textPath></text>
+        <text x="60" y="56" fontSize="14">★</text><text x="60" y="70" fontSize="7.5">RECEIPT</text><text x="60" y="80" fontSize="7">{date}</text>
+      </g>
+    </svg>
+  );
+}
+
+const TONE = { paid: 'text-blue-700 border-blue-700', part: 'text-amber-700 border-amber-700', bad: 'text-red-700 border-red-700' } as const;
 
 /** The receipt itself: always black on white so it prints and photographs cleanly, in dark mode too. `size` picks A4 or a thermal-roll layout. */
 export function ReceiptView({ r, size = 'a4', verifyUrl }: { r: ReceiptDoc; size?: PaperSize; verifyUrl?: string }) {
   const thermal = size !== 'a4'; const m = (n: number) => fmtMoney(n, r.currency, r.exp);
   const w = size === 'a4' ? 'w-full max-w-[640px]' : size === '80mm' ? 'w-[302px]' : 'w-[219px]';
-  const row = 'flex items-start justify-between gap-3';
+  const row = 'flex items-start justify-between gap-3'; const stamp = paymentStamp(r);
+  const day = new Date(r.issuedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Africa/Kampala' }).toUpperCase();
+  const px = thermal ? (size === '58mm' ? 70 : 84) : 104;
   return (
     <div id="receipt-print" className={`${w} relative mx-auto overflow-hidden rounded-lg border border-slate-300 bg-white p-4 text-[#111] shadow-card ${thermal ? 'font-mono text-[11px] leading-snug' : 'text-sm'}`} style={{ colorScheme: 'light' }}>
       {r.status === 'void' && <p aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center text-6xl font-black tracking-widest text-red-600/20 [transform:rotate(-24deg)]">VOID</p>}
@@ -40,9 +68,29 @@ export function ReceiptView({ r, size = 'a4', verifyUrl }: { r: ReceiptDoc; size
       </div>
       {r.note && <p className="mt-2 whitespace-pre-line break-words">Note: {r.note}</p>}
       {r.status === 'void' && r.voidReason && <p className="mt-2 font-semibold text-red-700">Voided: {r.voidReason}</p>}
-      <footer className="mt-3 border-t border-dashed border-slate-400 pt-2 text-center">
+
+      {/* Authentication: payment stamp, business stamp or seal, signature */}
+      <div className="mt-4 flex flex-wrap items-end justify-around gap-x-3 gap-y-3">
+        <div className="text-center">
+          {r.business.stamp ? <img src={r.business.stamp} alt={`Stamp of ${r.business.name}`} style={{ width: px, height: px, mixBlendMode: 'multiply' }} className="object-contain" /> : <Seal name={r.business.name} number={r.number} date={day} px={px} />}
+        </div>
+        <div className={`${TONE[stamp.tone]} -rotate-6 rounded-md border-[3px] px-2.5 py-1 text-center font-black uppercase leading-tight tracking-widest opacity-90 ${thermal ? 'text-base' : 'text-xl'}`} style={{ mixBlendMode: 'multiply' }}>
+          {stamp.label}<span className="block text-[0.5em] font-bold tracking-normal">{day}</span>
+        </div>
+        <div className={`text-center ${thermal ? 'w-full' : 'w-40'}`}>
+          <div className="flex h-12 items-end justify-center">{r.business.signature && <img src={r.business.signature} alt="Signature" className="max-h-12 max-w-full object-contain" style={{ mixBlendMode: 'multiply' }} />}</div>
+          <p className="border-t border-slate-500 pt-0.5 text-[0.85em]">Authorised signature{r.business.signatory ? <><br /><b>{r.business.signatory}</b></> : ''}{r.business.signatoryTitle ? <><br />{r.business.signatoryTitle}</> : ''}</p>
+        </div>
+      </div>
+
+      <footer className="mt-4 border-t border-dashed border-slate-400 pt-2 text-center">
         <p className="font-semibold">{r.footer || 'Thank you for your business!'}</p>
-        {r.code && verifyUrl && <p className="mt-1 break-all text-[0.85em]">Verify this receipt: {verifyUrl}<br />Code {r.code}{r.fingerprint ? ` · ${r.fingerprint}` : ''}</p>}
+        {r.code && verifyUrl ? (
+          <div className="mt-2 flex flex-col items-center gap-1">
+            <Qr text={verifyUrl} px={px} />
+            <p className="text-[0.85em]"><b>Scan to verify this receipt</b><br /><span className="break-all">{verifyUrl}</span><br />Code {r.code}{r.fingerprint ? ` · Fingerprint ${r.fingerprint}` : ''}</p>
+          </div>
+        ) : <p className="mt-1 text-[0.8em] text-slate-600">Quick receipt: not registered for online verification.</p>}
         <p className="mt-1 text-[0.8em] text-slate-500">Made free with VIRAL BOOST</p>
       </footer>
     </div>

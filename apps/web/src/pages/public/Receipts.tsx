@@ -6,7 +6,7 @@ import { useMe } from '../../lib/auth';
 import { useSeo } from '../../seo/useSeo';
 import { ReceiptView } from '../../components/ReceiptView';
 import {
-  CURRENCIES, METHODS, TEMPLATES, calc, expOf, fmtMoney, fromSaved, logoToDataUrl, methodLabel, printReceipt, receiptText, templateOf, toMinor,
+  CURRENCIES, METHODS, TEMPLATES, calc, expOf, fmtMoney, fromSaved, logoToDataUrl, signatureToDataUrl, stampToDataUrl, methodLabel, printReceipt, receiptText, templateOf, toMinor,
   type PaperSize, type ReceiptDoc,
 } from '../../lib/receipt';
 
@@ -14,23 +14,26 @@ const KEY = 'vbr.business.v1', RECENT = 'vbr.recent.v1', COUNTER = 'vbr.counter.
 const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } };
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage is optional */ } };
 
-interface Biz { name: string; address: string; phone: string; email: string; taxId: string; logo: string }
+interface Biz { name: string; address: string; phone: string; email: string; taxId: string; logo: string; stamp: string; signature: string; signatory: string; signatoryTitle: string }
+/** Pictures bigger than the server accepts (old or oversized) are left off rather than breaking the save. */
+const fitBiz = (b: Biz): Biz => ({ ...b, logo: b.logo.length <= 16_000 ? b.logo : '', stamp: b.stamp.length <= 16_000 ? b.stamp : '', signature: b.signature.length <= 12_000 ? b.signature : '' });
 interface Settings { currency: string; template: string; prefix: string; taxRate: string; taxMode: 'none' | 'exclusive' | 'inclusive'; method: string; footer: string }
 interface Row { name: string; qty: string; unit: string }
-const EMPTY_BIZ: Biz = { name: '', address: '', phone: '', email: '', taxId: '', logo: '' };
+const EMPTY_BIZ: Biz = { name: '', address: '', phone: '', email: '', taxId: '', logo: '', stamp: '', signature: '', signatory: '', signatoryTitle: '' };
 const EMPTY_SET: Settings = { currency: 'UGX', template: 'retail', prefix: 'RC-', taxRate: '18', taxMode: 'none', method: 'cash', footer: '' };
 const origin = () => window.location.origin;
 const card = 'rounded-2xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-ink-800';
 const lab = 'mb-1 block text-sm font-semibold';
 
-export default function ReceiptsPage() {
-  useSeo('/receipts');
+export default function ReceiptsPage({ inApp = false }: { inApp?: boolean }) {
+  useSeo('/receipts', inApp ? { noindex: true } : undefined);
   const me = useMe(); const user = me.data;
   const [tab, setTab] = useState<'new' | 'device' | 'saved' | 'reports'>('new');
   return (
     <div className="wrap py-8">
-      <h1 className="font-display text-3xl font-extrabold sm:text-4xl">Free receipt generator</h1>
-      <p className="mt-2 max-w-2xl text-slate-600 dark:text-slate-300">Make a clean receipt for any kind of business in under a minute. Print it, save it as a PDF, or send it on WhatsApp. No account needed. Log in to keep your receipts, number them automatically and see your sales.</p>
+      <h1 className="font-display text-3xl font-extrabold sm:text-4xl">{inApp ? 'Receipts' : 'Free receipt generator'}</h1>
+      <p className="mt-2 max-w-2xl text-slate-600 dark:text-slate-300">{inApp ? 'Make, stamp, save and verify receipts for your business. Saved receipts are numbered in order and carry a QR code anyone can scan to check them.' : 'Make a clean receipt for any kind of business in under a minute, with your stamp, signature and a QR code that proves it is genuine. Print it, save it as a PDF, or send it on WhatsApp. Log in to keep your receipts, number them automatically and see your sales.'}</p>
+      <p className="mt-2 max-w-2xl rounded-xl bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">These are ordinary sales receipts. They are not URA EFRIS fiscal receipts: VAT-registered businesses in Uganda must also issue e-invoices through EFRIS. Receipts made without an account can carry your stamp and signature but cannot be verified online; save a receipt to your account to get a QR code and verification.</p>
       <div role="tablist" aria-label="Receipts" className="mt-5 flex flex-wrap gap-2">
         {([['new', 'New receipt'], ['device', 'On this device'], ...(user ? [['saved', 'My saved receipts'], ['reports', 'Sales report']] : [])] as [typeof tab, string][]).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-full px-4 py-2 text-sm font-semibold ${tab === k ? 'bg-brand-600 text-white' : 'bg-slate-100 dark:bg-white/10'}`}>{l}</button>
@@ -42,9 +45,9 @@ export default function ReceiptsPage() {
         {tab === 'saved' && user && <Saved />}
         {tab === 'reports' && user && <Reports />}
       </div>
-      {!user && <p className="mt-8 rounded-2xl bg-brand-50 p-4 text-sm dark:bg-white/5"><Link to="/login" className="font-semibold text-brand-700 underline dark:text-brand-300">Log in</Link> or <Link to="/register" className="font-semibold text-brand-700 underline dark:text-brand-300">create a free account</Link> to save receipts, get automatic numbering, search past sales and download reports.</p>}
-      <section className="mt-10 max-w-2xl text-sm text-slate-600 dark:text-slate-300"><h2 className="font-display text-lg font-bold text-ink dark:text-white">Receipts for every kind of business</h2>
-        <p className="mt-2">Shops, restaurants, salons, landlords, schools, transport and freelancers all use the same simple flow: add your business details once, list what was sold, choose how it was paid, and print or share. Amounts work in UGX, KES, TZS, RWF, USD and more, with optional VAT or sales tax and discounts. Saved receipts get a code anyone can use to check they are genuine, and a receipt that is cancelled is marked void instead of being deleted.</p></section>
+      {!user && !inApp && <p className="mt-8 rounded-2xl bg-brand-50 p-4 text-sm dark:bg-white/5"><Link to="/login" className="font-semibold text-brand-700 underline dark:text-brand-300">Log in</Link> or <Link to="/register" className="font-semibold text-brand-700 underline dark:text-brand-300">create a free account</Link> to save receipts, get automatic numbering, search past sales and download reports.</p>}
+      {!inApp && <section className="mt-10 max-w-2xl text-sm text-slate-600 dark:text-slate-300"><h2 className="font-display text-lg font-bold text-ink dark:text-white">Receipts for every kind of business</h2>
+        <p className="mt-2">Shops, restaurants, salons, landlords, schools, transport and freelancers all use the same simple flow: add your business details once, list what was sold, choose how it was paid, and print or share. Amounts work in UGX, KES, TZS, RWF, USD and more, with optional VAT or sales tax and discounts. Saved receipts get a code anyone can use to check they are genuine, and a receipt that is cancelled is marked void instead of being deleted.</p></section>}
     </div>
   );
 }
@@ -72,7 +75,7 @@ function Maker({ loggedIn }: { loggedIn: boolean }) {
   const discountIn = { type: disc.type, value: disc.type === 'percent' ? Math.min(100, parseFloat(disc.value) || 0) : toMinor(disc.value, exp) };
   const live = calc({ items, discount: discountIn, taxRate: parseFloat(set.taxRate) || 0, taxMode: set.taxMode, paid: paid.trim() ? toMinor(paid, exp) : undefined });
   const payload = () => ({
-    business: Object.fromEntries(Object.entries(biz).filter(([, v]) => v)), customer: Object.fromEntries(Object.entries(cust).filter(([, v]) => v)), currency: set.currency, items, discount: discountIn,
+    business: Object.fromEntries(Object.entries(fitBiz(biz)).filter(([, v]) => v)), customer: Object.fromEntries(Object.entries(cust).filter(([, v]) => v)), currency: set.currency, items, discount: discountIn,
     taxRate: parseFloat(set.taxRate) || 0, taxMode: set.taxMode, ...(paid.trim() ? { paid: toMinor(paid, exp) } : {}), method: set.method, reference: ref || undefined, note: note || undefined, template: set.template,
     extra: tpl.extra.map((l) => ({ label: l, value: extra[l] ?? '' })).filter((e) => e.value), footer: set.footer || undefined, prefix: set.prefix,
   });
@@ -95,7 +98,7 @@ function Maker({ loggedIn }: { loggedIn: boolean }) {
     onSuccess: (r) => { setDoc(fromSaved(r.receipt)); setSaved(true); qc.invalidateQueries({ queryKey: ['receipts'] }); },
     onError: (e) => setErr(e instanceof ApiError ? e.message : 'Could not save the receipt'),
   });
-  const saveBiz = useMutation({ mutationFn: () => api('/receipts/profile', { method: 'PUT', body: { business: Object.fromEntries(Object.entries(biz).filter(([, v]) => v)), currency: set.currency, taxRate: parseFloat(set.taxRate) || 0, taxMode: set.taxMode, template: set.template, prefix: set.prefix, footer: set.footer || undefined, method: set.method } }) });
+  const saveBiz = useMutation({ mutationFn: () => api('/receipts/profile', { method: 'PUT', body: { business: Object.fromEntries(Object.entries(fitBiz(biz)).filter(([, v]) => v)), currency: set.currency, taxRate: parseFloat(set.taxRate) || 0, taxMode: set.taxMode, template: set.template, prefix: set.prefix, footer: set.footer || undefined, method: set.method } }) });
 
   if (doc) return <Done doc={doc} saved={saved} price={cfg.data?.priceUgx ?? 0} loggedIn={loggedIn} saving={save.isPending} err={err} onSave={() => { setErr(''); save.mutate(); }} onEdit={() => setDoc(null)}
     onNew={() => { setDoc(null); setRows([{ name: '', qty: '1', unit: '' }]); setCust({ name: '', phone: '', email: '', address: '' }); setExtra({}); setDisc({ type: 'amount', value: '' }); setPaid(''); setRef(''); setNote(''); }} />;
@@ -116,6 +119,12 @@ function Maker({ loggedIn }: { loggedIn: boolean }) {
             <div><label className={lab} htmlFor="b-tin">TIN / tax number</label>{inp(biz.taxId, (v) => setBiz({ ...biz, taxId: v }), { id: 'b-tin', maxLength: 40 })}</div>
             <div><label className={lab} htmlFor="b-logo">Logo (optional)</label><input id="b-logo" type="file" accept="image/png,image/jpeg,image/webp" className="field" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { setBiz({ ...biz, logo: await logoToDataUrl(f) }); setErr(''); } catch (x) { setErr(x instanceof Error ? x.message : 'Logo problem'); } }} />
               {biz.logo && <button type="button" className="mt-1 text-xs text-red-600 underline" onClick={() => setBiz({ ...biz, logo: '' })}>Remove logo</button>}</div>
+            <div><label className={lab} htmlFor="b-stamp">Business stamp (optional)</label><input id="b-stamp" type="file" accept="image/png,image/jpeg,image/webp" className="field" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { setBiz({ ...biz, stamp: await stampToDataUrl(f) }); setErr(''); } catch (x) { setErr(x instanceof Error ? x.message : 'Stamp problem'); } }} />
+              <p className="mt-1 text-xs text-slate-500">{biz.stamp ? <><img src={biz.stamp} alt="Your stamp" className="mr-2 inline h-8 w-8 object-contain" /><button type="button" className="text-red-600 underline" onClick={() => setBiz({ ...biz, stamp: '' })}>Remove stamp</button></> : 'Photo or scan of your stamp on white paper. Without one, a seal is drawn from your business name.'}</p></div>
+            <div><label className={lab} htmlFor="b-sig">Signature (optional)</label><input id="b-sig" type="file" accept="image/png,image/jpeg,image/webp" className="field" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { setBiz({ ...biz, signature: await signatureToDataUrl(f) }); setErr(''); } catch (x) { setErr(x instanceof Error ? x.message : 'Signature problem'); } }} />
+              <p className="mt-1 text-xs text-slate-500">{biz.signature ? <><img src={biz.signature} alt="Your signature" className="mr-2 inline h-8 max-w-[5rem] object-contain" /><button type="button" className="text-red-600 underline" onClick={() => setBiz({ ...biz, signature: '' })}>Remove signature</button></> : 'Sign on white paper and take a photo.'}</p></div>
+            <div><label className={lab} htmlFor="b-sgn">Signed by (name)</label>{inp(biz.signatory, (v) => setBiz({ ...biz, signatory: v }), { id: 'b-sgn', maxLength: 60 })}</div>
+            <div><label className={lab} htmlFor="b-sgt">Position</label>{inp(biz.signatoryTitle, (v) => setBiz({ ...biz, signatoryTitle: v }), { id: 'b-sgt', maxLength: 60, placeholder: 'Manager, Cashier, Owner' })}</div>
           </div>
           <p className="mt-2 text-xs text-slate-500">Saved on this device so you only type it once.{loggedIn && <> <button type="button" className="font-semibold text-brand-700 underline dark:text-brand-300" onClick={() => saveBiz.mutate()}>{saveBiz.isSuccess ? 'Saved to your account' : 'Save to my account'}</button></>}</p></section>
 
@@ -252,7 +261,7 @@ function Reports() {
 // ───────────────────────────── verify ─────────────────────────────
 export function ReceiptVerify() {
   const { code } = useParams(); useSeo('/receipts/verify', { noindex: true, title: 'Verify a receipt' });
-  const [typed, setTyped] = useState(code ?? ''); const [look, setLook] = useState((code ?? '').toUpperCase());
+  const [amt, setAmt] = useState(''); const [typed, setTyped] = useState(code ?? ''); const [look, setLook] = useState((code ?? '').toUpperCase());
   const q = useQuery({ queryKey: ['receipt-verify', look], enabled: look.length === 10, retry: false, queryFn: () => api<any>(`/receipts/verify/${look}`) });
   return (
     <div className="wrap max-w-xl py-10">
@@ -262,7 +271,11 @@ export function ReceiptVerify() {
       {q.isPending && look.length === 10 && <p className="mt-4 text-slate-500">Checking…</p>}
       {q.isError && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 font-semibold text-red-700 dark:bg-red-500/10 dark:text-red-300">No receipt found with that code. Check the code and try again.</p>}
       {q.data && <div className={`${card} mt-4`} role="status"><p className={`font-display text-lg font-extrabold ${q.data.status === 'void' ? 'text-red-600' : 'text-emerald-600'}`}>{q.data.status === 'void' ? 'This receipt was cancelled (void)' : 'Genuine receipt'}</p>
-        <dl className="mt-2 space-y-1 text-sm"><Line k="Business" v={q.data.businessName} /><Line k="Receipt no." v={q.data.number} /><Line k="Date" v={new Date(q.data.issuedAt).toLocaleString('en-GB', { timeZone: 'Africa/Kampala' })} /><Line k="Total" v={fmtMoney(q.data.total, q.data.currency, q.data.exp)} /><Line k="Fingerprint" v={q.data.fingerprint} /></dl></div>}
+        {(q.data.stamp || q.data.signature) && <div className="mt-2 flex items-end gap-4"><p className="sr-only">Stamp and signature on record</p>{q.data.stamp && <img src={q.data.stamp} alt="Stamp on record" className="h-24 w-24 rounded border border-slate-200 bg-white object-contain" />}{q.data.signature && <img src={q.data.signature} alt="Signature on record" className="h-16 max-w-[10rem] rounded border border-slate-200 bg-white object-contain" />}</div>}
+        {q.data.stamp || q.data.signature ? <p className="mt-1 text-xs text-slate-500">Compare these with the stamp and signature on your paper receipt.</p> : null}
+        <dl className="mt-2 space-y-1 text-sm"><Line k="Business" v={q.data.businessName} />{q.data.businessAddress && <Line k="Address" v={q.data.businessAddress} />}{q.data.businessPhone && <Line k="Phone" v={q.data.businessPhone} />}<Line k="Receipt no." v={q.data.number} /><Line k="Date" v={new Date(q.data.issuedAt).toLocaleString('en-GB', { timeZone: 'Africa/Kampala' })} /><Line k="Total" v={fmtMoney(q.data.total, q.data.currency, q.data.exp)} /><Line k="Fingerprint" v={q.data.fingerprint} /></dl>
+        <div className="mt-4 border-t border-slate-200 pt-3 dark:border-white/10"><label className={lab} htmlFor="amt">Total printed on your receipt ({q.data.currency})</label><input id="amt" inputMode="decimal" className="field" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder="e.g. 12,500" />
+          {amt.trim() && (toMinor(amt, q.data.exp) === q.data.total ? <p role="status" className="mt-2 font-semibold text-emerald-600">Amount matches our record.</p> : <p role="alert" className="mt-2 font-semibold text-red-600">The amount does NOT match our record. This receipt may have been altered.</p>)}</div></div>}
     </div>
   );
 }

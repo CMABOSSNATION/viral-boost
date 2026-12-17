@@ -49,3 +49,5 @@ export const Share = (p: P) => base(<><circle cx="6" cy="12" r="2.3" /><circle c
 export const MusicWave = (p: P) => base(<><path d="M9.5 17.5V6.5l8-1.8v10.8" /><circle cx="7" cy="17.5" r="2.5" /><circle cx="15.5" cy="15.5" r="2.5" /><path d="M2.5 11v2M21.5 9.5v3" /></>, p);
 /** Gigs: a briefcase. */
 export const Briefcase = (p: P) => base(<><rect x="3" y="7.5" width="18" height="12" rx="2.5" /><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5M3 13h18" /></>, p);
+
+export const Receipt = (p: P) => base(<><path d="M6 3h12v18l-2.5-1.6L13 21l-2-1.6L9 21l-2.5-1.6L6 21z" /><path d="M9 8h6M9 12h6M9 16h3" /></>, p);
