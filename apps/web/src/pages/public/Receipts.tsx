@@ -52,6 +52,9 @@ export default function ReceiptsPage({ inApp = false }: { inApp?: boolean }) {
   );
 }
 
+/** The same page inside the logged-in app. A named export, because the lazy-loading helper cannot pass props. */
+export function ReceiptsInApp() { return <ReceiptsPage inApp />; }
+
 // ───────────────────────────── make a receipt ─────────────────────────────
 function Maker({ loggedIn }: { loggedIn: boolean }) {
   const qc = useQueryClient();

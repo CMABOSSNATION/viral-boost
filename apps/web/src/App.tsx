@@ -49,7 +49,7 @@ const MyCampaigns = page(() => import('./pages/MyCampaigns')), CampaignForm = pa
 const CampaignReview = page(() => import('./pages/MyCampaigns'), 'CampaignReview');
 const VideoHome = page(() => import('./pages/public/Video'), 'VideoHome'), VideoSeg = page(() => import('./pages/public/Video'), 'VideoSeg'), VideoWatch = page(() => import('./pages/public/Video'), 'VideoWatch');
 const VideoSearch = page(() => import('./pages/public/Video'), 'VideoSearch'), VideoChannel = page(() => import('./pages/public/Video'), 'VideoChannel'), VideoDownload = page(() => import('./pages/public/Video'), 'VideoDownload');
-const ReceiptsPage = page(() => import('./pages/public/Receipts'), 'default'), ReceiptVerify = page(() => import('./pages/public/Receipts'), 'ReceiptVerify');
+const ReceiptsPage = page(() => import('./pages/public/Receipts'), 'default'), ReceiptVerify = page(() => import('./pages/public/Receipts'), 'ReceiptVerify'), ReceiptsInApp = page(() => import('./pages/public/Receipts'), 'ReceiptsInApp');
 const PublicSongs = page(() => import('./pages/public/Songs'));
 const PublicSong = page(() => import('./pages/public/Song')), PublicItem = page(() => import('./pages/public/Item'));
 const Orders = page(() => import('./pages/Orders')), Earnings = page(() => import('./pages/Earnings'));
@@ -138,7 +138,7 @@ export default function App() {
           <Route path="/music" element={<Music />} />
           <Route path="/sms" element={<BulkSms />} />
           <Route path="/gigs-home" element={<GigsHub />} />
-          <Route path="/my-receipts" element={<ReceiptsPage inApp />} />
+          <Route path="/my-receipts" element={<ReceiptsInApp />} />
           <Route path="/post-service" element={<ServiceNew />} />
           <Route path="/edit-service/:id" element={<ServiceNew />} />
           <Route path="/my-services" element={<MyServices />} />
