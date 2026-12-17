@@ -7,7 +7,7 @@ import { ipHash } from '../lib/request';
 import { verifyTurnstile } from '../lib/turnstile';
 import { marketSettings } from '../lib/money';
 import {
-  DirectPayError, GIFT_MAX_GUEST, GIFT_MAX_MEMBER, GIFT_MIN, canSeeDirect, directView, planBoost, planCampaign, planGift, refreshDirect, refreshForViewer, startDirect,
+  DirectPayError, GIFT_MAX_GUEST, GIFT_MAX_MEMBER, GIFT_MIN, canSeeDirect, directView, planBoost, planCampaign, planGift, planReceipt, refreshDirect, refreshForViewer, startDirect,
   type DirectRow,
 } from './direct';
 
@@ -23,6 +23,7 @@ const giftSchema = z.object({
 });
 const campaignSchema = z.object({ campaignId: z.string().regex(UUID), ...pay });
 const boostSchema = z.object({ listingId: z.string().regex(UUID), ...pay });
+const receiptSchema = z.object({ orderId: z.string().regex(UUID), ...pay });
 
 const idemKey = (v: string | undefined) => (v && /^[A-Za-z0-9-]{8,64}$/.test(v) ? v : undefined);
 const fail = (c: any, e: unknown) => {
@@ -68,6 +69,17 @@ directPayRoutes.post('/boost', requireAuth, requireVerified, async (c) => {
   const me = c.get('user')!;
   try {
     const plan = await planBoost(c.env.DB, { listingId: p.data.listingId, userId: me.id });
+    return started(c, await startDirect(c.env, { userId: me.id, ipHash: await ipHash(c), phone: p.data.phoneNumber, network: p.data.network, idempotencyKey: idemKey(c.req.header('Idempotency-Key')) }, plan));
+  } catch (e) { return fail(c, e); }
+});
+
+// ── members: pay for one receipt straight from mobile money ──
+directPayRoutes.post('/receipt', requireAuth, requireVerified, async (c) => {
+  const p = receiptSchema.safeParse(await c.req.json().catch(() => null));
+  if (!p.success) return c.json({ error: 'Invalid request' }, 400);
+  const me = c.get('user')!;
+  try {
+    const plan = await planReceipt(c.env.DB, { orderId: p.data.orderId, userId: me.id });
     return started(c, await startDirect(c.env, { userId: me.id, ipHash: await ipHash(c), phone: p.data.phoneNumber, network: p.data.network, idempotencyKey: idemKey(c.req.header('Idempotency-Key')) }, plan));
   } catch (e) { return fail(c, e); }
 });

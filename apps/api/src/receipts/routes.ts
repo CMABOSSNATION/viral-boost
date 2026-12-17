@@ -6,7 +6,7 @@ import { rateLimit } from '../lib/ratelimit';
 import { ipHash } from '../lib/request';
 import { safePage } from '../lib/security';
 import { csvResponse } from '../lib/csv';
-import { EXP, METHODS, TEMPLATES, cleanDay, createReceipt, getProfile, getReceipt, inputSchema, listReceipts, profileSchema, receiptPrice, report, saveProfile, verifyReceipt, voidReceipt } from './service';
+import { EXP, METHODS, TEMPLATES, billingStatus, cleanDay, createOrder, createReceipt, orderStatus, receiptTrial, getProfile, getReceipt, inputSchema, listReceipts, profileSchema, receiptPrice, report, saveProfile, verifyReceipt, voidReceipt } from './service';
 
 type Ctx = { Bindings: Env; Variables: { user: SessionUser | null } };
 export const receiptRoutes = new Hono<Ctx>();
@@ -19,7 +19,7 @@ const range = (c: any) => {
 };
 
 // Public: what a saved receipt costs (set by an admin; 0 means free) and the choices the form offers.
-receiptRoutes.get('/config', async (c) => c.json({ priceUgx: await receiptPrice(c.env.DB), currencies: CURRENCIES.map((code) => ({ code, exp: EXP[code] })), methods: METHODS, templates: TEMPLATES }, 200, { 'Cache-Control': 'public, max-age=60' }));
+receiptRoutes.get('/config', async (c) => c.json({ priceUgx: await receiptPrice(c.env.DB), trialTotal: await receiptTrial(c.env.DB), currencies: CURRENCIES.map((code) => ({ code, exp: EXP[code] })), methods: METHODS, templates: TEMPLATES }, 200, { 'Cache-Control': 'public, max-age=60' }));
 
 // Public: anyone holding a receipt's code can check it is genuine.
 receiptRoutes.get('/verify/:code', async (c) => {
@@ -53,14 +53,38 @@ receiptRoutes.get('/', async (c) => {
   return c.json(await listReceipts(c.env.DB, c.get('user')!.id, { q: q || undefined, from: cleanDay(c.req.query('from')), to: cleanDay(c.req.query('to')), status, page: safePage(c.req.query('page'), 500) }));
 });
 
+// What this account would pay right now: free trial left, price, wallet balance. Admins are always free.
+receiptRoutes.get('/billing', async (c) => { const u = c.get('user')!; return c.json(await billingStatus(c.env.DB, u.id, u.role === 'admin')); });
+
+// Issue a receipt. Free for admins and while the free trial lasts; otherwise it needs payment (mobile money via /orders, or the wallet if asked).
 receiptRoutes.post('/', async (c) => {
   const user = c.get('user')!;
-  if (!(await rateLimit(c.env.DB, `rcc:${user.id}`, 120, 3600))) return bad(c, 'You have saved a lot of receipts this hour. Please try again soon.', 429);
+  if (!(await rateLimit(c.env.DB, `rcc:${user.id}`, 120, 3600))) return bad(c, 'You have made a lot of receipts this hour. Please try again soon.', 429);
+  const body = await c.req.json().catch(() => null);
+  const p = inputSchema.safeParse(body);
+  if (!p.success) return bad(c, 'Check the receipt details: a business name and at least one item are needed.');
+  const r = await createReceipt(c.env.DB, user.id, p.data, { admin: user.role === 'admin', payWith: (body as any)?.payWith === 'wallet' ? 'wallet' : undefined });
+  if ('error' in r) {
+    if (r.error === 'payment_required') return c.json({ error: `Issuing a receipt costs UGX ${r.priceUgx.toLocaleString('en-US')}. Pay with mobile money to continue.`, needsPayment: true, priceUgx: r.priceUgx, balance: r.balance }, 402);
+    return c.json({ error: `Your wallet has UGX ${r.balance.toLocaleString('en-US')} and a receipt costs UGX ${r.needed.toLocaleString('en-US')}. Pay with mobile money instead.`, needsPayment: true, priceUgx: r.needed, balance: r.balance }, 402);
+  }
+  return c.json({ receipt: r.receipt, billing: r.billing }, 201);
+});
+
+// Start paying by mobile money: the details are held until the payment is verified, then the receipt is issued once.
+receiptRoutes.post('/orders', async (c) => {
+  const user = c.get('user')!;
+  if (!(await rateLimit(c.env.DB, `rco:${user.id}`, 20, 3600))) return bad(c, 'Too many attempts. Please try again soon.', 429);
+  if (user.role === 'admin') return bad(c, 'Admins do not pay for receipts.', 409);
   const p = inputSchema.safeParse(await c.req.json().catch(() => null));
   if (!p.success) return bad(c, 'Check the receipt details: a business name and at least one item are needed.');
-  const r = await createReceipt(c.env.DB, user.id, p.data);
-  if ('error' in r) return c.json({ error: `Saving a receipt costs UGX ${r.needed.toLocaleString('en-US')} and your wallet has UGX ${r.balance.toLocaleString('en-US')}. Top up your wallet, or print this receipt without saving.`, needed: r.needed, balance: r.balance }, 402);
-  return c.json({ receipt: r.receipt }, 201);
+  const o = await createOrder(c.env.DB, user.id, p.data);
+  return 'error' in o ? bad(c, 'No payment is needed: you still have free receipts, or receipts are free right now.', 409) : c.json(o, 201);
+});
+receiptRoutes.get('/orders/:id', async (c) => {
+  const id = c.req.param('id') ?? ''; if (!/^[0-9a-f-]{36}$/.test(id)) return bad(c, 'Order not found', 404);
+  const s = await orderStatus(c.env.DB, c.get('user')!.id, id);
+  return s ? c.json(s) : bad(c, 'Order not found', 404);
 });
 
 receiptRoutes.get('/:id', async (c) => { const r = await getReceipt(c.env.DB, c.get('user')!.id, c.req.param('id') ?? ''); return r ? c.json({ receipt: r }) : bad(c, 'Receipt not found', 404); });

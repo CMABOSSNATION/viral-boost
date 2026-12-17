@@ -63,16 +63,56 @@ export async function receiptPrice(db: D1Database): Promise<number> {
   return Number.isInteger(v) && v >= 0 ? v : 0;
 }
 
-export type CreateResult = { receipt: ReturnType<typeof receiptView> } | { error: 'insufficient'; needed: number; balance: number };
+export const TRIAL_KEY = 'receipt_free_trial';
+export async function receiptTrial(db: D1Database): Promise<number> {
+  const v = await getSetting<number>(db, TRIAL_KEY, 3);
+  return Number.isInteger(v) && v >= 0 ? Math.min(v, 1000) : 0;
+}
 
-/** Save a receipt. The admin-set price is taken from the wallet first, exactly once, and given back if saving fails. */
-export async function createReceipt(db: D1Database, userId: string, input: ReceiptInput): Promise<CreateResult> {
-  const price = await receiptPrice(db); const id = crypto.randomUUID(); const now = iso();
-  if (price > 0) {
-    const balance = await moneyBalance(db, userId);
-    if (balance < price) return { error: 'insufficient', needed: price, balance };
-    const r = await applyMoney(db, { userId, amount: -price, type: 'withdrawal', reference: `receipt:${id}`, description: 'Saved receipt' });
-    if (r === 'insufficient') return { error: 'insufficient', needed: price, balance: await moneyBalance(db, userId) };
+/** Takes one free trial receipt for this account, only if some are left. Atomic: two taps at once cannot take more than the trial allows. */
+async function claimTrial(db: D1Database, userId: string, trial: number): Promise<boolean> {
+  if (trial <= 0) return false;
+  await db.prepare(`INSERT OR IGNORE INTO receipt_counters (user_id,last,trial_used) VALUES (?,0,0)`).bind(userId).run();
+  const r = await db.prepare(`UPDATE receipt_counters SET trial_used=trial_used+1 WHERE user_id=? AND trial_used<?`).bind(userId, trial).run();
+  return !!r.meta.changes;
+}
+const releaseTrial = (db: D1Database, userId: string) => db.prepare(`UPDATE receipt_counters SET trial_used=MAX(0,trial_used-1) WHERE user_id=?`).bind(userId).run();
+
+export interface BillingStatus { admin: boolean; priceUgx: number; trialTotal: number; trialUsed: number; trialLeft: number; balance: number; paymentNeeded: boolean }
+export async function billingStatus(db: D1Database, userId: string, admin: boolean): Promise<BillingStatus> {
+  const [priceUgx, trialTotal, row, balance] = await Promise.all([receiptPrice(db), receiptTrial(db), db.prepare(`SELECT trial_used FROM receipt_counters WHERE user_id=?`).bind(userId).first<{ trial_used: number }>(), moneyBalance(db, userId)]);
+  const trialUsed = row?.trial_used ?? 0; const trialLeft = Math.max(0, trialTotal - trialUsed);
+  return { admin, priceUgx, trialTotal, trialUsed, trialLeft, balance, paymentNeeded: !admin && trialLeft === 0 && priceUgx > 0 };
+}
+
+export type BillingKind = 'admin' | 'trial' | 'free' | 'wallet' | 'momo';
+export type CreateResult =
+  | { receipt: ReturnType<typeof receiptView>; billing: { kind: BillingKind; feeUgx: number } }
+  | { error: 'payment_required'; priceUgx: number; balance: number }
+  | { error: 'insufficient'; needed: number; balance: number };
+export interface CreateOpts { admin?: boolean; payWith?: 'wallet'; order?: { id: string; amountUgx: number } }
+
+/**
+ * Issue a receipt. How it is paid for, in order:
+ *   a paid order (mobile money already verified) -> admin (free) -> free trial -> price 0 -> wallet if asked -> otherwise payment is required.
+ * Money is taken once, and given back if the receipt cannot be saved.
+ */
+export async function createReceipt(db: D1Database, userId: string, input: ReceiptInput, opts: CreateOpts = {}): Promise<CreateResult> {
+  const id = crypto.randomUUID(); const now = iso();
+  let kind: BillingKind; let fee = 0;
+  if (opts.order) { kind = 'momo'; fee = opts.order.amountUgx; }
+  else if (opts.admin) kind = 'admin';
+  else if (await claimTrial(db, userId, await receiptTrial(db))) kind = 'trial';
+  else {
+    const price = await receiptPrice(db);
+    if (price === 0) kind = 'free';
+    else if (opts.payWith === 'wallet') {
+      const balance = await moneyBalance(db, userId);
+      if (balance < price) return { error: 'insufficient', needed: price, balance };
+      const r = await applyMoney(db, { userId, amount: -price, type: 'withdrawal', reference: `receipt:${id}`, description: 'Receipt issued' });
+      if (r === 'insufficient') return { error: 'insufficient', needed: price, balance: await moneyBalance(db, userId) };
+      kind = 'wallet'; fee = price;
+    } else return { error: 'payment_required', priceUgx: price, balance: await moneyBalance(db, userId) };
   }
   try {
     const c = compute(input);
@@ -81,20 +121,63 @@ export async function createReceipt(db: D1Database, userId: string, input: Recei
     const meta = { taxRate: input.taxRate, taxMode: input.taxMode, discount: input.discount, template: input.template, extra: input.extra, footer: input.footer ?? null };
     const hash = await sha256Hex(JSON.stringify([userId, number, now, input.currency, c.lines, c.discount, c.tax, c.total, c.paid]));
     const row = { id, user_id: userId, number, currency: input.currency, business: JSON.stringify(input.business), customer: JSON.stringify(input.customer), items: JSON.stringify(c.lines), meta: JSON.stringify(meta),
-      subtotal: c.subtotal, discount: c.discount, tax: c.tax, total: c.total, paid: c.paid, change_due: c.changeDue, balance: c.balance, method: input.method, reference: input.reference ?? null, note: input.note ?? null, status: 'issued', void_reason: null, voided_at: null, fee_ugx: price, hash, issued_at: now };
+      subtotal: c.subtotal, discount: c.discount, tax: c.tax, total: c.total, paid: c.paid, change_due: c.changeDue, balance: c.balance, method: input.method, reference: input.reference ?? null, note: input.note ?? null, status: 'issued', void_reason: null, voided_at: null, fee_ugx: fee, hash, issued_at: now };
+    const waived = kind === 'trial' || kind === 'admin' || kind === 'free' ? kind : null;
     for (let tries = 0; ; tries++) {
       const code = randomCode(10);
       try {
-        await db.prepare(`INSERT INTO receipts (id,user_id,number,code,currency,business,customer,items,meta,subtotal,discount,tax,total,paid,change_due,balance,method,reference,note,status,fee_ugx,hash,issued_at)
-                          VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,'issued',?20,?21,?22)`)
-          .bind(id, userId, number, code, input.currency, row.business, row.customer, row.items, row.meta, c.subtotal, c.discount, c.tax, c.total, c.paid, c.changeDue, c.balance, input.method, row.reference, row.note, price, hash, now).run();
-        return { receipt: receiptView({ ...row, code }) };
-      } catch (e) { if (tries >= 2) throw e; }
+        await db.prepare(`INSERT INTO receipts (id,user_id,number,code,currency,business,customer,items,meta,subtotal,discount,tax,total,paid,change_due,balance,method,reference,note,status,fee_ugx,hash,issued_at,waived,order_id)
+                          VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,'issued',?20,?21,?22,?23,?24)`)
+          .bind(id, userId, number, code, input.currency, row.business, row.customer, row.items, row.meta, c.subtotal, c.discount, c.tax, c.total, c.paid, c.changeDue, c.balance, input.method, row.reference, row.note, fee, hash, now, waived, opts.order?.id ?? null).run();
+        return { receipt: receiptView({ ...row, code }), billing: { kind, feeUgx: fee } };
+      } catch (e) { if (tries >= 2 || String((e as Error)?.message).includes('idx_receipts_order')) throw e; }
     }
   } catch (e) {
-    if (price > 0) await applyMoney(db, { userId, amount: price, type: 'refund', reference: `receipt-refund:${id}`, description: 'Receipt could not be saved' });
+    if (kind === 'trial') await releaseTrial(db, userId);
+    if (kind === 'wallet') await applyMoney(db, { userId, amount: fee, type: 'refund', reference: `receipt-refund:${id}`, description: 'Receipt could not be issued' });
     throw e;
   }
+}
+
+// ───────────── paying by mobile money: an order holds the receipt details until the payment is verified ─────────────
+const ORDER_MINUTES = 30;
+export async function createOrder(db: D1Database, userId: string, input: ReceiptInput): Promise<{ orderId: string; amountUgx: number } | { error: 'not_needed' }> {
+  const b = await billingStatus(db, userId, false);
+  if (!b.paymentNeeded) return { error: 'not_needed' };
+  const id = crypto.randomUUID(); const now = iso();
+  await db.prepare(`INSERT INTO receipt_orders (id,user_id,input,amount_ugx,status,expires_at,created_at) VALUES (?,?,?,?, 'awaiting_payment', ?,?)`)
+    .bind(id, userId, JSON.stringify(input), b.priceUgx, iso2(Date.now() + ORDER_MINUTES * 60_000), now).run();
+  return { orderId: id, amountUgx: b.priceUgx };
+}
+const iso2 = (ms: number) => new Date(ms).toISOString();
+
+/** Once the payment is verified, issue the receipt exactly once. Safe to call again and again: a finished order just returns its receipt. */
+export async function issueOrder(db: D1Database, orderId: string): Promise<{ status: string; receipt?: ReturnType<typeof receiptView> }> {
+  const o = await db.prepare(`SELECT * FROM receipt_orders WHERE id=?`).bind(orderId).first<any>();
+  if (!o) return { status: 'missing' };
+  if (o.status === 'issued' || o.receipt_id) { const r = await getReceipt(db, o.user_id, o.receipt_id); return { status: 'issued', receipt: r ?? undefined }; }
+  if (o.status !== 'paid' && o.status !== 'issuing') return { status: o.status };
+  const now = iso(); const stale = iso2(Date.now() - 120_000);
+  const claim = await db.prepare(`UPDATE receipt_orders SET status='issuing', claimed_at=?1 WHERE id=?2 AND (status='paid' OR (status='issuing' AND claimed_at<?3))`).bind(now, orderId, stale).run();
+  if (!claim.meta.changes) return { status: 'issuing' };
+  try {
+    const input = inputSchema.parse(JSON.parse(o.input));
+    const r = await createReceipt(db, o.user_id, input, { order: { id: orderId, amountUgx: o.amount_ugx } });
+    if (!('receipt' in r)) throw new Error('order could not be issued');
+    await db.prepare(`UPDATE receipt_orders SET status='issued', receipt_id=? WHERE id=?`).bind(r.receipt.id, orderId).run();
+    return { status: 'issued', receipt: r.receipt };
+  } catch (e) {
+    console.error('receipt order issue failed', orderId, e);
+    const done = await db.prepare(`SELECT id FROM receipts WHERE order_id=?`).bind(orderId).first<{ id: string }>();     // a retry after a crash finds the receipt it already made
+    if (done) { await db.prepare(`UPDATE receipt_orders SET status='issued', receipt_id=? WHERE id=?`).bind(done.id, orderId).run(); return { status: 'issued', receipt: (await getReceipt(db, o.user_id, done.id)) ?? undefined }; }
+    await db.prepare(`UPDATE receipt_orders SET status='paid' WHERE id=? AND status='issuing'`).bind(orderId).run();
+    return { status: 'paid' };
+  }
+}
+export async function orderStatus(db: D1Database, userId: string, orderId: string) {
+  const o = await db.prepare(`SELECT user_id,status FROM receipt_orders WHERE id=?`).bind(orderId).first<{ user_id: string; status: string }>();
+  if (!o || o.user_id !== userId) return null;
+  return o.status === 'paid' || o.status === 'issuing' || o.status === 'issued' ? issueOrder(db, orderId) : { status: o.status };
 }
 
 export async function getReceipt(db: D1Database, userId: string, id: string) {

@@ -6,13 +6,15 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDevDb, runMigrations } from '../dev/db';
-import { compute, createReceipt, getReceipt, inputSchema, listReceipts, report, verifyReceipt, voidReceipt, cleanDay, receiptPrice } from '../src/receipts/service';
+import { compute, createReceipt, getReceipt, inputSchema, listReceipts, report, verifyReceipt, voidReceipt, cleanDay, receiptPrice, receiptTrial, billingStatus, createOrder, issueOrder, orderStatus } from '../src/receipts/service';
+import { fulfilReceipt, planReceipt, type DirectRow } from '../src/payments/direct';
 import { moneyBalance, applyMoney } from '../src/lib/money';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { raw, d1 } = openDevDb(join(mkdtempSync(join(tmpdir(), 'sb-')), 'receipts.db'));
 const db = d1 as unknown as D1Database;
-before(() => { runMigrations(raw, join(here, '..', '..', '..', 'migrations')); });
+const cfg = (price: number, trial: number) => { raw.prepare(`UPDATE platform_settings SET value=? WHERE key='receipt_price_ugx'`).run(String(price)); raw.prepare(`UPDATE platform_settings SET value=? WHERE key='receipt_free_trial'`).run(String(trial)); };
+before(() => { runMigrations(raw, join(here, '..', '..', '..', 'migrations')); cfg(0, 1000); });
 let n = 0;
 function user() { const id = crypto.randomUUID(); n++; raw.prepare(`INSERT INTO users (id,email,username,full_name,country,referral_code,email_verified_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)`).run(id, `r${n}@t.test`, `rcpt${n}`, 'R', 'UG', `RR${n}`, new Date().toISOString(), new Date().toISOString(), new Date().toISOString()); return id; }
 const input = (over: Record<string, unknown> = {}) => inputSchema.parse({ business: { name: 'Mama Joy Shop', phone: '0700000000' }, currency: 'UGX', items: [{ name: 'Sugar 1kg', qty: 2, unit: 5000 }, { name: 'Soap', qty: 1, unit: 2500 }], ...over });
@@ -55,19 +57,67 @@ test('saved receipts get their own sequential numbers per business owner, and to
   }
 });
 
-test('the receipt price is the admin setting: 0 is free; when set, it is taken from the wallet once; without funds nothing is saved or numbered', async () => {
-  const u = user();
-  assert.equal(await receiptPrice(db), 0);
-  raw.prepare(`UPDATE platform_settings SET value='500' WHERE key='receipt_price_ugx'`).run();
-  assert.equal(await receiptPrice(db), 500);
-  const poor = await createReceipt(db, u, input()); assert.ok('error' in poor && poor.needed === 500 && poor.balance === 0);
-  assert.equal(raw.prepare(`SELECT COUNT(*) c FROM receipts WHERE user_id=?`).get(u)!.c, 0); assert.equal(raw.prepare(`SELECT COUNT(*) c FROM receipt_counters WHERE user_id=?`).get(u)!.c, 0);
+test('receipts are paid by default: a fresh database ships with UGX 500 and 3 free receipts, both admin settings', async () => {
+  const fresh = openDevDb(join(mkdtempSync(join(tmpdir(), 'sb-')), 'fresh.db')); runMigrations(fresh.raw, join(here, '..', '..', '..', 'migrations'));
+  const fdb = fresh.d1 as unknown as D1Database; assert.equal(await receiptPrice(fdb), 500); assert.equal(await receiptTrial(fdb), 3);
+});
+
+test('free trial: the first receipts are free, then payment is required; the fee is only ever taken once', async () => {
+  cfg(500, 2); const u = user();
+  const r1 = await createReceipt(db, u, input()), r2 = await createReceipt(db, u, input());
+  assert.ok('receipt' in r1 && 'receipt' in r2); if ('receipt' in r1) { assert.equal(r1.billing.kind, 'trial'); assert.equal(r1.billing.feeUgx, 0); assert.equal(r1.receipt.feeUgx, 0); }
+  const r3 = await createReceipt(db, u, input()); assert.ok('error' in r3 && r3.error === 'payment_required' && r3.priceUgx === 500);
+  assert.equal(raw.prepare(`SELECT COUNT(*) c FROM receipts WHERE user_id=?`).get(u)!.c, 2); assert.equal(raw.prepare(`SELECT waived FROM receipts WHERE user_id=? LIMIT 1`).get(u)!.waived, 'trial');
+  const b = await billingStatus(db, u, false); assert.deepEqual([b.trialTotal, b.trialUsed, b.trialLeft, b.paymentNeeded, b.priceUgx], [2, 2, 0, true, 500]);
+  cfg(0, 1000);
+});
+
+test('the trial cannot be exceeded by tapping many times at once', async () => {
+  cfg(500, 3); const u = user();
+  const all = await Promise.all(Array.from({ length: 8 }, () => createReceipt(db, u, input())));
+  assert.equal(all.filter((r) => 'receipt' in r).length, 3); assert.equal(all.filter((r) => 'error' in r).length, 5);
+  assert.equal(raw.prepare(`SELECT COUNT(*) c FROM receipts WHERE user_id=?`).get(u)!.c, 3); cfg(0, 1000);
+});
+
+test('admins issue receipts free, without using a trial, whatever the price', async () => {
+  cfg(500, 0); const u = user();
+  for (let i = 0; i < 3; i++) { const r = await createReceipt(db, u, input(), { admin: true }); assert.ok('receipt' in r); if ('receipt' in r) { assert.equal(r.billing.kind, 'admin'); assert.equal(r.receipt.feeUgx, 0); } }
+  assert.equal((await billingStatus(db, u, true)).paymentNeeded, false); assert.equal(raw.prepare(`SELECT trial_used FROM receipt_counters WHERE user_id=?`).get(u)!.trial_used, 0);
+  cfg(0, 1000);
+});
+
+test('with a price and no trial: no payment means no receipt and no number used; the wallet can pay; price 0 means free for all', async () => {
+  cfg(500, 0); const u = user();
+  const none = await createReceipt(db, u, input()); assert.ok('error' in none && none.error === 'payment_required');
+  const poor = await createReceipt(db, u, input(), { payWith: 'wallet' }); assert.ok('error' in poor && poor.error === 'insufficient' && poor.needed === 500 && poor.balance === 0);
+  assert.equal(raw.prepare(`SELECT COUNT(*) c FROM receipts WHERE user_id=?`).get(u)!.c, 0); assert.equal(raw.prepare(`SELECT COUNT(*) c FROM receipt_counters WHERE user_id=? AND last>0`).get(u)!.c, 0);
   await applyMoney(db, { userId: u, amount: 1200, type: 'gift', reference: `t:${u}`, description: 'test top-up' });
-  const ok = await createReceipt(db, u, input()); assert.ok('receipt' in ok);
-  if ('receipt' in ok) { assert.equal(ok.receipt.feeUgx, 500); assert.equal(ok.receipt.number, 'RC-00001'); }
+  const ok = await createReceipt(db, u, input(), { payWith: 'wallet' }); assert.ok('receipt' in ok); if ('receipt' in ok) { assert.equal(ok.billing.kind, 'wallet'); assert.equal(ok.receipt.feeUgx, 500); assert.equal(ok.receipt.number, 'RC-00001'); }
   assert.equal(await moneyBalance(db, u), 700);
-  raw.prepare(`UPDATE platform_settings SET value='0' WHERE key='receipt_price_ugx'`).run();
-  const free = await createReceipt(db, u, input()); assert.ok('receipt' in free); assert.equal(await moneyBalance(db, u), 700);
+  cfg(0, 0); const free = await createReceipt(db, u, input()); assert.ok('receipt' in free); if ('receipt' in free) assert.equal(free.billing.kind, 'free'); assert.equal(await moneyBalance(db, u), 700);
+  cfg(0, 1000);
+});
+
+test('mobile money: an order holds the details, a verified payment issues the receipt exactly once, and a second payment is flagged for refund', async () => {
+  cfg(500, 0); const u = user(), other = user();
+  assert.deepEqual(await createOrder(db, u, input({ business: { name: 'Order Shop' } })).then((o) => ('orderId' in o ? { amountUgx: o.amountUgx } : o)), { amountUgx: 500 });
+  const order = raw.prepare(`SELECT * FROM receipt_orders WHERE user_id=?`).get(u)!; const id = order.id as string;
+  await assert.rejects(() => planReceipt(db, { orderId: id, userId: other }), /Order not found/);                         // nobody else can pay for or see it
+  const plan = await planReceipt(db, { orderId: id, userId: u }); assert.equal(plan.purpose, 'receipt'); assert.equal(plan.amount, 500);
+  assert.deepEqual(await orderStatus(db, u, id), { status: 'awaiting_payment' }); assert.equal(await orderStatus(db, other, id), null);
+  const pay = (n: string) => { const pid = crypto.randomUUID(); raw.prepare(`INSERT INTO direct_payments (id,purpose,user_id,target_id,reference,amount_ugx,phone,status,expires_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(pid, 'receipt', u, id, `DPTEST${n}`, 500, '256771234567', 'pending', new Date(Date.now() + 600_000).toISOString(), new Date().toISOString(), new Date().toISOString()); return raw.prepare(`SELECT * FROM direct_payments WHERE id=?`).get(pid) as unknown as DirectRow; };
+  const p1 = pay('1'); assert.equal(await fulfilReceipt(db, p1, 'successful'), 'credited');
+  const [a, b] = await Promise.all([issueOrder(db, id), issueOrder(db, id)]);                                             // two pages polling at once
+  const got = [a, b].find((x) => x.receipt)!; assert.equal(got.status === 'issued' || a.status === 'issued' || b.status === 'issued', true);
+  const rows = raw.prepare(`SELECT id,fee_ugx,waived,order_id FROM receipts WHERE user_id=?`).all(u) as any[]; assert.equal(rows.length, 1); assert.equal(rows[0].fee_ugx, 500); assert.equal(rows[0].waived, null); assert.equal(rows[0].order_id, id);
+  const again = await orderStatus(db, u, id) as any; assert.equal(again.status, 'issued'); assert.equal(again.receipt.id, rows[0].id);
+  const p2 = pay('2'); assert.equal(await fulfilReceipt(db, p2, 'successful'), 'not_eligible'); assert.equal((raw.prepare(`SELECT needs_review FROM direct_payments WHERE id=?`).get(p2.id) as any).needs_review, 1);
+  cfg(0, 1000);
+});
+
+test('an order is refused when no payment is needed (trial left, or free)', async () => {
+  cfg(500, 3); const u = user(); assert.deepEqual(await createOrder(db, u, input()), { error: 'not_needed' });
+  cfg(0, 0); assert.deepEqual(await createOrder(db, u, input()), { error: 'not_needed' }); cfg(0, 1000);
 });
 
 test('voiding keeps the receipt and its number, needs the owner, and happens once', async () => {
