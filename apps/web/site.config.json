@@ -299,6 +299,49 @@
       "h1": "Verify a receipt",
       "summary": "Check a receipt code.",
       "noindex": true
+    },
+    {
+      "path": "/documents",
+      "title": "Digital stamps, invoices, quotations and certificates",
+      "description": "Make a digital business stamp, invoices, quotations and certificates with QR verification. Print, save as PDF or share on WhatsApp.",
+      "h1": "Stamps, invoices, quotations and certificates",
+      "summary": "Professional business documents with your own stamp and signature, and a QR code anyone can check."
+    },
+    {
+      "path": "/documents/stamp",
+      "title": "Digital business stamp generator",
+      "description": "Design a round, oval, square or rectangular business stamp with your name, registration details and logo. Download a transparent PNG or PDF.",
+      "h1": "Digital business stamp generator",
+      "summary": "Design a business stamp and download it as a transparent PNG."
+    },
+    {
+      "path": "/documents/invoice",
+      "title": "Invoice generator with stamp and QR verification",
+      "description": "Make numbered invoices with automatic totals, tax, discounts, payment instructions, your stamp and signature. Print or save as PDF.",
+      "h1": "Invoice generator",
+      "summary": "Numbered invoices with totals, tax, stamp, signature and a verification QR code."
+    },
+    {
+      "path": "/documents/quotation",
+      "title": "Quotation generator with validity period",
+      "description": "Make professional quotations with prices, validity period and terms, and turn an accepted quotation into an invoice.",
+      "h1": "Quotation generator",
+      "summary": "Professional quotations that turn into invoices when accepted."
+    },
+    {
+      "path": "/documents/certificate",
+      "title": "Certificate generator with QR verification and bulk upload",
+      "description": "Make certificates of completion, participation, achievement and appreciation with a QR code. Issue many at once from a CSV list.",
+      "h1": "Certificate generator",
+      "summary": "Certificates with unique numbers and QR verification, one at a time or from a list."
+    },
+    {
+      "path": "/verify",
+      "title": "Verify a document",
+      "description": "Check that an invoice, quotation, certificate or receipt was issued through VIRAL BOOST and is still valid.",
+      "h1": "Verify a document",
+      "summary": "Check a document code.",
+      "noindex": true
     }
   ]
 }

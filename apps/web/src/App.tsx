@@ -49,6 +49,9 @@ const MyCampaigns = page(() => import('./pages/MyCampaigns')), CampaignForm = pa
 const CampaignReview = page(() => import('./pages/MyCampaigns'), 'CampaignReview');
 const VideoHome = page(() => import('./pages/public/Video'), 'VideoHome'), VideoSeg = page(() => import('./pages/public/Video'), 'VideoSeg'), VideoWatch = page(() => import('./pages/public/Video'), 'VideoWatch');
 const VideoSearch = page(() => import('./pages/public/Video'), 'VideoSearch'), VideoChannel = page(() => import('./pages/public/Video'), 'VideoChannel'), VideoDownload = page(() => import('./pages/public/Video'), 'VideoDownload');
+const DocsHub = page(() => import('./pages/public/Docs'), 'default'), DocsHubInApp = page(() => import('./pages/public/Docs'), 'DocsHubInApp'), DocPage = page(() => import('./pages/public/Docs'), 'DocPage'), DocVerify = page(() => import('./pages/public/Docs'), 'DocVerify');
+const StampPage = page(() => import('./pages/public/Docs'), 'StampPage'), InvoicePage = page(() => import('./pages/public/Docs'), 'InvoicePage'), QuotationPage = page(() => import('./pages/public/Docs'), 'QuotationPage'), CertificatePage = page(() => import('./pages/public/Docs'), 'CertificatePage');
+const StampPageInApp = page(() => import('./pages/public/Docs'), 'StampPageInApp'), InvoicePageInApp = page(() => import('./pages/public/Docs'), 'InvoicePageInApp'), QuotationPageInApp = page(() => import('./pages/public/Docs'), 'QuotationPageInApp'), CertificatePageInApp = page(() => import('./pages/public/Docs'), 'CertificatePageInApp');
 const ReceiptsPage = page(() => import('./pages/public/Receipts'), 'default'), ReceiptVerify = page(() => import('./pages/public/Receipts'), 'ReceiptVerify'), ReceiptsInApp = page(() => import('./pages/public/Receipts'), 'ReceiptsInApp');
 const PublicSongs = page(() => import('./pages/public/Songs'));
 const PublicSong = page(() => import('./pages/public/Song')), PublicItem = page(() => import('./pages/public/Item'));
@@ -76,6 +79,13 @@ export default function App() {
           <Route path="/contact" element={<Contact />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/privacy" element={<Privacy />} />
+          <Route path="/documents" element={<DocsHub />} />
+          <Route path="/documents/stamp" element={<StampPage />} />
+          <Route path="/documents/invoice" element={<InvoicePage />} />
+          <Route path="/documents/quotation" element={<QuotationPage />} />
+          <Route path="/documents/certificate" element={<CertificatePage />} />
+          <Route path="/verify" element={<DocVerify />} />
+          <Route path="/verify/:code" element={<DocVerify />} />
           <Route path="/receipts" element={<ReceiptsPage />} />
           <Route path="/receipts/verify" element={<ReceiptVerify />} />
           <Route path="/receipts/verify/:code" element={<ReceiptVerify />} />
@@ -139,6 +149,12 @@ export default function App() {
           <Route path="/sms" element={<BulkSms />} />
           <Route path="/gigs-home" element={<GigsHub />} />
           <Route path="/my-receipts" element={<ReceiptsInApp />} />
+          <Route path="/my-documents" element={<DocsHubInApp />} />
+          <Route path="/my-documents/stamp" element={<StampPageInApp />} />
+          <Route path="/my-documents/invoice" element={<InvoicePageInApp />} />
+          <Route path="/my-documents/quotation" element={<QuotationPageInApp />} />
+          <Route path="/my-documents/certificate" element={<CertificatePageInApp />} />
+          <Route path="/my-documents/:id" element={<DocPage />} />
           <Route path="/post-service" element={<ServiceNew />} />
           <Route path="/edit-service/:id" element={<ServiceNew />} />
           <Route path="/my-services" element={<MyServices />} />

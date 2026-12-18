@@ -139,6 +139,11 @@ const SETTINGS: Record<string, z.ZodTypeAny> = {
   sms_sender_id: z.string().regex(/^[A-Za-z0-9]{3,11}$/),                // sender name shown on phones; must exist in the EgoSMS account
   receipt_free_trial: z.number().int().min(0).max(1000),                 // free receipts each new account can issue before paying. Admins always issue free.
   receipt_price_ugx: z.number().int().min(0).max(50_000),               // price of issuing ONE receipt (paid by mobile money or wallet) once the free trial is used, UGX. 0 = free for everyone.
+  doc_free_trial: z.number().int().min(0).max(1000),                     // free invoices, quotations and certificates each new account gets (one shared allowance). Admins always issue free.
+  doc_price_invoice_ugx: z.number().int().min(0).max(100_000),           // price of ONE invoice from the wallet once the free allowance is used, UGX. 0 = free.
+  doc_price_quotation_ugx: z.number().int().min(0).max(100_000),         // price of ONE quotation (and of turning a quotation into an invoice, which is an invoice), UGX
+  doc_price_certificate_ugx: z.number().int().min(0).max(100_000),       // price of ONE certificate; a bulk run is charged per certificate, UGX
+  doc_disabled_templates: z.array(z.string().regex(/^[a-z0-9-]{1,30}$/)).max(40),   // template ids switched off, e.g. ["cert-bold","stamp-events"]. Ids are listed in Admin > Documents.
   min_withdrawal_ugx: z.number().int().min(1000).max(1_000_000),
   social_enabled_platforms: z.array(z.enum(['youtube', 'x', 'facebook', 'instagram', 'tiktok'])).max(5),   // switch each integration on after its app is approved
 };

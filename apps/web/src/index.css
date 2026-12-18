@@ -52,4 +52,10 @@
   body.print-receipt #receipt-print-root { display: block !important; }
   body.print-receipt #receipt-print-root > div { margin: 0 auto !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
   body.print-receipt { background: #fff !important; }
+  /* Business documents (Docs.tsx): same idea, for invoices, quotations, certificates and stamps */
+  body.print-doc > *:not(#doc-print-root) { display: none !important; }
+  body.print-doc #doc-print-root { display: block !important; }
+  body.print-doc #doc-print-root > div { margin: 0 auto !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; max-width: none !important; }
+  body.print-doc { background: #fff !important; }
+  body.print-doc #doc-print-root svg { display: block; width: 100%; height: auto; }
 }

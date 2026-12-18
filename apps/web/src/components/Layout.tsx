@@ -6,7 +6,7 @@ import { useLogout } from '../lib/auth';
 import { useSeo } from '../seo/useSeo';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
-import { Bag, Bell, Briefcase, Compass, Home, Logout, Megaphone, MusicWave, Receipt } from './Icons';
+import { Bag, Bell, Briefcase, Compass, Home, Logout, Megaphone, MusicWave, Docs } from './Icons';
 import { usePlayer } from '../lib/player';
 import { PlayerBar } from './PlayerBar';
 
@@ -28,7 +28,7 @@ function Shell() {
   const unread = n.data?.notifications.filter((x) => !x.read).length ?? 0;
   const items: Item[] = [
     { to: '/dashboard', label: 'Home', Icon: Home }, { to: '/discover', label: 'Discover', Icon: Compass }, { to: '/music', label: 'Music', Icon: MusicWave },
-    { to: '/market', label: 'Market', Icon: Bag }, { to: '/gigs-home', label: 'Gigs', Icon: Briefcase }, { to: '/campaigns', label: 'Promote', Icon: Megaphone }, { to: '/my-receipts', label: 'Receipts', Icon: Receipt }, { to: '/notifications', label: 'Alerts', Icon: Bell, badge: unread },
+    { to: '/market', label: 'Market', Icon: Bag }, { to: '/gigs-home', label: 'Gigs', Icon: Briefcase }, { to: '/campaigns', label: 'Promote', Icon: Megaphone }, { to: '/my-documents', label: 'Docs', Icon: Docs }, { to: '/notifications', label: 'Alerts', Icon: Bell, badge: unread },
   ];
   return (
     <div className={`mx-auto min-h-screen max-w-2xl ${current ? 'pb-48' : 'pb-28'}`}><a href="#main" className="skip-link">Skip to content</a>
