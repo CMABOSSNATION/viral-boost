@@ -24,7 +24,7 @@ export default function DocsHub({ inApp = false }: { inApp?: boolean }) {
   useSeo('/documents', inApp ? { noindex: true } : undefined);
   const { loggedIn } = useAuthed(); const cfg = useDocConfig(); const bill = useBilling(loggedIn); const b = inApp ? '/my-documents' : '/documents';
   const p = cfg.data?.prices; const trial = cfg.data?.trialTotal ?? 0;
-  const cost = p ? `Your first ${trial} documents are free. After that ${p.invoice === p.quotation && p.quotation === p.certificate ? `each costs ${ugx(p.invoice)}` : `an invoice costs ${ugx(p.invoice)}, a quotation ${ugx(p.quotation)} and a certificate ${ugx(p.certificate)}`}, paid from your wallet. The stamp generator is free.` : '';
+  const cost = p ? `${trial > 0 ? `Your first ${trial} documents are free. After that ` : `Prices: `}${p.invoice === p.quotation && p.quotation === p.certificate ? `each costs ${ugx(p.invoice)}` : `an invoice costs ${ugx(p.invoice)}, a quotation ${ugx(p.quotation)} and a certificate ${ugx(p.certificate)}`}, paid from your wallet. The stamp generator is free.` : '';
   return (
     <div className="wrap py-8">
       <h1 className="font-display text-3xl font-extrabold sm:text-4xl">{inApp ? 'Business documents' : 'Stamps, invoices, quotations and certificates'}</h1>
