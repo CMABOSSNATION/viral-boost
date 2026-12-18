@@ -17,6 +17,13 @@ const PUBLIC = (s: number) => ({ 'Cache-Control': `public, max-age=${s}` });
 const guard = (fn: (c: C) => Promise<Response>) => async (c: C) => {
   try { return await fn(c); } catch (e) { if (e instanceof VideoError) return c.json({ error: e.message, code: e.code }, e.status as 400 | 404 | 429 | 502 | 503); throw e; }
 };
+/** A cheap limit that lives in the Worker's memory and writes nothing to the database. Used for cached read pages, so browsing never costs a D1 write. */
+const soft = new Map<string, { n: number; until: number }>();
+async function softLimit(c: C, kind: string, max: number, windowSec: number) {
+  const key = `${kind}:${await ipHash(c)}`; const now = Date.now(); const e = soft.get(key);
+  if (!e || e.until <= now) { if (soft.size > 5000) soft.clear(); soft.set(key, { n: 1, until: now + windowSec * 1000 }); return; }
+  if (++e.n > max) throw new VideoError(429, 'quota', 'Too many requests. Please slow down for a moment.');
+}
 async function limit(c: C, kind: string, max: number, windowSec: number) {
   if (!(await rateLimit(c.env.DB, `vid:${kind}:${await ipHash(c)}`, max, windowSec))) throw new VideoError(429, 'quota', 'Too many requests. Please slow down for a moment.');
 }
@@ -55,7 +62,7 @@ export async function buildHome(env: Env) {
 }
 
 export const cachedHome = (env: Env) => memo('home-v1', 600, () => buildHome(env));
-videoRoutes.get('/home', guard(async (c) => { await limit(c, 'read', 120, 60); return c.json(await cachedHome(c.env), 200, PUBLIC(300)); }));
+videoRoutes.get('/home', guard(async (c) => { await softLimit(c, 'read', 120, 60); return c.json(await cachedHome(c.env), 200, PUBLIC(300)); }));
 
 /** One page of a category: YouTube's own most-popular chart for the country (Uganda by default), with a fallback when YouTube has no chart there. */
 export async function categoryItems(env: Env, cat: { slug: string; ytId?: string }, region: string, pageToken?: string) {
@@ -69,13 +76,13 @@ export async function categoryItems(env: Env, cat: { slug: string; ytId?: string
 }
 
 videoRoutes.get('/teaser', guard(async (c) => {
-  await limit(c, 'read', 120, 60);
+  await softLimit(c, 'read', 120, 60);
   const t = (await cachedHome(c.env)).sections.find((x) => x.slug === 'trending');
   return c.json({ label: t?.regionLabel ?? '', videos: (t?.videos ?? []).slice(0, 4) }, 200, PUBLIC(300));
 }));
 
 videoRoutes.get('/list/:slug', guard(async (c) => {
-  await limit(c, 'read', 120, 60);
+  await softLimit(c, 'read', 120, 60);
   const cat = categoryOf(c.req.param('slug') ?? ''); if (!cat) throw new VideoError(404, 'not_found', 'Unknown category');
   const tok = c.req.query('page'); const r = await categoryItems(c.env, cat, cleanRegion(c.req.query('region')), isPageToken(tok) ? tok : undefined);
   await keep(rememberVideos(c.env.DB, r.items, cat.slug));
@@ -112,7 +119,7 @@ export async function buildWatch(env: Env, id: string) {
 }
 
 videoRoutes.get('/watch/:id', guard(async (c) => {
-  await limit(c, 'read', 120, 60);
+  await softLimit(c, 'read', 120, 60);
   const id = c.req.param('id'); if (!isVideoId(id)) throw new VideoError(400, 'bad_request', 'Not a video id');
   const w = await buildWatch(c.env, id);
   await keep(rememberVideos(c.env.DB, [w.video, ...w.related], undefined)); if (w.channel) await keep(rememberChannels(c.env.DB, [w.channel]));
@@ -123,7 +130,7 @@ videoRoutes.get('/watch/:id', guard(async (c) => {
 }));
 
 videoRoutes.get('/channel/:id', guard(async (c) => {
-  await limit(c, 'read', 120, 60);
+  await softLimit(c, 'read', 120, 60);
   const id = c.req.param('id'); if (!isChannelId(id)) throw new VideoError(400, 'bad_request', 'Not a channel id');
   const tok = c.req.query('page'); const pageToken = isPageToken(tok) ? tok : undefined;
   const [channel] = await getChannels(c.env, [id]); if (!channel) throw new VideoError(404, 'not_found', 'This channel is not available.');
@@ -147,7 +154,8 @@ videoRoutes.get('/resolve', guard(async (c) => {
 
 /** Stream an authorised file. The file name must be one the source itself listed, and the host must be on the allow-list. */
 const serveFile = (inline: boolean) => guard(async (c) => {
-  await limit(c, inline ? 'stream' : 'file', inline ? 400 : 15, 3600);
+  const range = c.req.header('Range');                             // a player asks for many pieces of one file: only the first piece counts against the limit
+  if (!(inline && range && !/^bytes=0-/.test(range))) await limit(c, inline ? 'stream' : 'file', inline ? 60 : 15, 3600);
   const source = c.req.param('source') as SourceKind; if (source !== 'archive' && source !== 'commons') throw new VideoError(404, 'not_found', 'Unknown source');
   const name = c.req.query('name') ?? ''; if (!name || name.length > 300) throw new VideoError(400, 'bad_request', 'Missing file name');
   const found = await lookupAuthorised(source, c.req.param('id') ?? '');

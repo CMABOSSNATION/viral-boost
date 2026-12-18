@@ -145,3 +145,16 @@ test('RSS feed: every item links to our own watch page, text is escaped, nothing
   assert.equal((xml.match(/<pubDate>/g) ?? []).length, 1);                                   // an item with no known date gets no made-up date
   assert.match(xml, /rel="self"/); assert.equal((xml.match(/<item>/g) ?? []).length, 2);
 });
+
+test('the database is only written when needed: videos already held and fresh are not rewritten, stale ones are refreshed', async () => {
+  const v = mapVideo({ ...raw1, id: 'BBBBBBBBBBB' })!;
+  await rememberVideos(db, [v], 'music');
+  const before = raw.prepare(`SELECT fetched_at, first_seen_at FROM video_pages WHERE id=?`).get(v.id) as any;
+  await new Promise((r) => setTimeout(r, 15));
+  await rememberVideos(db, [v, v], 'music');                                                           // seen again straight away: nothing written
+  assert.equal((raw.prepare(`SELECT fetched_at FROM video_pages WHERE id=?`).get(v.id) as any).fetched_at, before.fetched_at);
+  raw.prepare(`UPDATE video_pages SET fetched_at=? WHERE id=?`).run(new Date(Date.now() - 4 * 86400_000).toISOString(), v.id);
+  await rememberVideos(db, [{ ...v, title: 'Changed title here' }], 'music');                         // older than 3 days: refreshed, and first_seen_at is kept
+  const after = raw.prepare(`SELECT title, fetched_at, first_seen_at FROM video_pages WHERE id=?`).get(v.id) as any;
+  assert.equal(after.title, 'Changed title here'); assert.ok(after.fetched_at > before.fetched_at); assert.equal(after.first_seen_at, before.first_seen_at);
+});
