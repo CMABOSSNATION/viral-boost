@@ -45,9 +45,11 @@
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
 
-/* Receipts: when printing, show only the receipt (the paper size comes from the @page rule that printReceipt adds). */
+/* Receipts: the printable copy sits directly in the body. On screen it is hidden; when printing, everything else is removed so only the receipt is on the page (the paper size comes from the @page rule that printReceipt adds). */
+#receipt-print-root { display: none; }
 @media print {
-  body.print-receipt * { visibility: hidden !important; }
-  body.print-receipt #receipt-print, body.print-receipt #receipt-print * { visibility: visible !important; }
-  body.print-receipt #receipt-print { position: absolute; left: 0; top: 0; width: 100% !important; max-width: none !important; margin: 0 !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+  body.print-receipt > *:not(#receipt-print-root) { display: none !important; }
+  body.print-receipt #receipt-print-root { display: block !important; }
+  body.print-receipt #receipt-print-root > div { margin: 0 auto !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+  body.print-receipt { background: #fff !important; }
 }

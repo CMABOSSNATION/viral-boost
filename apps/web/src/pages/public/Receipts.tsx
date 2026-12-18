@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../lib/api';
@@ -221,6 +222,8 @@ function Done({ doc, saved, price, loggedIn, saving, err, onSave, onEdit, onNew 
       </div>
       <p className="mb-3 text-xs text-slate-500">To get a PDF, choose Print and then &ldquo;Save as PDF&rdquo; as the printer.</p>
       <ReceiptView r={doc} size={size} verifyUrl={verify} />
+      {/* The copy that is printed: placed directly in the page body so nothing else takes up space and no blank page follows it */}
+      {createPortal(<div id="receipt-print-root"><ReceiptView r={doc} size={size} verifyUrl={verify} printCopy /></div>, document.body)}
       {err && <p role="alert" className="mx-auto mt-3 max-w-[640px] rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{err}{/Top up/.test(err) && <> <Link className="underline" to="/wallet">Open wallet</Link></>}</p>}
       <div className="mx-auto mt-4 flex max-w-[640px] flex-wrap items-center gap-2">
         {saved ? <p className="rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">Issued as {doc.number}</p>
