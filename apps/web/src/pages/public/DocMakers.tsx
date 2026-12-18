@@ -14,7 +14,7 @@ import {
 const RECEIPT_BIZ = 'vbr.business.v1.biz';          // the Receipts tool's saved business details: shared so nobody types them twice
 const BIZ = 'vbd.biz.v1', STAMP_DRAFT = 'vbd.stamp.v1';
 const EMPTY_BIZ: Biz = { name: '', address: '', phone: '', email: '', taxId: '', website: '', logo: '', signature: '', signatory: '', signatoryTitle: '' };
-const clean = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined && v !== null)) as Partial<T>;
+const clean = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined && v !== null)) as Partial<T>;
 const Field = ({ id, label, children, wide }: { id: string; label: string; children: React.ReactNode; wide?: boolean }) => <div className={wide ? 'sm:col-span-2' : ''}><label className={lab} htmlFor={id}>{label}</label>{children}</div>;
 const Err = ({ e }: { e: unknown }) => e ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-200">{(e as Error).message}{(e as ApiError).status === 402 && <> <Link to="/shop" className="font-semibold underline">Add money</Link></>}</p> : null;
 const base = (inApp: boolean) => (inApp ? '/my-documents' : '/documents');
