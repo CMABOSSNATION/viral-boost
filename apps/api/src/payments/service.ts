@@ -5,6 +5,7 @@ import { notify } from '../lib/notify';
 import { ORDER_PLAN_ID, fulfillOrderPayment, cancelOrderForPayment } from '../market/orders';
 import { normalizeUgPhone, maskPhone } from './phone';
 import { processDirectWebhook } from './direct';
+import { processCardWebhook, reconcileCards } from '../cards/service';
 
 export class PaymentError extends Error {
   constructor(public status: number, message: string, public paymentId?: string) { super(message); }
@@ -214,7 +215,8 @@ export async function reconcileBatch(env: PaymentEnv, limit = 3) {
      ORDER BY COALESCE(last_checked_at,'') ASC LIMIT ?5`,
   ).bind(t20, t30, t120, day, limit).all<{ id: string }>();
   for (const r of results) await refreshPayment(env, r.id);
-  return results.length;
+  const cards = await reconcileCards(env, 2);
+  return results.length + cards;
 }
 
 // ───────────────────────── webhook ─────────────────────────
@@ -238,6 +240,8 @@ export async function processWebhook(env: PaymentEnv, rawBody: string, headers: 
   if (!p) {
     const direct = await processDirectWebhook(env, v.reference!, ev!.id);      // a gift / campaign / boost paid straight from mobile money
     if (direct) return direct;
+    const card = await processCardWebhook(env, v.reference!, ev!.id);          // a Visa / Mastercard top-up
+    if (card) return card;
     await db.prepare(`UPDATE payment_webhook_events SET outcome='unknown_reference' WHERE id=?`).bind(ev!.id).run();
     return { status: 200, body: { received: true } };
   }

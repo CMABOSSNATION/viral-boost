@@ -47,6 +47,7 @@ import { reconcileSms, purgeSms } from './sms/orders';
 import { videoRoutes } from './video/routes';
 import { receiptRoutes } from './receipts/routes';
 import { docRoutes, adminDocRoutes } from './docs/routes';
+import { cardRoutes, adminCardRoutes } from './cards/routes';
 import { videoPages } from './video/pages';
 import { purgeVideoCache } from './video/store';
 
@@ -61,6 +62,8 @@ app.route('/api', walletRoutes);
 app.route('/api/payments', paymentRoutes);
 app.route('/api/pay', directPayRoutes);                         // gifts (no account needed), campaign and boost paid straight from mobile money
 app.route('/api/admin/direct-payments', adminDirectPayRoutes);
+app.route('/api/cards', cardRoutes);                            // Visa / Mastercard top-ups (off until an admin enables them)
+app.route('/api/admin/cards', adminCardRoutes);
 app.route('/api/docs', docRoutes);                              // stamps, invoices, quotations, certificates and verification
 app.route('/api/admin/docs', adminDocRoutes);
 app.route('/api/receipts', receiptRoutes);                      // receipts: saved history, reports, verification, admin-set price

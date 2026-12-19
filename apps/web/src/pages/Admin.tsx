@@ -4,6 +4,7 @@ import AdminMarket from './AdminMarket';
 import AdminCasting from './AdminCasting';
 import AdminGigs from './AdminGigs';
 import AdminDocs from './AdminDocs';
+import AdminCards from './AdminCards';
 import { AdminOrders, AdminWithdrawals } from './AdminMoney';
 import { Navigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -12,7 +13,7 @@ import { useMe } from '../lib/auth';
 import { btn, btn2, card, input, ugx, when } from '../lib/ui';
 import { COLORS, TrendChart } from '../components/Charts';
 
-const TABS = ['Overview', 'Inbox', 'Users', 'Flags', 'Campaigns', 'Reports', 'Referrals', 'Surveys', 'Add-money', 'Rewards', 'Plans', 'Settings', 'Payments', 'Wallets', 'Artists', 'Music', 'Casting', 'Gigs', 'Documents', 'Market', 'Orders', 'Withdrawals'] as const;
+const TABS = ['Overview', 'Inbox', 'Users', 'Flags', 'Campaigns', 'Reports', 'Referrals', 'Surveys', 'Add-money', 'Rewards', 'Plans', 'Settings', 'Payments', 'Wallets', 'Artists', 'Music', 'Casting', 'Gigs', 'Documents', 'Cards', 'Market', 'Orders', 'Withdrawals'] as const;
 type Tab = (typeof TABS)[number];
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Network error');
 
@@ -26,7 +27,7 @@ export default function Admin() {
         {TABS.map((t) => <button key={t} onClick={() => setTab(t)} className={`shrink-0 rounded-full px-4 py-2 text-sm ${tab === t ? 'bg-brand-600 text-white' : 'border border-slate-300 dark:border-slate-700'}`}>{t}</button>)}
       </div>
       {tab === 'Overview' && <Overview />}{tab === 'Inbox' && <InboxAdmin />}{tab === 'Surveys' && <SurveysAdmin />}{tab === 'Users' && <UsersAdmin />}{tab === 'Flags' && <FlagsAdmin />}{tab === 'Plans' && <PlansAdmin />}{tab === 'Campaigns' && <CampaignsAdmin />}{tab === 'Reports' && <ReportsAdmin />}{tab === 'Referrals' && <ReferralsAdmin />}{tab === 'Add-money' && <Packages />}{tab === 'Rewards' && <Rewards />}
-      {tab === 'Settings' && <Settings />}{tab === 'Payments' && <Payments />}{tab === 'Wallets' && <Coins />}{tab === 'Artists' && <AdminArtists />}{tab === 'Music' && <AdminMusic />}{tab === 'Casting' && <AdminCasting />}{tab === 'Gigs' && <AdminGigs />}{tab === 'Documents' && <AdminDocs />}{tab === 'Market' && <AdminMarket />}{tab === 'Orders' && <AdminOrders />}{tab === 'Withdrawals' && <AdminWithdrawals />}
+      {tab === 'Settings' && <Settings />}{tab === 'Payments' && <Payments />}{tab === 'Wallets' && <Coins />}{tab === 'Artists' && <AdminArtists />}{tab === 'Music' && <AdminMusic />}{tab === 'Casting' && <AdminCasting />}{tab === 'Gigs' && <AdminGigs />}{tab === 'Documents' && <AdminDocs />}{tab === 'Cards' && <AdminCards />}{tab === 'Market' && <AdminMarket />}{tab === 'Orders' && <AdminOrders />}{tab === 'Withdrawals' && <AdminWithdrawals />}
     </div>
   );
 }

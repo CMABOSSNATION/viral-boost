@@ -52,6 +52,7 @@ const VideoSearch = page(() => import('./pages/public/Video'), 'VideoSearch'), V
 const DocsHub = page(() => import('./pages/public/Docs'), 'default'), DocsHubInApp = page(() => import('./pages/public/Docs'), 'DocsHubInApp'), DocPage = page(() => import('./pages/public/Docs'), 'DocPage'), DocVerify = page(() => import('./pages/public/Docs'), 'DocVerify');
 const StampPage = page(() => import('./pages/public/Docs'), 'StampPage'), InvoicePage = page(() => import('./pages/public/Docs'), 'InvoicePage'), QuotationPage = page(() => import('./pages/public/Docs'), 'QuotationPage'), CertificatePage = page(() => import('./pages/public/Docs'), 'CertificatePage');
 const StampPageInApp = page(() => import('./pages/public/Docs'), 'StampPageInApp'), InvoicePageInApp = page(() => import('./pages/public/Docs'), 'InvoicePageInApp'), QuotationPageInApp = page(() => import('./pages/public/Docs'), 'QuotationPageInApp'), CertificatePageInApp = page(() => import('./pages/public/Docs'), 'CertificatePageInApp');
+const CardReturn = page(() => import('./pages/CardReturn'), 'default');
 const ReceiptsPage = page(() => import('./pages/public/Receipts'), 'default'), ReceiptVerify = page(() => import('./pages/public/Receipts'), 'ReceiptVerify'), ReceiptsInApp = page(() => import('./pages/public/Receipts'), 'ReceiptsInApp');
 const PublicSongs = page(() => import('./pages/public/Songs'));
 const PublicSong = page(() => import('./pages/public/Song')), PublicItem = page(() => import('./pages/public/Item'));
@@ -149,6 +150,7 @@ export default function App() {
           <Route path="/sms" element={<BulkSms />} />
           <Route path="/gigs-home" element={<GigsHub />} />
           <Route path="/my-receipts" element={<ReceiptsInApp />} />
+          <Route path="/my-card/:id" element={<CardReturn />} />
           <Route path="/my-documents" element={<DocsHubInApp />} />
           <Route path="/my-documents/stamp" element={<StampPageInApp />} />
           <Route path="/my-documents/invoice" element={<InvoicePageInApp />} />

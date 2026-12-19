@@ -1,5 +1,5 @@
 import type {
-  PaymentEnv, PaymentGateway, CollectionRequest, CollectionResult, StatusResult, WebhookVerification, PaymentStatus,
+  CardCheckoutRequest, CardCheckoutResult, PaymentEnv, PaymentGateway, CollectionRequest, CollectionResult, StatusResult, WebhookVerification, PaymentStatus,
 } from './gateway';
 
 /**
@@ -58,6 +58,26 @@ export class LivePayGateway implements PaymentGateway {
       httpStatus: res.status,
       errorMessage: String(body?.error ?? `HTTP ${res.status}`),
     };
+  }
+
+  /**
+   * Card checkout. [UNCONFIRMED] LivePay's public docs list only mobile-money collection; the card endpoint path comes from LivePay support and is
+   * entered by an admin (setting card_checkout_path). The body below is the usual hosted-checkout shape, and the reply must carry a checkout URL
+   * under one of the common names. Anything else fails CLOSED: no URL means no card payment is started and nobody is charged.
+   */
+  async createCardCheckout(req: CardCheckoutRequest): Promise<CardCheckoutResult> {
+    let res: Response;
+    try {
+      res = await fetch(`${this.base()}${req.path}`, {
+        method: 'POST', headers: { ...this.auth(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accountNumber: this.env.LIVEPAY_ACCOUNT_NUMBER, amount: req.amountUsd, currency: 'USD', reference: req.reference, description: req.description, return_url: req.returnUrl, redirect_url: req.returnUrl, callback_url: this.env.LIVEPAY_WEBHOOK_URL, method: 'card' }),
+        signal: AbortSignal.timeout(20_000),
+      });
+    } catch { return { ok: false, ambiguous: true, errorMessage: 'network error or timeout' }; }
+    const body: any = await res.json().catch(() => ({}));
+    const url = body?.checkout_url ?? body?.payment_url ?? body?.payment_link ?? body?.link ?? body?.url ?? body?.data?.checkout_url ?? body?.data?.payment_url ?? body?.data?.url;
+    if (res.ok && typeof url === 'string' && /^https:\/\//.test(url)) return { ok: true, url, providerRef: String(body?.internal_reference ?? body?.data?.internal_reference ?? '') || undefined };
+    return { ok: false, ambiguous: res.status >= 500, errorMessage: String(body?.error ?? body?.message ?? `HTTP ${res.status}`) };
   }
 
   async getStatus(reference: string, currency: string): Promise<StatusResult> {

@@ -40,8 +40,12 @@ export interface WebhookVerification {
   eventKey?: string;
   timestamp?: string;
 }
+export interface CardCheckoutRequest { reference: string; amountUsd: string; description: string; returnUrl: string; path: string }
+export interface CardCheckoutResult { ok: boolean; url?: string; providerRef?: string; errorMessage?: string; ambiguous?: boolean }
 export interface PaymentGateway {
   readonly name: string;
+  /** Hosted card checkout (Visa / Mastercard). The customer types the card on the provider's page, never on ours. Optional: only providers that offer it. */
+  createCardCheckout?(req: CardCheckoutRequest): Promise<CardCheckoutResult>;
   initiateCollection(req: CollectionRequest): Promise<CollectionResult>;
   getStatus(reference: string, currency: string): Promise<StatusResult>;
   verifyWebhook(rawBody: string, headers: Headers): Promise<WebhookVerification>;

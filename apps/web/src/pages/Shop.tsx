@@ -5,6 +5,7 @@ import { useMe } from '../lib/auth';
 import { card, ugx } from '../lib/ui';
 import { PageTitle } from '../components/Ui';
 import { PaymentSheet } from '../components/PaymentSheet';
+import { CardTopUp } from '../components/CardTopUp';
 
 interface Pkg { id: string; name: string; coins: number; bonusCoins: number; discountPercent: number; badge: string | null; priceUgx: number; listPriceUgx: number }
 
@@ -27,6 +28,7 @@ export default function Shop() {
         ))}
       </div>
       <p className="px-1 text-xs text-slate-500">You pay with MTN MoMo or Airtel Money. The full amount goes into your wallet, and you can use it to run campaigns, boost items and gift artists.</p>
+      <CardTopUp />
       {sel && <PaymentSheet key={sel.id} title={`Add ${ugx(sel.priceUgx)}`} amountUgx={sel.priceUgx} endpoint="/payments/purchase" extraBody={{ packageId: sel.id }}
         successText={() => `${ugx(sel.priceUgx)} added to your wallet.`} onClose={() => setSel(null)} />}
     </div>
