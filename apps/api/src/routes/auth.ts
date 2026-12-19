@@ -10,13 +10,12 @@ import { sendEmail } from '../lib/email';
 import { getSetting } from '../lib/settings';
 import { applyLedger } from '../lib/wallet';
 import { notify } from '../lib/notify';
-import { weakPassword } from '../lib/security';
+import { handleProblem, normalizePassword, passwordCandidates, uniqueHandle } from '../lib/accounts';
 
 type Ctx = { Bindings: Env; Variables: { user: SessionUser | null } };
 export const authRoutes = new Hono<Ctx>();
 
 const iso = (d = Date.now()) => new Date(d).toISOString();
-const RESERVED = new Set(['admin', 'administrator', 'support', 'root', 'system', 'socialboost', 'viralboost', 'viral', 'moderator', 'help', 'staff', 'api', 'null']);
 const MSG = {
   generic: 'If that email is registered, we have sent instructions.',
   badLogin: 'Invalid email or password',
@@ -24,9 +23,9 @@ const MSG = {
 
 const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
-  username: z.string().trim().regex(/^[A-Za-z0-9_]{3,20}$/, 'Username: 3-20 letters, numbers or underscore'),
+  username: z.string().min(1).max(80).superRefine((u, ctx) => { const p = handleProblem(u); if (p) ctx.addIssue({ code: 'custom', message: p }); }),   // any characters; repeats allowed (see lib/accounts.ts)
   email: z.string().trim().toLowerCase().email().max(254),
-  password: z.string().min(8, 'Password must be at least 8 characters').max(128),
+  password: z.string().min(6, 'Password must be at least 6 characters').max(256),     // any characters, no composition rules
   country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/),
   phone: z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/, 'Enter a valid phone number'),
   referralCode: z.string().trim().toUpperCase().max(16).optional().or(z.literal('').transform(() => undefined)),
@@ -84,8 +83,6 @@ authRoutes.post('/register', async (c) => {
   const ih = await ipHash(c);
 
   if (!(await rateLimit(db, `reg:${ih}`, 30, 3600))) return c.json({ error: 'Too many sign-ups. Try again later.' }, 429);
-  if (RESERVED.has(d.username.toLowerCase())) return c.json({ error: 'That username is not available' }, 409);
-  { const weak = weakPassword(d.password, { email: d.email, username: d.username }); if (weak) return c.json({ error: weak }, 400); }
   const countries = await getSetting<string[]>(db, 'supported_countries', []);
   if (countries.length && !countries.includes(d.country)) return c.json({ error: 'Registration is not open in your country yet' }, 400);
 
@@ -102,19 +99,23 @@ authRoutes.post('/register', async (c) => {
   }
 
   const id = crypto.randomUUID(); const now = iso();
-  const passwordHash = await hashPassword(d.password);
-  try {
+  const passwordHash = await hashPassword(normalizePassword(d.password));
+  let username = await uniqueHandle(db, d.username);      // a taken name is not an error: the person gets the name with a few digits
+  for (let attempt = 0; ; attempt++) try {
     await db.batch([
       db.prepare(`INSERT INTO users (id,email,password_hash,username,full_name,country,phone,account_type,referral_code,referred_by,signup_ip_hash,signup_ua_hash,created_at,updated_at,email_canonical,phone_norm)
                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-        .bind(id, d.email, passwordHash, d.username.toLowerCase(), d.fullName, d.country, d.phone, d.accountType,
+        .bind(id, d.email, passwordHash, username, d.fullName, d.country, d.phone, d.accountType,
               randomCode(8), referrerId, ih, (await sha256Hex(c.req.header('User-Agent') ?? '')).slice(0, 32), now, now, emailKey, phoneNorm),
       db.prepare(`INSERT INTO user_profiles (user_id, updated_at) VALUES (?,?)`).bind(id, now),
       db.prepare(`INSERT OR IGNORE INTO wallets (user_id,balance,updated_at) VALUES (?,0,?)`).bind(id, now),
       ...(referrerId ? [db.prepare(`INSERT INTO referrals (id,referrer_id,referred_id,created_at) VALUES (?,?,?,?)`).bind(crypto.randomUUID(), referrerId, id, now)] : []),
     ]);
+    break;
   } catch (e: any) {
-    if (String(e?.message).includes('UNIQUE')) return c.json({ error: 'That email, phone number or username is already in use.' }, 409);
+    const m = String(e?.message);
+    if (m.includes('users.username') && attempt < 3) { username = await uniqueHandle(db, d.username); continue; }   // someone took it a moment ago: pick another number
+    if (m.includes('UNIQUE')) return c.json({ error: 'That email or phone number is already in use.' }, 409);
     throw e;
   }
 
@@ -125,7 +126,7 @@ authRoutes.post('/register', async (c) => {
 
 // ── login / logout ──
 authRoutes.post('/login', async (c) => {
-  const body = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(1).max(128) })
+  const body = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(1).max(256) })
     .safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: MSG.badLogin }, 401);
   const { email, password } = body.data; const db = c.env.DB;
@@ -135,7 +136,8 @@ authRoutes.post('/login', async (c) => {
     return c.json({ error: 'Too many wrong passwords. Wait 10 minutes, or tap "Forgot password?".' }, 429);
 
   const u = await db.prepare(`SELECT * FROM users WHERE email=?`).bind(email).first<any>();
-  const ok = await verifyPassword(password, u?.password_hash ?? null);
+  let ok = false;      // the normalised form first, then exactly as typed (accounts made before this change were hashed as typed)
+  for (const candidate of passwordCandidates(password)) { ok = await verifyPassword(candidate, u?.password_hash ?? null); if (ok) break; }
   if (!u || !ok) {
     await rateLimit(db, `loginfail:ip:${ih}`, 100, 600); await rateLimit(db, `loginfail:em:${email}`, 10, 600);
     return c.json({ error: MSG.badLogin }, 401);
@@ -212,17 +214,16 @@ authRoutes.post('/forgot-password', async (c) => {
 });
 
 authRoutes.post('/reset-password', async (c) => {
-  const body = z.object({ token: z.string().min(20).max(100), password: z.string().min(8, 'Password must be at least 8 characters').max(128) })
+  const body = z.object({ token: z.string().min(20).max(100), password: z.string().min(6, 'Password must be at least 6 characters').max(256) })
     .safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: body.error.issues[0]?.message ?? 'Invalid request' }, 400);
-  { const weak = weakPassword(body.data.password); if (weak) return c.json({ error: weak }, 400); }
   const db = c.env.DB;
   if (!(await rateLimit(db, `reset:${await ipHash(c)}`, 10, 900))) return c.json({ error: 'Too many attempts' }, 429);
   const now = iso();
   const r = await db.prepare(`SELECT id,user_id FROM password_resets WHERE token_hash=? AND used_at IS NULL AND expires_at>?`)
     .bind(await sha256Hex(body.data.token), now).first<{ id: string; user_id: string }>();
   if (!r) return c.json({ error: 'This link is invalid or has expired' }, 400);
-  const hash = await hashPassword(body.data.password);
+  const hash = await hashPassword(normalizePassword(body.data.password));
   await db.batch([
     db.prepare(`UPDATE password_resets SET used_at=? WHERE id=? AND used_at IS NULL`).bind(now, r.id),
     db.prepare(`UPDATE users SET password_hash=?, updated_at=? WHERE id=?`).bind(hash, now, r.user_id),
@@ -246,7 +247,7 @@ const patchSchema = z.object({
   fullName: z.string().trim().min(2).max(80).optional(),
   country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/).optional(),
   language: z.string().trim().regex(/^[a-z]{2}(-[A-Z]{2})?$/).optional(),
-  username: z.string().trim().regex(/^[A-Za-z0-9_]{3,20}$/).optional(),
+  username: z.string().min(1).max(80).superRefine((u, ctx) => { const p = handleProblem(u); if (p) ctx.addIssue({ code: 'custom', message: p }); }).optional(),
   notificationPrefs: z.object({ email: z.boolean(), inApp: z.boolean(), marketing: z.boolean() }).optional(),
 });
 authRoutes.patch('/me', requireAuth, async (c) => {
@@ -254,9 +255,8 @@ authRoutes.patch('/me', requireAuth, async (c) => {
   if (!p.success) return c.json({ error: 'Invalid request' }, 400);
   const me = c.get('user')!; const db = c.env.DB; const now = iso(); const d = p.data;
 
-  if (d.username && d.username.toLowerCase() !== me.username) {
-    const lower = d.username.toLowerCase();
-    if (RESERVED.has(lower)) return c.json({ error: 'That username is not available' }, 409);
+  if (d.username && (await uniqueHandle(db, d.username, me.id)) !== me.username) {
+    const lower = await uniqueHandle(db, d.username, me.id);     // a taken name gets a few digits instead of an error
     const days = await getSetting<number>(db, 'username_change_days', 30);
     const cur = await db.prepare(`SELECT username_changed_at FROM users WHERE id=?`).bind(me.id).first<{ username_changed_at: string | null }>();
     if (cur?.username_changed_at && Date.now() - Date.parse(cur.username_changed_at) < days * 86400_000)
@@ -264,7 +264,7 @@ authRoutes.patch('/me', requireAuth, async (c) => {
     try {
       await db.prepare(`UPDATE users SET username=?, username_changed_at=?, updated_at=? WHERE id=?`).bind(lower, now, now, me.id).run();
     } catch (e: any) {
-      if (String(e?.message).includes('UNIQUE')) return c.json({ error: 'Username already taken' }, 409);
+      if (String(e?.message).includes('UNIQUE')) return c.json({ error: 'Please try that username again' }, 409);
       throw e;
     }
   }

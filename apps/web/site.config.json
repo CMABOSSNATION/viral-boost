@@ -7,7 +7,7 @@
   "supportEmail": "support@viralboost.example",
   "location": "Entebbe, Uganda",
   "legalReviewed": false,
-  "lastUpdated": "2026-11-23",
+  "lastUpdated": "2026-12-19",
   "pages": [
     {
       "path": "/",
@@ -137,18 +137,17 @@
     },
     {
       "path": "/login",
-      "title": "Sign in",
-      "description": "Sign in to VIRAL BOOST.",
-      "h1": "Sign in",
-      "summary": "Sign in to your VIRAL BOOST account.",
-      "noindex": true
+      "title": "Log in to VIRAL BOOST",
+      "description": "Log in to your VIRAL BOOST account to earn from tasks, promote your brand, sell on the marketplace, and make invoices, stamps and certificates.",
+      "h1": "Log in to VIRAL BOOST",
+      "summary": "Log in to your VIRAL BOOST account. Forgot your password? You can reset it from the login page."
     },
     {
       "path": "/register",
-      "title": "Create your account",
-      "description": "Join VIRAL BOOST. One account per person: verify your email and phone number to start earning.",
-      "h1": "Create your account",
-      "summary": "Create a free account and receive a welcome reward after you verify your email."
+      "title": "Sign up free on VIRAL BOOST",
+      "description": "Create a free VIRAL BOOST account in a minute. Earn money from tasks, promote your brand, buy and sell, and make business documents. Any password and any username you like.",
+      "h1": "Create your free VIRAL BOOST account",
+      "summary": "Sign up free with your email and phone number. Choose any password and any username, and start earning or promoting today."
     },
     {
       "path": "/bulk-sms-uganda",

@@ -24,6 +24,17 @@ function Shell({ title, sub, children }: { title: string; sub?: string; children
 }
 const btn = `w-full !py-3.5 ${btnBase}`;
 
+/** Any characters work in a password. "Show" lets people check what they typed, which is what causes most failed sign-ins on a phone. */
+function PasswordField({ label, placeholder, autoComplete }: { label: string; placeholder: string; autoComplete: 'new-password' | 'current-password' }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <input aria-label={label} name="password" type={show ? 'text' : 'password'} required minLength={autoComplete === 'new-password' ? 6 : undefined} maxLength={256} placeholder={placeholder} autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${input} !pr-16`} />
+      <button type="button" onClick={() => setShow((v) => !v)} aria-pressed={show} className="absolute inset-y-0 right-3 text-xs font-bold text-brand-600 dark:text-brand-400">{show ? 'Hide' : 'Show'}</button>
+    </div>
+  );
+}
+
 function useForm(action: (f: FormData) => Promise<void>) {
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -46,8 +57,8 @@ export function Login() {
   return (
     <Shell title="Welcome back" sub="Sign in to earn money and run campaigns.">
       <form onSubmit={f.submit} className="space-y-3">
-        <input aria-label="Email" name="email" type="email" required placeholder="Email" autoComplete="email" className={input} />
-        <input aria-label="Password" name="password" type="password" required placeholder="Password" autoComplete="current-password" className={input} />
+        <input aria-label="Email" name="email" type="email" required placeholder="Email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={input} />
+        <PasswordField label="Password" placeholder="Password" autoComplete="current-password" />
         <Err m={f.error} />
         <button className={btn} disabled={f.busy}>{f.busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
@@ -67,9 +78,10 @@ export function Register() {
     <Shell title="Create your account" sub="Free to join. One account per person: your email and phone number can only be used once.">
       <form onSubmit={f.submit} className="space-y-3">
         <input aria-label="Full name" name="fullName" required placeholder="Full name" autoComplete="name" className={input} />
-        <input aria-label="Username" name="username" required placeholder="Username" autoComplete="username" className={input} />
-        <input aria-label="Email" name="email" type="email" required placeholder="Email" autoComplete="email" className={input} />
-        <input aria-label="Password (8+ characters)" name="password" type="password" required minLength={8} placeholder="Password (8+ characters)" autoComplete="new-password" className={input} />
+        <input aria-label="Username" name="username" required maxLength={30} placeholder="Username (any name you like)" autoComplete="username" autoCapitalize="none" className={input} />
+        <p className="-mt-1 text-xs text-slate-500">Letters, numbers, spaces, emoji, any language. If someone already has the name, we add a few numbers for you.</p>
+        <input aria-label="Email" name="email" type="email" required placeholder="Email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={input} />
+        <PasswordField label="Password (6 or more characters)" placeholder="Password (6+ characters, anything you like)" autoComplete="new-password" />
         <input aria-label="Country code (UG)" name="country" required maxLength={2} defaultValue="UG" placeholder="Country code (UG)" className={input} />
         <input aria-label="Phone number" name="phone" type="tel" inputMode="tel" required placeholder="Phone number, e.g. 0771234567" autoComplete="tel" className={input} />
         <input aria-label="Referral code (optional)" name="referralCode" defaultValue={sp.get('ref') ?? ''} placeholder="Referral code (optional)" className={input} />
@@ -125,7 +137,7 @@ export function ResetPassword() {
   return (
     <Shell title="Choose a new password">
       <form onSubmit={f.submit} className="space-y-3">
-        <input aria-label="New password (8+ characters)" name="password" type="password" required minLength={8} placeholder="New password (8+ characters)" autoComplete="new-password" className={input} />
+        <PasswordField label="New password (6 or more characters)" placeholder="New password (6+ characters, anything you like)" autoComplete="new-password" />
         <Err m={f.error} /><button className={btn} disabled={f.busy}>Update password</button>
       </form>
     </Shell>
