@@ -1,7 +1,7 @@
 {
   "name": "VIRAL BOOST",
   "tagline": "Discover. Promote. Grow.",
-  "url": "https://viralboost.example",
+  "url": "https://viral-boost.shop",
   "locale": "en_UG",
   "legalName": "Clean Money Avenue (CMA) Media & Technology Group Ltd",
   "supportEmail": "support@viralboost.example",
@@ -116,7 +116,7 @@
     },
     {
       "path": "/contact",
-      "title": "Contact us",
+      "title": "Contact VIRAL BOOST support",
       "description": "Questions, support, partnerships or press: send us a message.",
       "h1": "Contact us",
       "summary": "Send us a message about support, business, partnerships, press or privacy."
@@ -336,11 +336,10 @@
     },
     {
       "path": "/verify",
-      "title": "Verify a document",
-      "description": "Check that an invoice, quotation, certificate or receipt was issued through VIRAL BOOST and is still valid.",
+      "title": "Verify a document: invoices, certificates and receipts",
+      "description": "Check that an invoice, quotation, certificate or receipt was issued through VIRAL BOOST and is still valid, expired or revoked. Scan the QR code or type the code.",
       "h1": "Verify a document",
-      "summary": "Check a document code.",
-      "noindex": true
+      "summary": "Check a VIRAL BOOST document code or scan its QR code."
     }
   ]
 }

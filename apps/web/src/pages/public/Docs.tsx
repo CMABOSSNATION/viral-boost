@@ -145,7 +145,7 @@ const RESULT = {
   revoked: { tone: 'bad' as const, title: 'Revoked', body: 'The issuer has withdrawn this record. Do not rely on it.' },
 };
 export function DocVerify() {
-  const { code } = useParams(); useSeo('/verify', { noindex: true, title: 'Verify a document' });
+  const { code } = useParams(); useSeo('/verify', code ? { noindex: true, title: 'Verify a document' } : undefined);      // the landing page is searchable; a page for one document's code is not
   const [typed, setTyped] = useState(code ?? ''); const [look, setLook] = useState((code ?? '').replace(/\s/g, '').toUpperCase()); const [fp, setFp] = useState(''); const [fpLook, setFpLook] = useState('');
   const ready = look.length === 12 || look.length === 10;
   const q = useQuery({ queryKey: ['doc-verify', look, fpLook], enabled: ready, retry: false, queryFn: () => api<any>(`/docs/verify/${look}${fpLook ? `?fp=${encodeURIComponent(fpLook)}` : ''}`) });
