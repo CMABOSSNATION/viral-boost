@@ -145,8 +145,8 @@ const SETTINGS: Record<string, z.ZodTypeAny> = {
   doc_price_quotation_ugx: z.number().int().min(0).max(100_000),         // price of ONE quotation (and of turning a quotation into an invoice, which is an invoice), UGX
   doc_price_certificate_ugx: z.number().int().min(0).max(100_000),       // price of ONE certificate; a bulk run is charged per certificate, UGX
   doc_disabled_templates: z.array(z.string().regex(/^[a-z0-9-]{1,30}$/)).max(40),   // template ids switched off, e.g. ["cert-bold","stamp-events"]. Ids are listed in Admin > Documents.
-  card_enabled: z.boolean(),                                               // Visa / Mastercard top-ups for international customers. OFF until you switch it on (and card_checkout_path is set).
-  card_checkout_path: z.string().regex(/^(\/[A-Za-z0-9/_-]{1,80})?$/),     // the LivePay card checkout endpoint path from LivePay support, e.g. /payment-links. Empty keeps cards off.
+  card_enabled: z.boolean(),                                               // Visa / Mastercard top-ups for international customers, through the same LivePay API. OFF until you switch it on.
+  card_checkout_path: z.string().regex(/^(\/[A-Za-z0-9/_-]{1,80})?$/),     // leave EMPTY: cards use the same LivePay API as mobile money (/collect-money). Only set it if LivePay names a different path.
   card_credit_ugx_per_usd: z.number().int().min(1).max(1_000_000),         // UGX added to the wallet per $1 paid by card. Lower than the market rate = international customers pay more, and the card fee is covered.
   card_packages_usd: z.array(z.object({ usd: z.number().int().min(1).max(1000), bonusPercent: z.number().int().min(0).max(100) })).min(1).max(8),   // e.g. [{"usd":10,"bonusPercent":0}]
   card_first_max_usd: z.number().int().min(1).max(1000),                   // the most a person can add on their FIRST card payment (stolen-card guard)

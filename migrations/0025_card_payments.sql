@@ -1,5 +1,5 @@
 -- Card top-ups (Visa / Mastercard) for international customers. Everything here is an admin setting and the whole feature is OFF until an admin switches it on
--- AND sets the LivePay card checkout path. Card payers see USD prices; the wallet stays in UGX: credit = USD x card_credit_ugx_per_usd (+ bonus).
+-- (cards use the same LivePay API as mobile money: POST /collect-money with currency USD; card_checkout_path stays empty unless LivePay names another path). Card payers see USD prices; the wallet stays in UGX: credit = USD x card_credit_ugx_per_usd (+ bonus).
 INSERT OR IGNORE INTO platform_settings (key,value,updated_at) VALUES ('card_enabled','false',datetime('now'));
 INSERT OR IGNORE INTO platform_settings (key,value,updated_at) VALUES ('card_credit_ugx_per_usd','2400',datetime('now'));
 INSERT OR IGNORE INTO platform_settings (key,value,updated_at) VALUES ('card_packages_usd','[{"usd":5,"bonusPercent":0},{"usd":10,"bonusPercent":0},{"usd":25,"bonusPercent":0},{"usd":50,"bonusPercent":5},{"usd":100,"bonusPercent":5}]',datetime('now'));

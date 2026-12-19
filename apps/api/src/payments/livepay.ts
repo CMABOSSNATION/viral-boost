@@ -61,21 +61,27 @@ export class LivePayGateway implements PaymentGateway {
   }
 
   /**
-   * Card checkout. [UNCONFIRMED] LivePay's public docs list only mobile-money collection; the card endpoint path comes from LivePay support and is
-   * entered by an admin (setting card_checkout_path). The body below is the usual hosted-checkout shape, and the reply must carry a checkout URL
-   * under one of the common names. Anything else fails CLOSED: no URL means no card payment is started and nobody is charged.
+   * Card payment through the SAME LivePay API as mobile money: POST /collect-money with currency USD, same Bearer key, same account number, same reference
+   * rules, and the same transaction-status and webhook for the result. [UNCONFIRMED] LivePay's docs show mobile money for UGX and a network for other
+   * currencies; how a USD request answers with a card page is not documented, so the reply must carry an https checkout URL (common field names are
+   * accepted). Anything else fails CLOSED: no URL means no card payment is started and nobody is charged. An admin can point it at another path with
+   * the setting card_checkout_path if LivePay says so; empty means /collect-money.
    */
   async createCardCheckout(req: CardCheckoutRequest): Promise<CardCheckoutResult> {
     let res: Response;
     try {
       res = await fetch(`${this.base()}${req.path}`, {
         method: 'POST', headers: { ...this.auth(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accountNumber: this.env.LIVEPAY_ACCOUNT_NUMBER, amount: req.amountUsd, currency: 'USD', reference: req.reference, description: req.description, return_url: req.returnUrl, redirect_url: req.returnUrl, callback_url: this.env.LIVEPAY_WEBHOOK_URL, method: 'card' }),
+        body: JSON.stringify({
+          accountNumber: this.env.LIVEPAY_ACCOUNT_NUMBER, amount: Number(req.amountUsd), currency: 'USD', reference: req.reference, description: req.description,
+          ...(req.phone ? { phoneNumber: req.phone } : {}), ...(req.email ? { email: req.email, customerEmail: req.email } : {}),
+          method: 'card', paymentMethod: 'card', return_url: req.returnUrl, redirect_url: req.returnUrl, callback_url: this.env.LIVEPAY_WEBHOOK_URL,
+        }),
         signal: AbortSignal.timeout(20_000),
       });
     } catch { return { ok: false, ambiguous: true, errorMessage: 'network error or timeout' }; }
     const body: any = await res.json().catch(() => ({}));
-    const url = body?.checkout_url ?? body?.payment_url ?? body?.payment_link ?? body?.link ?? body?.url ?? body?.data?.checkout_url ?? body?.data?.payment_url ?? body?.data?.url;
+    const url = body?.checkout_url ?? body?.payment_url ?? body?.payment_link ?? body?.redirect_url ?? body?.link ?? body?.url ?? body?.data?.checkout_url ?? body?.data?.payment_url ?? body?.data?.redirect_url ?? body?.data?.url;
     if (res.ok && typeof url === 'string' && /^https:\/\//.test(url)) return { ok: true, url, providerRef: String(body?.internal_reference ?? body?.data?.internal_reference ?? '') || undefined };
     return { ok: false, ambiguous: res.status >= 500, errorMessage: String(body?.error ?? body?.message ?? `HTTP ${res.status}`) };
   }

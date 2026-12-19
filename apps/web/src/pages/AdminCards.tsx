@@ -24,7 +24,7 @@ export default function AdminCards() {
   return (
     <div className="space-y-3">
       {s && <div className="grid grid-cols-2 gap-3">
-        <div className={card}><p className="text-xs text-slate-500">Cards are</p><p className={`text-2xl font-bold ${s.enabled ? 'text-emerald-600' : 'text-slate-500'}`}>{s.enabled ? 'ON' : 'OFF'}</p>{!s.enabled && <p className="text-xs text-slate-500">{s.switchedOn ? 'Turn the switch on below.' : 'Needs the checkout path from LivePay.'}</p>}</div>
+        <div className={card}><p className="text-xs text-slate-500">Cards are</p><p className={`text-2xl font-bold ${s.enabled ? 'text-emerald-600' : 'text-slate-500'}`}>{s.enabled ? 'ON' : 'OFF'}</p>{!s.enabled && <p className="text-xs text-slate-500">Tick “Accept Visa / Mastercard” below and save.</p>}</div>
         <div className={card}><p className="text-xs text-slate-500">Collected by card</p><p className="text-2xl font-bold">${s.collectedUsd.toFixed(2)}</p><p className="text-xs text-slate-500">${s.collectedUsd30.toFixed(2)} in 30 days · {ugx(s.creditedUgx)} credited</p></div>
         <div className={card}><p className="text-xs text-slate-500">Payments</p><p className="text-sm">{Object.entries(s.byStatus).map(([k, v]) => `${v} ${k}`).join(' · ') || 'None yet'}</p></div>
         <div className={card}><p className="text-xs text-slate-500">Needs review</p><p className={`text-2xl font-bold ${s.needsReview ? 'text-red-600' : ''}`}>{s.needsReview}</p><p className="text-xs text-slate-500">Amount did not match: not credited</p></div>
@@ -59,7 +59,7 @@ function CardSettings({ get, onDone }: { get: (k: string, d: unknown) => unknown
   return (
     <div className={`${card} space-y-3`}><h2 className="font-semibold">Card settings</h2>
       <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={v.on} onChange={(x) => setV({ ...v, on: x.target.checked })} /> Accept Visa / Mastercard</label>
-      {f('LivePay card checkout path', 'path', 'From LivePay support, for example /payment-links. Cards stay off while this is empty.')}
+      {f('Advanced: card path (leave empty)', 'path', 'Cards use the same LivePay API as mobile money (/collect-money). Only fill this if LivePay tells you to use a different path.')}
       {f('UGX credited per $1', 'rate', 'Lower than the market rate means international customers pay more per feature, and the 10% + $0.40 card fee is covered.')}
       {f('Packages (dollars:bonus%)', 'packages', 'Example: 5:0, 10:0, 25:0, 50:5, 100:5')}
       <div className="grid grid-cols-2 gap-3">{f('First payment max ($)', 'first')}{f('Per day max ($)', 'daily')}</div>

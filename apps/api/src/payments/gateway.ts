@@ -40,7 +40,7 @@ export interface WebhookVerification {
   eventKey?: string;
   timestamp?: string;
 }
-export interface CardCheckoutRequest { reference: string; amountUsd: string; description: string; returnUrl: string; path: string }
+export interface CardCheckoutRequest { reference: string; amountUsd: string; description: string; returnUrl: string; path: string; email?: string; phone?: string }
 export interface CardCheckoutResult { ok: boolean; url?: string; providerRef?: string; errorMessage?: string; ambiguous?: boolean }
 export interface PaymentGateway {
   readonly name: string;

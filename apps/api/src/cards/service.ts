@@ -4,7 +4,7 @@
  *  - Card details are typed on the payment provider's own page, never here. We only keep a reference, the amount and the status.
  *  - A payment is trusted only after the provider's status check says successful (a webhook alone never credits), and money is added once only (UNIQUE ledger reference).
  *  - Money added by card can be spent on VIRAL BOOST but not withdrawn (card_lock_withdrawals), and a first card purchase is capped, to blunt stolen-card fraud and chargebacks.
- *  - The feature is OFF until an admin switches card_enabled on AND sets card_checkout_path (given by LivePay support).
+ *  - Same LivePay API as mobile money (POST /collect-money with currency USD). The feature is OFF until an admin switches card_enabled on. card_checkout_path is optional (empty = /collect-money).
  */
 import { getSetting } from '../lib/settings';
 import { applyLedger, creditStatements } from '../lib/wallet';
@@ -16,6 +16,7 @@ export interface Pkg { usd: number; bonusPercent: number }
 export const DEFAULT_PACKAGES: Pkg[] = [{ usd: 5, bonusPercent: 0 }, { usd: 10, bonusPercent: 0 }, { usd: 25, bonusPercent: 0 }, { usd: 50, bonusPercent: 5 }, { usd: 100, bonusPercent: 5 }];
 const iso = (d = Date.now()) => new Date(d).toISOString();
 const PATH_OK = /^\/[A-Za-z0-9/_-]{1,80}$/;
+export const DEFAULT_CARD_PATH = '/collect-money';
 
 export function cleanPackages(v: unknown): Pkg[] {
   const out = new Map<number, Pkg>();
@@ -31,9 +32,10 @@ export async function cardConfig(db: D1Database) {
     getSetting<number>(db, 'card_first_max_usd', 50), getSetting<number>(db, 'card_daily_max_usd', 200), getSetting<boolean>(db, 'card_lock_withdrawals', true), getSetting<string>(db, 'card_checkout_path', ''),
   ]);
   const r = Number.isInteger(rate) && rate > 0 ? rate : 2400;
+  const useJ = typeof path === 'string' && path.trim() ? path.trim() : DEFAULT_CARD_PATH;
   return {
-    enabled: on === true && typeof path === 'string' && PATH_OK.test(path), rate: r, packages: cleanPackages(pk).map((p) => ({ ...p, creditUgx: creditFor(p.usd, p.bonusPercent, r) })),
-    firstMaxUsd: Number.isInteger(firstMax) && firstMax > 0 ? firstMax : 50, dailyMaxUsd: Number.isInteger(dailyMax) && dailyMax > 0 ? dailyMax : 200, lockWithdrawals: lock !== false, path: typeof path === 'string' ? path : '',
+    enabled: on === true && PATH_OK.test(useJ), rate: r, packages: cleanPackages(pk).map((p) => ({ ...p, creditUgx: creditFor(p.usd, p.bonusPercent, r) })),
+    firstMaxUsd: Number.isInteger(firstMax) && firstMax > 0 ? firstMax : 50, dailyMaxUsd: Number.isInteger(dailyMax) && dailyMax > 0 ? dailyMax : 200, lockWithdrawals: lock !== false, path: useJ,
   };
 }
 export type CardConfig = Awaited<ReturnType<typeof cardConfig>>;
@@ -66,7 +68,8 @@ export async function startCardCheckout(env: PaymentEnv & { APP_URL: string }, u
   const id = crypto.randomUUID(); const now = iso(); const reference = newCardReference(); const credit = pkg.creditUgx;
   await db.prepare(`INSERT INTO card_payments (id,user_id,provider,reference,usd_cents,credit_ugx,rate_ugx,bonus_percent,status,ip_hash,expires_at,created_at,updated_at) VALUES (?1,?2,'livepay',?3,?4,?5,?6,?7,'pending',?8,?9,?10,?10)`)
     .bind(id, userId, reference, usd * 100, credit, cfg.rate, pkg.bonusPercent, ipHash, iso(Date.now() + 30 * 60_000), now).run();
-  const r = await gw.createCardCheckout({ reference, amountUsd: usd.toFixed(2), description: 'VIRAL BOOST wallet top-up', returnUrl: `${env.APP_URL.replace(/\/+$/, '')}/my-card/${id}`, path: cfg.path });
+  const who = await db.prepare(`SELECT email, phone_norm FROM users WHERE id=?`).bind(userId).first<{ email: string; phone_norm: string | null }>();
+  const r = await gw.createCardCheckout({ reference, amountUsd: usd.toFixed(2), description: 'VIRAL BOOST wallet top-up', returnUrl: `${env.APP_URL.replace(/\/+$/, '')}/my-card/${id}`, path: cfg.path, email: who?.email, phone: who?.phone_norm ?? undefined });
   if (!r.ok || !r.url) {
     // Nothing was charged: the provider gave no checkout page. An ambiguous failure stays pending so a late payment is still found by the status check.
     if (!r.ambiguous) await db.prepare(`UPDATE card_payments SET status='failed', failure_reason=?, updated_at=? WHERE id=?`).bind(String(r.errorMessage ?? 'no checkout').slice(0, 200), iso(), id).run();
