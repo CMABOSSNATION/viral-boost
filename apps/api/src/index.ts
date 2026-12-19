@@ -62,6 +62,8 @@ app.route('/api', walletRoutes);
 app.route('/api/payments', paymentRoutes);
 app.route('/api/pay', directPayRoutes);                         // gifts (no account needed), campaign and boost paid straight from mobile money
 app.route('/api/admin/direct-payments', adminDirectPayRoutes);
+// The visitor's country as Cloudflare sees it from the IP address (a hint for which prices and payment method to show; it is never trusted for security).
+app.get('/api/geo', (c) => { const k = (c.req.header('CF-IPCountry') ?? '').toUpperCase(); return c.json({ country: /^[A-Z]{2}$/.test(k) && k !== 'XX' && k !== 'T1' ? k : null }, 200, { 'Cache-Control': 'private, no-store' }); });
 app.route('/api/cards', cardRoutes);                            // Visa / Mastercard top-ups (off until an admin enables them)
 app.route('/api/admin/cards', adminCardRoutes);
 app.route('/api/docs', docRoutes);                              // stamps, invoices, quotations, certificates and verification

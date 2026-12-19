@@ -107,3 +107,10 @@ test('a bank dispute takes the credit back as far as the wallet still holds it, 
   const b: any = await reverseCard(db, r.payment.id, 'second try'); assert.deepEqual([b.reversedUgx, b.shortfallUgx], [7000, 13000]);
   assert.equal(((await reverseCard(db, 'nope', 'x')) as any).error, 'missing'); const q = await startCardCheckout(env, user(), 5, 'ip'); assert.ok(q.ok); if (q.ok) assert.equal(((await reverseCard(db, q.payment.id, 'x')) as any).error, 'not_credited');
 });
+
+test('what LivePay answered is kept so an admin can see why a card checkout failed', async () => {
+  const u = user(); checkoutStatus = 400; const bad = await startCardCheckout(env, u, 5, 'ip'); assert.ok(!bad.ok);
+  const row = raw.prepare(`SELECT status, failure_reason, provider_reply FROM card_payments WHERE user_id=?`).get(u) as any;
+  assert.equal(row.status, 'failed'); assert.match(row.provider_reply, /^HTTP 400 .*refused/); assert.equal(row.failure_reason, 'refused'); checkoutStatus = 200;
+  const w = user(); const ok = await startCardCheckout(env, w, 5, 'ip'); assert.ok(ok.ok); assert.match((raw.prepare(`SELECT provider_reply FROM card_payments WHERE user_id=?`).get(w) as any).provider_reply, /^HTTP 200 .*checkout_url/);
+});

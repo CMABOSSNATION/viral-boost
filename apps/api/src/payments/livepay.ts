@@ -79,11 +79,12 @@ export class LivePayGateway implements PaymentGateway {
         }),
         signal: AbortSignal.timeout(20_000),
       });
-    } catch { return { ok: false, ambiguous: true, errorMessage: 'network error or timeout' }; }
-    const body: any = await res.json().catch(() => ({}));
+    } catch { return { ok: false, ambiguous: true, errorMessage: 'network error or timeout', reply: 'network error or timeout' }; }
+    const text = await res.text().catch(() => ''); const reply = `HTTP ${res.status} ${text}`.slice(0, 400);     // what LivePay said, kept for the admin (it never contains our key)
+    let body: any = {}; try { body = JSON.parse(text); } catch { /* not JSON */ }
     const url = body?.checkout_url ?? body?.payment_url ?? body?.payment_link ?? body?.redirect_url ?? body?.link ?? body?.url ?? body?.data?.checkout_url ?? body?.data?.payment_url ?? body?.data?.redirect_url ?? body?.data?.url;
-    if (res.ok && typeof url === 'string' && /^https:\/\//.test(url)) return { ok: true, url, providerRef: String(body?.internal_reference ?? body?.data?.internal_reference ?? '') || undefined };
-    return { ok: false, ambiguous: res.status >= 500, errorMessage: String(body?.error ?? body?.message ?? `HTTP ${res.status}`) };
+    if (res.ok && typeof url === 'string' && /^https:\/\//.test(url)) return { ok: true, url, reply, providerRef: String(body?.internal_reference ?? body?.data?.internal_reference ?? '') || undefined };
+    return { ok: false, reply, ambiguous: res.status >= 500, errorMessage: String(body?.error ?? body?.message ?? `HTTP ${res.status}`) };
   }
 
   async getStatus(reference: string, currency: string): Promise<StatusResult> {

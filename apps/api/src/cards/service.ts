@@ -42,7 +42,7 @@ export type CardConfig = Awaited<ReturnType<typeof cardConfig>>;
 
 export interface CardRow {
   id: string; user_id: string; provider: string; reference: string; usd_cents: number; credit_ugx: number; rate_ugx: number; bonus_percent: number; status: 'pending' | 'successful' | 'failed' | 'expired' | 'cancelled';
-  checkout_url: string | null; provider_ref: string | null; provider_status: string | null; failure_reason: string | null; needs_review: number; review_note: string | null; credited_at: string | null; reversed_ugx: number; reversed_at: string | null; reversal_note: string | null; expires_at: string;
+  checkout_url: string | null; provider_ref: string | null; provider_status: string | null; failure_reason: string | null; needs_review: number; review_note: string | null; credited_at: string | null; provider_reply: string | null; reversed_ugx: number; reversed_at: string | null; reversal_note: string | null; expires_at: string;
   last_checked_at: string | null; check_count: number; created_at: string; updated_at: string;
 }
 export const cardView = (p: CardRow) => ({ id: p.id, usd: p.usd_cents / 100, creditUgx: p.credit_ugx, bonusPercent: p.bonus_percent, status: p.status, credited: !!p.credited_at, checkoutUrl: p.status === 'pending' ? p.checkout_url : null, createdAt: p.created_at, creditedAt: p.credited_at, expiresAt: p.expires_at });
@@ -72,10 +72,10 @@ export async function startCardCheckout(env: PaymentEnv & { APP_URL: string }, u
   const r = await gw.createCardCheckout({ reference, amountUsd: usd.toFixed(2), description: 'VIRAL BOOST wallet top-up', returnUrl: `${env.APP_URL.replace(/\/+$/, '')}/my-card/${id}`, path: cfg.path, email: who?.email, phone: who?.phone_norm ?? undefined });
   if (!r.ok || !r.url) {
     // Nothing was charged: the provider gave no checkout page. An ambiguous failure stays pending so a late payment is still found by the status check.
-    if (!r.ambiguous) await db.prepare(`UPDATE card_payments SET status='failed', failure_reason=?, updated_at=? WHERE id=?`).bind(String(r.errorMessage ?? 'no checkout').slice(0, 200), iso(), id).run();
+    await db.prepare(`UPDATE card_payments SET ${r.ambiguous ? '' : `status='failed', `}failure_reason=?, provider_reply=?, updated_at=? WHERE id=?`).bind(String(r.errorMessage ?? 'no checkout').slice(0, 200), r.reply ?? null, iso(), id).run();
     return { ok: false, status: 502, message: 'We could not start the card payment. Nothing was charged. Please try again in a few minutes.' };
   }
-  await db.prepare(`UPDATE card_payments SET checkout_url=?, provider_ref=?, updated_at=? WHERE id=?`).bind(r.url, r.providerRef ?? null, iso(), id).run();
+  await db.prepare(`UPDATE card_payments SET checkout_url=?, provider_ref=?, provider_reply=?, updated_at=? WHERE id=?`).bind(r.url, r.providerRef ?? null, r.reply ?? null, iso(), id).run();
   return { ok: true, payment: (await getRow(db, id))!, checkoutUrl: r.url };
 }
 
@@ -172,5 +172,5 @@ export async function adminCardList(db: D1Database, o: { status?: string; page: 
   const args: unknown[] = []; let where = '1=1';
   if (o.status && ['pending', 'successful', 'failed', 'expired', 'cancelled', 'review'].includes(o.status)) { if (o.status === 'review') where = 'c.needs_review=1'; else { args.push(o.status); where = 'c.status=?1'; } }
   const { results } = await db.prepare(`SELECT c.*, u.username owner FROM card_payments c JOIN users u ON u.id=c.user_id WHERE ${where} ORDER BY c.created_at DESC LIMIT 31 OFFSET ${(Math.max(1, o.page) - 1) * 30}`).bind(...args).all<CardRow & { owner: string }>();
-  return { items: results.slice(0, 30).map((r) => ({ ...cardView(r), owner: r.owner, reference: r.reference, needsReview: !!r.needs_review, reviewNote: r.review_note, reversedUgx: r.reversed_ugx, providerStatus: r.provider_status, checks: r.check_count })), hasMore: results.length > 30 };
+  return { items: results.slice(0, 30).map((r) => ({ ...cardView(r), owner: r.owner, reference: r.reference, needsReview: !!r.needs_review, reviewNote: r.review_note, reversedUgx: r.reversed_ugx, providerReply: r.provider_reply, failureReason: r.failure_reason, providerStatus: r.provider_status, checks: r.check_count })), hasMore: results.length > 30 };
 }

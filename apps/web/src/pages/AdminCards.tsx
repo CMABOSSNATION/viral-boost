@@ -4,7 +4,7 @@ import { api, ApiError } from '../lib/api';
 import { btn, btn2, card, input, ugx, when } from '../lib/ui';
 
 interface Stats { byStatus: Record<string, number>; collectedUsd: number; creditedUgx: number; collectedUsd30: number; needsReview: number; enabled: boolean; switchedOn: boolean; rate: number }
-interface Row { id: string; usd: number; creditUgx: number; status: string; credited: boolean; owner: string; reference: string; needsReview: boolean; reviewNote: string | null; reversedUgx: number; providerStatus: string | null; checks: number; createdAt: string }
+interface Row { id: string; usd: number; creditUgx: number; status: string; credited: boolean; owner: string; reference: string; needsReview: boolean; reviewNote: string | null; reversedUgx: number; providerReply: string | null; failureReason: string | null; providerStatus: string | null; checks: number; createdAt: string }
 const err = (e: unknown) => (e instanceof ApiError ? e.message : 'Network error');
 const put = (key: string, value: unknown) => api('/admin/settings', { method: 'PATCH', body: { key, value } });
 
@@ -36,6 +36,7 @@ export default function AdminCards() {
       {list.data?.items.map((r) => <div key={r.id} className={`${card} space-y-1`}>
         <p className="text-sm font-semibold">${r.usd.toFixed(2)} → {ugx(r.creditUgx)} <span className={`ml-1 rounded-full px-2 py-0.5 text-xs ${r.status === 'successful' ? 'bg-emerald-100 text-emerald-800' : r.status === 'pending' ? 'bg-amber-100 text-amber-900' : 'bg-red-100 text-red-800'}`}>{r.status}{r.credited ? ' · credited' : ''}</span></p>
         <p className="text-xs text-slate-500">by {r.owner} · {when(r.createdAt)} · ref {r.reference} · provider says “{r.providerStatus ?? 'nothing yet'}” · {r.checks} checks</p>
+        {(r.status === 'failed' || r.providerReply) && r.providerReply && <p className="break-all rounded-lg bg-slate-50 p-2 text-xs dark:bg-white/5"><b>LivePay replied:</b> {r.providerReply}</p>}
         {r.needsReview && <p className="text-xs font-semibold text-red-700">Review: {r.reviewNote}</p>}
         {r.reversedUgx > 0 && <p className="text-xs text-red-700">Taken back: {ugx(r.reversedUgx)}</p>}
         {!r.credited && r.status !== 'failed' && <button className={btn2} onClick={() => check(r.id)}>Ask LivePay again</button>}

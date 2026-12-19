@@ -41,7 +41,7 @@ export interface WebhookVerification {
   timestamp?: string;
 }
 export interface CardCheckoutRequest { reference: string; amountUsd: string; description: string; returnUrl: string; path: string; email?: string; phone?: string }
-export interface CardCheckoutResult { ok: boolean; url?: string; providerRef?: string; errorMessage?: string; ambiguous?: boolean }
+export interface CardCheckoutResult { ok: boolean; url?: string; providerRef?: string; errorMessage?: string; ambiguous?: boolean; reply?: string }
 export interface PaymentGateway {
   readonly name: string;
   /** Hosted card checkout (Visa / Mastercard). The customer types the card on the provider's page, never on ours. Optional: only providers that offer it. */
