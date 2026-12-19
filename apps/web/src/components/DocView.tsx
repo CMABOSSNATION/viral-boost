@@ -20,18 +20,18 @@ export function SaleView({ d, verifyUrl, printCopy = false }: { d: DocRec; verif
   const b: Biz = d.data.business; const c = d.data.customer ?? {}; const meta = d.data.meta ?? {}; const lines: DocLine[] = d.data.lines ?? [];
   const accent = accentOf(meta.template); const modern = meta.template === 'doc-modern'; const minimal = meta.template === 'doc-minimal';
   const m = (n: number) => fmtMoney(n, d.currency, d.exp); const inv = d.kind === 'invoice'; const row = 'flex items-start justify-between gap-3';
-  const mark = WATERMARK[d.standing] ?? (d.workflow === 'cancelled' ? 'CANCELLED' : '');
+  const preview = !d.code; const mark = preview ? 'PREVIEW' : WATERMARK[d.standing] ?? (d.workflow === 'cancelled' ? 'CANCELLED' : '');
   const sig = okImg(b.signature); const stamp = d.data.stamp;
   return (
     <div id={printCopy ? undefined : 'doc-view'} className="relative mx-auto w-full max-w-[760px] overflow-hidden rounded-lg border border-slate-300 bg-white text-[13px] leading-snug text-[#111] shadow-card" style={{ colorScheme: 'light' }}>
-      {mark && <p aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 grid place-items-center text-7xl font-black tracking-widest text-red-600/20 [transform:rotate(-24deg)]">{mark}</p>}
+      {mark && <p aria-hidden="true" className={`pointer-events-none absolute inset-0 z-10 grid place-items-center text-7xl font-black tracking-widest [transform:rotate(-24deg)] ${preview ? 'text-slate-500/20' : 'text-red-600/20'}`}>{mark}</p>}
       {modern ? <div className="flex items-end justify-between gap-3 px-6 py-5 text-white" style={{ background: accent }}><h2 className="text-3xl font-black tracking-widest">{inv ? 'INVOICE' : 'QUOTATION'}</h2><p className="text-right text-sm"><b>{d.number}</b></p></div> : <div style={{ background: accent, height: minimal ? 3 : 8 }} />}
       <div className="p-6">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3">
             {okImg(b.logo) && <img src={okImg(b.logo)} alt="" className="max-h-16 max-w-[120px] object-contain" />}
             <div className="min-w-0"><h2 className="break-words text-lg font-bold" style={{ color: minimal ? '#111' : accent }}>{b.name}</h2>
-              {b.address && <p>{b.address}</p>}{(b.phone || b.email) && <p>{[b.phone && `Tel ${b.phone}`, b.email].filter(Boolean).join(' · ')}</p>}{b.website && <p>{b.website}</p>}{b.taxId && <p>TIN / Tax ID: {b.taxId}</p>}</div>
+              {b.address && <p>{b.address}</p>}{(b.phone || b.email) && <p>{[b.phone && `Tel ${b.phone}`, b.email].filter(Boolean).join(' · ')}</p>}{b.taxId && <p>TIN / Tax ID: {b.taxId}</p>}</div>
           </div>
           {!modern && <div className="text-right"><h2 className="text-2xl font-black tracking-widest" style={{ color: minimal ? '#111' : accent }}>{inv ? 'INVOICE' : 'QUOTATION'}</h2><p className="font-semibold">{d.number}</p></div>}
         </header>
@@ -68,7 +68,7 @@ export function SaleView({ d, verifyUrl, printCopy = false }: { d: DocRec; verif
           {stamp && <Stamp cfg={stamp} px={120} />}
           {verifyUrl && d.code && <div className="text-center"><Qr text={verifyUrl} px={92} /><p className="mt-0.5 text-[0.85em] font-bold">Scan to verify</p><p className="text-[0.8em] tabular-nums tracking-wide">{d.code}</p></div>}
         </div>
-        <p className="mt-4 text-center text-[0.8em] text-slate-500">{verifyUrl && d.code ? `Check this ${KIND_LABEL[d.kind].toLowerCase()} at ${verifyUrl.replace(/\/[A-Z2-9]{12}$/, '')} with code ${d.code}${d.fingerprint ? ` · Fingerprint ${d.fingerprint}` : ''}` : 'Preview: the verification code and QR appear when you issue it.'}</p>
+        <p className="mt-4 text-center text-[0.8em] text-slate-500">{verifyUrl && d.code ? `Scan the QR code to verify this ${KIND_LABEL[d.kind].toLowerCase()} · Code ${d.code}${d.fingerprint ? ` · Fingerprint ${d.fingerprint}` : ''}` : 'Preview only. Issue it to get the verification code and QR, and to print, download or share.'}</p>
       </div>
     </div>
   );
@@ -122,8 +122,8 @@ export function certSvg(d: DocRec, url?: string, uid = 'c', size?: { w: number; 
   }
   const q = url ? qrShape(url) : null;
   if (q && url) { const qx = cx + 330 + (tplId === 'cert-modern' ? 0 : 0); out += `<g transform="translate(${qx - 49} 576) scale(${(98 / q.size).toFixed(4)})"><rect width="${q.size}" height="${q.size}" fill="#fff"/><path d="${q.d}" fill="#000"/></g>${T(qx, 694, 'Scan to verify', 13, `fill="${P.ink}" font-weight="700" font-family="Arial, sans-serif"`)}${T(qx, 710, d.code ?? '', 12, `fill="#4b5563" font-family="Courier New, monospace"`)}`; }
-  out += T(cx, 738, url && d.code ? `${d.number}  ·  Verify at ${url.replace(/\/[A-Z2-9]{12}$/, '')} with code ${d.code}${d.fingerprint ? `  ·  Fingerprint ${d.fingerprint}` : ''}` : 'Preview: the certificate number, verification code and QR appear when you issue it.', 12, `fill="#6b7280" font-family="Arial, sans-serif"`);
-  const mark = WATERMARK[d.standing]; if (mark) out += `<text x="${W / 2}" y="${H / 2 + 40}" font-size="190" font-weight="900" text-anchor="middle" fill="#dc2626" fill-opacity="0.16" letter-spacing="10" transform="rotate(-20 ${W / 2} ${H / 2})">${mark}</text>`;
+  out += T(cx, 738, url && d.code ? `${d.number}  ·  Scan the QR code to verify  ·  Code ${d.code}${d.fingerprint ? `  ·  Fingerprint ${d.fingerprint}` : ''}` : 'Preview only. Issue it to get the certificate number, verification code and QR, and to print, download or share.', 12, `fill="#6b7280" font-family="Arial, sans-serif"`);
+  const mark = !url ? 'PREVIEW' : WATERMARK[d.standing]; if (mark) out += `<text x="${W / 2}" y="${H / 2 + 40}" font-size="190" font-weight="900" text-anchor="middle" fill="${!url ? '#64748b' : '#dc2626'}" fill-opacity="0.16" letter-spacing="10" transform="rotate(-20 ${W / 2} ${H / 2})">${mark}</text>`;
   const dims = size ? ` width="${size.w}" height="${size.h}"` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H}"${dims} role="img" aria-label="${esc(heading)} for ${esc(recipient)}">${out}</svg>`;
 }

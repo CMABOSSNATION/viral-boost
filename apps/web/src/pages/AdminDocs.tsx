@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import { btn, btn2, card, input, ugx, when } from '../lib/ui';
 
-interface Stats { kinds: Record<'invoice' | 'quotation' | 'certificate', { count: number; revoked: number }>; feesUgx: number; feesLast30Ugx: number; freeTrialIssued: number; adminIssued: number; checks: { total: number; last24h: number; altered: number }; stamps: { count: number; owners: number }; series: { day: string; count: number }[]; prices: Record<string, number>; trialTotal: number; templates: { id: string; label: string; group: string; enabled: boolean }[] }
+interface Stats { kinds: Record<'invoice' | 'quotation' | 'certificate', { count: number; revoked: number }>; feesUgx: number; feesLast30Ugx: number; freeTrialIssued: number; adminIssued: number; checks: { total: number; last24h: number; altered: number }; stamps: { count: number; owners: number; feesUgx: number }; series: { day: string; count: number }[]; prices: Record<string, number>; trialTotal: number; templates: { id: string; label: string; group: string; enabled: boolean }[] }
 interface Rec { id: string; kind: string; number: string; code: string; party: string; owner: string; currency: string; exp: number; total: number; standing: string; workflow: string; issuedAt: string; checks: number; feeUgx: number }
 const err = (e: unknown) => (e instanceof ApiError ? e.message : 'Network error');
 const setSetting = (key: string, value: unknown) => api('/admin/settings', { method: 'PATCH', body: { key, value } });
@@ -24,7 +24,7 @@ export default function AdminDocs() {
           <div className={card}><p className="text-xs text-slate-500">Document revenue</p><p className="text-2xl font-bold">{ugx(s.feesUgx)}</p><p className="text-xs text-slate-500">{ugx(s.feesLast30Ugx)} in 30 days</p></div>
           <div className={card}><p className="text-xs text-slate-500">Free trial / admin issued</p><p className="text-2xl font-bold">{s.freeTrialIssued} / {s.adminIssued}</p></div>
           <div className={card}><p className="text-xs text-slate-500">Public checks</p><p className="text-2xl font-bold">{s.checks.total}</p><p className="text-xs text-slate-500">{s.checks.last24h} in 24 hours{s.checks.altered ? ` · ${s.checks.altered} integrity failures` : ''}</p></div>
-          <div className={card}><p className="text-xs text-slate-500">Saved stamps</p><p className="text-2xl font-bold">{s.stamps.count}</p><p className="text-xs text-slate-500">{s.stamps.owners} owners</p></div>
+          <div className={card}><p className="text-xs text-slate-500">Saved stamps</p><p className="text-2xl font-bold">{s.stamps.count}</p><p className="text-xs text-slate-500">{s.stamps.owners} owners · {ugx(s.stamps.feesUgx)} from downloads</p></div>
         </div>
         {s.series.length > 0 && <div className={card}><p className="text-sm font-semibold">Documents per day (30 days)</p><div className="mt-2 flex h-20 items-end gap-1" role="img" aria-label="Bar chart of documents issued per day">{s.series.map((p) => <div key={p.day} title={`${p.day}: ${p.count}`} className="flex-1 rounded-t bg-brand-600" style={{ height: `${Math.max(6, (p.count / Math.max(...s.series.map((x) => x.count))) * 100)}%` }} />)}</div></div>}
         <Pricing s={s} onDone={(m) => { setNote(m); refresh(); }} />
@@ -37,13 +37,13 @@ export default function AdminDocs() {
 }
 
 function Pricing({ s, onDone }: { s: Stats; onDone: (m: string) => void }) {
-  const [v, setV] = useState({ doc_free_trial: String(s.trialTotal), doc_price_invoice_ugx: String(s.prices.invoice), doc_price_quotation_ugx: String(s.prices.quotation), doc_price_certificate_ugx: String(s.prices.certificate) }); const [e, setE] = useState('');
+  const [v, setV] = useState({ doc_free_trial: String(s.trialTotal), doc_price_invoice_ugx: String(s.prices.invoice), doc_price_quotation_ugx: String(s.prices.quotation), doc_price_certificate_ugx: String(s.prices.certificate), doc_price_stamp_ugx: String(s.prices.stamp) }); const [e, setE] = useState('');
   const save = useMutation({ mutationFn: async () => { for (const [k, x] of Object.entries(v)) { const n = Number(x); if (!Number.isInteger(n) || n < 0) throw new Error('Use whole numbers, 0 or more'); await setSetting(k, n); } }, onSuccess: () => { setE(''); onDone('Prices saved. They apply to the next document.'); }, onError: (x) => setE(err(x)) });
   const f = (k: keyof typeof v, label: string) => <label className="block text-sm"><span className="font-semibold">{label}</span><input className={`${input} mt-1`} inputMode="numeric" value={v[k]} onChange={(x) => setV({ ...v, [k]: x.target.value.replace(/\D/g, '') })} /></label>;
   return (
     <div className={`${card} space-y-3`}><h2 className="font-semibold">Prices and free allowance</h2>
-      <p className="text-xs text-slate-500">Charged from the user’s wallet after the document has been made. 0 means free. The free allowance is shared by invoices, quotations and certificates. Admins always issue free.</p>
-      <div className="grid grid-cols-2 gap-3">{f('doc_free_trial', 'Free documents per new user')}{f('doc_price_invoice_ugx', 'Invoice (UGX)')}{f('doc_price_quotation_ugx', 'Quotation (UGX)')}{f('doc_price_certificate_ugx', 'Certificate (UGX each)')}</div>
+      <p className="text-xs text-slate-500">Charged from the user’s wallet after the document has been made. 0 means free. The free allowance is given separately for invoices, quotations and certificates (1 means one free of each). Previewing is always free. Downloading a stamp is unlocked by paying the stamp price once per design. Admins are always free.</p>
+      <div className="grid grid-cols-2 gap-3">{f('doc_free_trial', 'Free of EACH type per user')}{f('doc_price_invoice_ugx', 'Invoice (UGX)')}{f('doc_price_quotation_ugx', 'Quotation (UGX)')}{f('doc_price_certificate_ugx', 'Certificate (UGX each)')}{f('doc_price_stamp_ugx', 'Stamp download (UGX)')}</div>
       {e && <p role="alert" className="text-sm text-red-700">{e}</p>}<button className={btn} disabled={save.isPending} onClick={() => save.mutate()}>Save prices</button></div>
   );
 }

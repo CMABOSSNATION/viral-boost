@@ -139,7 +139,8 @@ const SETTINGS: Record<string, z.ZodTypeAny> = {
   sms_sender_id: z.string().regex(/^[A-Za-z0-9]{3,11}$/),                // sender name shown on phones; must exist in the EgoSMS account
   receipt_free_trial: z.number().int().min(0).max(1000),                 // free receipts each new account can issue before paying. Admins always issue free.
   receipt_price_ugx: z.number().int().min(0).max(50_000),               // price of issuing ONE receipt (paid by mobile money or wallet) once the free trial is used, UGX. 0 = free for everyone.
-  doc_free_trial: z.number().int().min(0).max(1000),                     // free invoices, quotations and certificates each new account gets (one shared allowance). Admins always issue free.
+  doc_free_trial: z.number().int().min(0).max(1000),                     // free documents EACH person gets of every kind: this many invoices, this many quotations and this many certificates (default 1). Admins always issue free.
+  doc_price_stamp_ugx: z.number().int().min(0).max(100_000),             // price to unlock the download of one stamp design (PNG, PDF, use on Receipts), UGX. Designing and seeing a stamp is always free.
   doc_price_invoice_ugx: z.number().int().min(0).max(100_000),           // price of ONE invoice from the wallet once the free allowance is used, UGX. 0 = free.
   doc_price_quotation_ugx: z.number().int().min(0).max(100_000),         // price of ONE quotation (and of turning a quotation into an invoice, which is an invoice), UGX
   doc_price_certificate_ugx: z.number().int().min(0).max(100_000),       // price of ONE certificate; a bulk run is charged per certificate, UGX

@@ -12,7 +12,8 @@ import type { BulkCertificateInput, CertificateInput, InvoiceInput, QuotationInp
 export type Kind = 'invoice' | 'quotation' | 'certificate';
 export const KINDS: Kind[] = ['invoice', 'quotation', 'certificate'];
 export const PRICE_KEYS: Record<Kind, string> = { invoice: 'doc_price_invoice_ugx', quotation: 'doc_price_quotation_ugx', certificate: 'doc_price_certificate_ugx' };
-export const TRIAL_KEY = 'doc_free_trial';
+export const TRIAL_KEY = 'doc_free_trial';          // free documents per person for EACH of invoice, quotation, certificate
+export const STAMP_PRICE_KEY = 'doc_price_stamp_ugx';  // unlocking the download of one stamp design
 export const DISABLED_KEY = 'doc_disabled_templates';
 export const MAX_STAMPS = 20;
 
@@ -37,22 +38,24 @@ export const addDays = (day: string, n: number) => new Date(Date.parse(day) + n 
 // ───────────────────────── prices, free trial and what a person would pay ─────────────────────────
 export async function docPrice(db: D1Database, kind: Kind): Promise<number> { const v = await getSetting<number>(db, PRICE_KEYS[kind], 0); return Number.isInteger(v) && v >= 0 ? v : 0; }
 export async function docTrial(db: D1Database): Promise<number> { const v = await getSetting<number>(db, TRIAL_KEY, 3); return Number.isInteger(v) && v >= 0 ? Math.min(v, 1000) : 0; }
-export async function docPrices(db: D1Database) { const [invoice, quotation, certificate] = await Promise.all(KINDS.map((k) => docPrice(db, k))); return { invoice, quotation, certificate }; }
+export async function stampPrice(db: D1Database): Promise<number> { const v = await getSetting<number>(db, STAMP_PRICE_KEY, 0); return Number.isInteger(v) && v >= 0 ? v : 0; }
+export async function docPrices(db: D1Database) { const [invoice, quotation, certificate] = await Promise.all(KINDS.map((k) => docPrice(db, k))); return { invoice, quotation, certificate, stamp: await stampPrice(db) }; }
 
-export interface DocBilling { admin: boolean; trialTotal: number; trialUsed: number; trialLeft: number; balance: number; prices: Record<Kind, number> }
+export interface DocBilling { admin: boolean; trialTotal: number; trialUsed: Record<Kind, number>; trialLeft: Record<Kind, number>; balance: number; prices: Record<Kind | 'stamp', number> }
 export async function docBilling(db: D1Database, userId: string, admin: boolean): Promise<DocBilling> {
-  const [trialTotal, row, balance, prices] = await Promise.all([docTrial(db), db.prepare(`SELECT used FROM doc_trial WHERE user_id=?`).bind(userId).first<{ used: number }>(), moneyBalance(db, userId), docPrices(db)]);
-  const trialUsed = row?.used ?? 0;
-  return { admin, trialTotal, trialUsed, trialLeft: Math.max(0, trialTotal - trialUsed), balance, prices };
+  const [trialTotal, rows, balance, prices] = await Promise.all([docTrial(db), db.prepare(`SELECT kind, used FROM doc_trial WHERE user_id=?`).bind(userId).all<{ kind: Kind; used: number }>(), moneyBalance(db, userId), docPrices(db)]);
+  const trialUsed = { invoice: 0, quotation: 0, certificate: 0 } as Record<Kind, number>; for (const r of rows.results) if (r.kind in trialUsed) trialUsed[r.kind] = r.used;
+  const trialLeft = Object.fromEntries(KINDS.map((k) => [k, Math.max(0, trialTotal - trialUsed[k])])) as Record<Kind, number>;
+  return { admin, trialTotal, trialUsed, trialLeft, balance, prices };
 }
-/** One free generation, taken only if some are left. Atomic: two taps at once cannot take more than the trial allows. */
-async function claimTrial(db: D1Database, userId: string, trial: number): Promise<boolean> {
+/** One free generation of this kind, taken only if some are left. Atomic: two taps at once cannot take more than the trial allows. */
+async function claimTrial(db: D1Database, userId: string, kind: Kind, trial: number): Promise<boolean> {
   if (trial <= 0) return false;
-  await db.prepare(`INSERT OR IGNORE INTO doc_trial (user_id,used) VALUES (?,0)`).bind(userId).run();
-  const r = await db.prepare(`UPDATE doc_trial SET used=used+1 WHERE user_id=? AND used<?`).bind(userId, trial).run();
+  await db.prepare(`INSERT OR IGNORE INTO doc_trial (user_id,kind,used) VALUES (?,?,0)`).bind(userId, kind).run();
+  const r = await db.prepare(`UPDATE doc_trial SET used=used+1 WHERE user_id=? AND kind=? AND used<?`).bind(userId, kind, trial).run();
   return !!r.meta.changes;
 }
-const releaseTrial = (db: D1Database, userId: string) => db.prepare(`UPDATE doc_trial SET used=MAX(0,used-1) WHERE user_id=?`).bind(userId).run();
+const releaseTrial = (db: D1Database, userId: string, kind: Kind) => db.prepare(`UPDATE doc_trial SET used=MAX(0,used-1) WHERE user_id=? AND kind=?`).bind(userId, kind).run();
 
 // ───────────────────────── views and verification state ─────────────────────────
 export type Standing = 'valid' | 'revoked' | 'expired';
@@ -109,7 +112,7 @@ export async function issueDocument(db: D1Database, userId: string, spec: Spec, 
   const id = crypto.randomUUID(); const now = iso();
   let kind: BillingKind; let fee = 0;
   if (opts.admin) kind = 'admin';
-  else if (await claimTrial(db, userId, await docTrial(db))) kind = 'trial';
+  else if (await claimTrial(db, userId, spec.kind, await docTrial(db))) kind = 'trial';
   else {
     const price = await docPrice(db, spec.kind);
     if (price === 0) kind = 'free';
@@ -132,7 +135,7 @@ export async function issueDocument(db: D1Database, userId: string, spec: Spec, 
       } catch (e) { if (tries >= 2 || !String((e as Error)?.message).includes('documents.code')) throw e; }
     }
   } catch (e) {
-    if (kind === 'trial') await releaseTrial(db, userId);
+    if (kind === 'trial') await releaseTrial(db, userId, spec.kind);
     throw e;
   }
   if (kind === 'wallet') {
@@ -229,11 +232,33 @@ export async function revokeDocument(db: D1Database, id: string, by: string, rea
 }
 
 // ───────────────────────── stamps ─────────────────────────
-export const stampView = (r: any) => ({ id: r.id, name: r.name, config: j(r.config) as StampInput, createdAt: r.created_at, updatedAt: r.updated_at });
-export async function listStamps(db: D1Database, userId: string) { const { results } = await db.prepare(`SELECT * FROM doc_stamps WHERE user_id=? ORDER BY updated_at DESC LIMIT 50`).bind(userId).all<any>(); return results.map(stampView); }
+export const stampView = (r: any, unlocked = false) => ({ id: r.id, name: r.name, config: j(r.config) as StampInput, unlocked, createdAt: r.created_at, updatedAt: r.updated_at });
+/** A stamp is unlocked for download only while its design is exactly the one that was paid for. */
+export async function listStamps(db: D1Database, userId: string) {
+  const { results } = await db.prepare(`SELECT s.*, u.config_hash unlock_hash FROM doc_stamps s LEFT JOIN doc_stamp_unlocks u ON u.stamp_id=s.id WHERE s.user_id=? ORDER BY s.updated_at DESC LIMIT 50`).bind(userId).all<any>();
+  return Promise.all(results.map(async (r) => stampView(r, !!r.unlock_hash && r.unlock_hash === (await sha256Hex(r.config)))));
+}
+/** Pay once to download this exact stamp design (PNG, PDF, or use on Receipts). Admins and a price of 0 are free. Charged only after the unlock is saved. */
+export async function unlockStamp(db: D1Database, userId: string, stampId: string, admin: boolean): Promise<{ ok: true; feeUgx: number } | { error: 'missing' } | { error: 'insufficient'; needed: number; balance: number }> {
+  const st = await db.prepare(`SELECT id,config FROM doc_stamps WHERE id=? AND user_id=?`).bind(stampId, userId).first<{ id: string; config: string }>();
+  if (!st) return { error: 'missing' };
+  const hash = await sha256Hex(st.config);
+  const have = await db.prepare(`SELECT config_hash FROM doc_stamp_unlocks WHERE stamp_id=?`).bind(stampId).first<{ config_hash: string }>();
+  if (have?.config_hash === hash) return { ok: true, feeUgx: 0 };
+  const price = admin ? 0 : await stampPrice(db); const waived = admin ? 'admin' : price === 0 ? 'free' : null;
+  if (price > 0) { const balance = await moneyBalance(db, userId); if (balance < price) return { error: 'insufficient', needed: price, balance }; }
+  await db.prepare(`INSERT INTO doc_stamp_unlocks (stamp_id,user_id,config_hash,fee_ugx,waived,created_at) VALUES (?1,?2,?3,?4,?5,?6) ON CONFLICT(stamp_id) DO UPDATE SET config_hash=?3, fee_ugx=?4, waived=?5, created_at=?6`).bind(stampId, userId, hash, price, waived, iso()).run();
+  if (price > 0) {
+    const r = await applyMoney(db, { userId, amount: -price, type: 'withdrawal', reference: `stamp:${stampId}:${hash.slice(0, 8)}`, description: 'Stamp download' });
+    if (r === 'insufficient') { await db.prepare(`DELETE FROM doc_stamp_unlocks WHERE stamp_id=?`).bind(stampId).run(); return { error: 'insufficient', needed: price, balance: await moneyBalance(db, userId) }; }
+  }
+  return { ok: true, feeUgx: price };
+}
 export async function saveStamp(db: D1Database, userId: string, name: string, config: StampInput, id?: string): Promise<{ stamp: ReturnType<typeof stampView> } | { error: 'limit' | 'missing' }> {
   const now = iso();
-  if (id) { const r = await db.prepare(`UPDATE doc_stamps SET name=?1, config=?2, updated_at=?3 WHERE id=?4 AND user_id=?5`).bind(name, JSON.stringify(config), now, id, userId).run(); if (!r.meta.changes) return { error: 'missing' }; return { stamp: stampView({ id, name, config: JSON.stringify(config), created_at: now, updated_at: now }) }; }
+  if (id) { const r = await db.prepare(`UPDATE doc_stamps SET name=?1, config=?2, updated_at=?3 WHERE id=?4 AND user_id=?5`).bind(name, JSON.stringify(config), now, id, userId).run(); if (!r.meta.changes) return { error: 'missing' };
+    const u = await db.prepare(`SELECT config_hash FROM doc_stamp_unlocks WHERE stamp_id=?`).bind(id).first<{ config_hash: string }>();
+    return { stamp: stampView({ id, name, config: JSON.stringify(config), created_at: now, updated_at: now }, !!u && u.config_hash === (await sha256Hex(JSON.stringify(config)))) }; }
   const have = await db.prepare(`SELECT COUNT(*) n FROM doc_stamps WHERE user_id=?`).bind(userId).first<{ n: number }>();
   if ((have?.n ?? 0) >= MAX_STAMPS) return { error: 'limit' };
   const nid = crypto.randomUUID();
@@ -287,12 +312,12 @@ export async function adminStats(db: D1Database) {
     db.prepare(`SELECT kind, COUNT(*) n, SUM(status='revoked') revoked FROM documents GROUP BY kind`).all<any>(),
     db.prepare(`SELECT COALESCE(SUM(fee_ugx),0) total, COALESCE(SUM(CASE WHEN issued_at>=? THEN fee_ugx END),0) last30, SUM(waived='trial') trial, SUM(waived='admin') admin FROM documents`).bind(since).first<any>(),
     db.prepare(`SELECT COUNT(*) total, SUM(created_at>=?) last24h, SUM(integrity='altered') altered FROM doc_checks`).bind(day).first<any>(),
-    db.prepare(`SELECT COUNT(*) n, COUNT(DISTINCT user_id) owners FROM doc_stamps`).first<any>(),
+    db.prepare(`SELECT (SELECT COUNT(*) FROM doc_stamps) n, (SELECT COUNT(DISTINCT user_id) FROM doc_stamps) owners, (SELECT COALESCE(SUM(fee_ugx),0) FROM doc_stamp_unlocks) fees`).first<any>(),
     db.prepare(`SELECT substr(issued_at,1,10) day, COUNT(*) n FROM documents WHERE issued_at>=? GROUP BY day ORDER BY day`).bind(since).all<any>(),
   ]);
   const kinds = Object.fromEntries(KINDS.map((k) => [k, { count: 0, revoked: 0 }])) as Record<Kind, { count: number; revoked: number }>;
   for (const r of byKind.results) if (r.kind in kinds) kinds[r.kind as Kind] = { count: r.n, revoked: r.revoked ?? 0 };
-  return { kinds, feesUgx: money?.total ?? 0, feesLast30Ugx: money?.last30 ?? 0, freeTrialIssued: money?.trial ?? 0, adminIssued: money?.admin ?? 0, checks: { total: checks?.total ?? 0, last24h: checks?.last24h ?? 0, altered: checks?.altered ?? 0 }, stamps: { count: stamps?.n ?? 0, owners: stamps?.owners ?? 0 }, series: series.results.map((r) => ({ day: r.day, count: r.n })) };
+  return { kinds, feesUgx: (money?.total ?? 0) + (stamps?.fees ?? 0), feesLast30Ugx: money?.last30 ?? 0, freeTrialIssued: money?.trial ?? 0, adminIssued: money?.admin ?? 0, checks: { total: checks?.total ?? 0, last24h: checks?.last24h ?? 0, altered: checks?.altered ?? 0 }, stamps: { count: stamps?.n ?? 0, owners: stamps?.owners ?? 0, feesUgx: stamps?.fees ?? 0 }, series: series.results.map((r) => ({ day: r.day, count: r.n })) };
 }
 export async function adminList(db: D1Database, o: { kind?: string; status?: string; q?: string; page: number }) {
   const where = [`1=1`]; const args: unknown[] = [];

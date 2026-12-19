@@ -11,7 +11,7 @@ import { EXP } from '../receipts/service';
 import { bulkCertificateSchema, certificateSchema, day, invoiceSchema, quotationSchema, savedStampSchema } from './schema';
 import {
   TEMPLATES, adminDeleteStamp, adminList, adminStamps, adminStats, buildCertificate, buildInvoice, buildQuotation, convertQuotation, deleteStamp, disabledTemplates, docBilling, docPrices, docTrial, documentChecks,
-  getDocument, issueCertificates, issueDocument, listDocuments, listStamps, revokeDocument, saveStamp, setInvoicePayment, setQuotationAnswer, templateAllowed, verifyAny, MAX_STAMPS, type IssueResult,
+  getDocument, issueCertificates, issueDocument, listDocuments, listStamps, revokeDocument, saveStamp, unlockStamp, setInvoicePayment, setQuotationAnswer, templateAllowed, verifyAny, MAX_STAMPS, type IssueResult,
 } from './service';
 
 type Ctx = { Bindings: Env; Variables: { user: SessionUser | null } };
@@ -58,6 +58,14 @@ docRoutes.put('/stamps/:id', async (c) => {
   if (await badTemplate(c.env.DB, p.data.config.template)) return bad(c, 'That stamp template is not available.');
   const r = await saveStamp(c.env.DB, c.get('user')!.id, p.data.name, p.data.config, id);
   return 'error' in r ? bad(c, 'Stamp not found', 404) : c.json(r);
+});
+// Downloading a stamp (PNG, PDF, or on Receipts) is unlocked by paying once for that exact design. Designing and seeing it is free.
+docRoutes.post('/stamps/:id/unlock', async (c) => {
+  const user = c.get('user')!; const id = c.req.param('id') ?? ''; if (!UUID.test(id)) return bad(c, 'Stamp not found', 404);
+  if (!(await rateLimit(c.env.DB, `dsu:${user.id}`, 60, 3600))) return bad(c, 'Too many attempts. Please try again soon.', 429);
+  const r = await unlockStamp(c.env.DB, user.id, id, user.role === 'admin');
+  if ('error' in r) return r.error === 'missing' ? bad(c, 'Stamp not found', 404) : payNeeded(c, r);
+  return c.json({ ok: true, feeUgx: r.feeUgx });
 });
 docRoutes.delete('/stamps/:id', async (c) => { const id = c.req.param('id') ?? ''; return UUID.test(id) && (await deleteStamp(c.env.DB, c.get('user')!.id, id)) ? c.json({ ok: true }) : bad(c, 'Stamp not found', 404); });
 

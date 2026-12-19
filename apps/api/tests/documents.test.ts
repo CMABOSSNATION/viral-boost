@@ -9,7 +9,7 @@ import { openDevDb, runMigrations } from '../dev/db';
 import { moneyBalance, applyMoney } from '../src/lib/money';
 import {
   adminList, adminStats, buildCertificate, buildInvoice, buildQuotation, convertQuotation, docBilling, getDocument, issueCertificates, issueDocument, listDocuments, listStamps, revokeDocument,
-  saveStamp, setInvoicePayment, setQuotationAnswer, templateAllowed, verifyAny, verifyDocument, documentChecks, MAX_STAMPS, addDays, todayEat, type Spec,
+  saveStamp, unlockStamp, setInvoicePayment, setQuotationAnswer, templateAllowed, verifyAny, verifyDocument, documentChecks, MAX_STAMPS, addDays, todayEat, type Spec,
 } from '../src/docs/service';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -27,9 +27,10 @@ const quotation = (over = {}) => buildQuotation({ ...sale(), prefix: 'QUO-', val
 const cert = (over = {}) => buildCertificate({ business: { name: 'Entebbe Academy' }, certType: 'completion', signatories: [], template: 'cert-classic', prefix: 'CERT-', recipient: 'Amina Nakato', ...over } as any);
 const ok = async (p: ReturnType<typeof issueDocument>) => { const r = await p; if ('error' in r) throw new Error('expected a document, got ' + r.error); return r; };
 
-test('a fresh database ships with 3 free documents, UGX 500 each and no template switched off', async () => {
+test('a fresh database ships with ONE free document of each kind, UGX 500 each, a UGX 500 stamp download and no template switched off', async () => {
   const get = (k: string) => JSON.parse((raw.prepare(`SELECT value FROM platform_settings WHERE key=?`).get(k) as any).value);
-  assert.equal(get('doc_free_trial'), 3); assert.equal(get('doc_price_invoice_ugx'), 500); assert.equal(get('doc_price_quotation_ugx'), 500); assert.equal(get('doc_price_certificate_ugx'), 500); assert.deepEqual(get('doc_disabled_templates'), []);
+  assert.equal(get('doc_free_trial'), 1); assert.equal(get('doc_price_stamp_ugx'), 500); assert.equal(get('doc_price_invoice_ugx'), 500); assert.equal(get('doc_price_quotation_ugx'), 500); assert.equal(get('doc_price_certificate_ugx'), 500); assert.deepEqual(get('doc_disabled_templates'), []);
+  set('doc_free_trial', 3);   // the other tests need a bigger allowance; the per-kind rule has its own test below
 });
 
 test('totals come from the server and numbering is per owner and per kind', async () => {
@@ -42,10 +43,10 @@ test('totals come from the server and numbering is per owner and per kind', asyn
   assert.equal(q1.doc.validUntil, addDays(todayEat(), 30)); assert.equal(q1.doc.workflow, 'open');
 });
 
-test('three free generations are shared across kinds, then the wallet pays; the balance is checked before anything is made', async () => {
-  const u = user();
-  for (const s of [invoice(), quotation(), cert()]) assert.equal((await ok(issueDocument(db, u, s, {}))).billing.kind, 'trial');
-  const b = await docBilling(db, u, false); assert.deepEqual([b.trialTotal, b.trialUsed, b.trialLeft], [3, 3, 0]);
+test('one free document of EACH kind, then the wallet pays; the balance is checked before anything is made', async () => {
+  set('doc_free_trial', 1); const u = user();
+  for (const sp of [invoice(), quotation(), cert()]) assert.equal((await ok(issueDocument(db, u, sp, {}))).billing.kind, 'trial');   // the free invoice does not use up the free quotation or certificate
+  const b = await docBilling(db, u, false); assert.deepEqual(b.trialLeft, { invoice: 0, quotation: 0, certificate: 0 }); assert.equal(b.trialTotal, 1);
   const broke = await issueDocument(db, u, invoice(), {});
   assert.ok('error' in broke && broke.error === 'insufficient' && broke.needed === 500);
   assert.equal((await listDocuments(db, u, { page: 1 })).items.length, 3);                    // nothing was created
@@ -53,13 +54,28 @@ test('three free generations are shared across kinds, then the wallet pays; the 
   await fund(u, 1200);
   const paid = await ok(issueDocument(db, u, invoice(), {})); assert.equal(paid.billing.kind, 'wallet'); assert.equal(paid.billing.feeUgx, 500); assert.equal(await moneyBalance(db, u), 700);
   assert.equal((raw.prepare(`SELECT COUNT(*) n FROM coin_transactions WHERE user_id=? AND reference=?`).get(u, `doc:${paid.doc.id}`) as any).n, 1);   // one visible history entry
+  const two = user(); assert.equal((await ok(issueDocument(db, two, quotation(), {}))).billing.kind, 'trial'); assert.deepEqual((await docBilling(db, two, false)).trialLeft, { invoice: 1, quotation: 0, certificate: 1 });
+  set('doc_free_trial', 3);
+});
+
+test('a stamp is free to design and see; downloading it is unlocked by paying once for that exact design', async () => {
+  const u = user(); const cfg = { shape: 'round', line1: 'Mama Joy', line2: '', center: ['PAID'], color: '#1e3a8a', font: 'sans', border: 'double', star: true, tilt: 0, template: 'stamp-general' } as any;
+  const s: any = await saveStamp(db, u, 'Main', cfg); assert.equal(s.stamp.unlocked, false); assert.equal((await listStamps(db, u))[0].unlocked, false);
+  const poor: any = await unlockStamp(db, u, s.stamp.id, false); assert.equal(poor.error, 'insufficient'); assert.equal(poor.needed, 500); assert.equal(await moneyBalance(db, u), 0);
+  await fund(u, 800);
+  const paid: any = await unlockStamp(db, u, s.stamp.id, false); assert.equal(paid.feeUgx, 500); assert.equal(await moneyBalance(db, u), 300); assert.equal((await listStamps(db, u))[0].unlocked, true);
+  assert.equal(((await unlockStamp(db, u, s.stamp.id, false)) as any).feeUgx, 0); assert.equal(await moneyBalance(db, u), 300);   // paying again for the same design is not asked
+  const edited: any = await saveStamp(db, u, 'Main', { ...cfg, color: '#b91c1c' }, s.stamp.id); assert.equal(edited.stamp.unlocked, false); assert.equal((await listStamps(db, u))[0].unlocked, false);   // a changed design is locked again
+  assert.equal(((await unlockStamp(db, user(), s.stamp.id, false)) as any).error, 'missing');   // somebody else's stamp
+  const adm = user(); const a: any = await saveStamp(db, adm, 'A', cfg); assert.equal(((await unlockStamp(db, adm, a.stamp.id, true)) as any).feeUgx, 0);
+  set('doc_price_stamp_ugx', 0); const f: any = await saveStamp(db, user(), 'F', cfg); assert.equal(((await unlockStamp(db, (raw.prepare(`SELECT user_id FROM doc_stamps WHERE id=?`).get(f.stamp.id) as any).user_id, f.stamp.id, false)) as any).feeUgx, 0); set('doc_price_stamp_ugx', 500);
 });
 
 test('a failed generation costs nothing: the free allowance and the wallet are untouched', async () => {
   const u = user(); await fund(u, 1000);
   const boom = { ...invoice(), data: { x: 10n } } as unknown as Spec;                         // cannot be saved
   await assert.rejects(issueDocument(db, u, boom, {}));
-  assert.equal((await docBilling(db, u, false)).trialUsed, 0);
+  assert.equal((await docBilling(db, u, false)).trialUsed.invoice, 0);
   set('doc_free_trial', 0);
   await assert.rejects(issueDocument(db, u, boom, {}));
   assert.equal(await moneyBalance(db, u), 1000); set('doc_free_trial', 3);
@@ -118,8 +134,8 @@ test('quotation: customer answer, expiry, and conversion to ONE invoice only onc
   const q2 = (await ok(issueDocument(db, u, quotation(), {}))).doc; raw.prepare(`UPDATE documents SET valid_until='2020-01-01' WHERE id=?`).run(q2.id);
   assert.equal(await setQuotationAnswer(db, u, q2.id, 'accepted'), 'expired');
   // not enough money: the quotation goes back to Accepted and nothing is created
-  const poor = user(); set('doc_free_trial', 3); const q3 = (await ok(issueDocument(db, poor, quotation(), {}))).doc; await setQuotationAnswer(db, poor, q3.id, 'accepted');
-  for (const s of [invoice(), cert()]) await ok(issueDocument(db, poor, s, {}));
+  const poor = user(); set('doc_free_trial', 1); const q3 = (await ok(issueDocument(db, poor, quotation(), {}))).doc; await setQuotationAnswer(db, poor, q3.id, 'accepted');
+  await ok(issueDocument(db, poor, invoice(), {}));                                           // the one free invoice is used up
   const r: any = await convertQuotation(db, poor, q3.id, {}); assert.equal(r.error, 'insufficient'); assert.equal((await getDocument(db, poor, q3.id))!.workflow, 'accepted'); set('doc_free_trial', 3);
 });
 
@@ -157,7 +173,7 @@ test('templates can be switched off by an admin setting', async () => {
 });
 
 test('admin statistics and the record list see everything', async () => {
-  const s = await adminStats(db); assert.ok(s.kinds.invoice.count > 0 && s.kinds.certificate.count > 0); assert.ok(s.checks.total > 0); assert.ok(s.feesUgx > 0); assert.ok(s.stamps.count >= MAX_STAMPS);
+  const s = await adminStats(db); assert.ok(s.kinds.invoice.count > 0 && s.kinds.certificate.count > 0); assert.ok(s.checks.total > 0); assert.ok(s.feesUgx > 0); assert.ok(s.stamps.feesUgx >= 500); assert.ok(s.stamps.count >= 1);
   const l = await adminList(db, { page: 1, kind: 'invoice' }); assert.ok(l.items.length > 0 && l.items.every((x) => x.kind === 'invoice' && typeof x.owner === 'string'));
   assert.ok((await adminList(db, { page: 1, status: 'revoked' })).items.every((x) => x.status === 'revoked'));
 });

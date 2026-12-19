@@ -5,7 +5,7 @@ import { api, ApiError } from '../../lib/api';
 import { useSeo } from '../../seo/useSeo';
 import { Stamp, stampPng, stampPngFit } from '../../components/StampArt';
 import { DocView, certSvg } from '../../components/DocView';
-import { Cost, PrintRoot, btn, btn2, card, lab, useAuthed, useBilling, useDocConfig, useStamps } from '../../components/DocBits';
+import { Cost, PrintRoot, btn, btn2, card, lab, ugx, useAuthed, useBilling, useDocConfig, useStamps } from '../../components/DocBits';
 import {
   CERT_TEMPLATES, CERT_TYPES, CURRENCIES, DOC_TEMPLATES, INK, STAMP_BORDERS, STAMP_FONTS, STAMP_SHAPES, STAMP_TEMPLATES, calc, expOf, imageToDataUrl, logoToDataUrl, newStamp, parseNames, plusDays, printDoc, read, saveBlob,
   signatureToDataUrl, todayKampala, toMinor, write, type Biz, type DocRec, type Kind, type StampCfg,
@@ -67,7 +67,9 @@ export function StampStudio({ inApp = false }: { inApp?: boolean }) {
   const { loggedIn } = useAuthed(); const qc = useQueryClient(); const cfgQ = useDocConfig();
   const [cfg, setCfg] = useState<StampCfg>(() => ({ ...newStamp(), ...read<Partial<StampCfg>>(STAMP_DRAFT, {}) }));
   const [name, setName] = useState('My stamp'); const [editing, setEditing] = useState(''); const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
-  const stamps = useStamps(loggedIn);
+  const stamps = useStamps(loggedIn); const bill = useBilling(loggedIn); const price = cfgQ.data?.prices.stamp ?? 0; const [savedKey, setSavedKey] = useState('');
+  const current = stamps.data?.stamps.find((x) => x.id === editing); const dirty = !!editing && JSON.stringify(cfg) !== savedKey; const unlocked = !!current?.unlocked && !dirty;   // downloads open only for a saved design that has been paid for (or is free for you)
+  const unlock = useMutation({ mutationFn: () => api(`/docs/stamps/${editing}/unlock`, { method: 'POST', body: {} }), onSuccess: () => { setMsg('Unlocked. You can download this stamp now.'); qc.invalidateQueries({ queryKey: ['docs-stamps'] }); qc.invalidateQueries({ queryKey: ['docs-billing'] }); }, onError: (e) => setMsg((e as Error).message) });
   useEffect(() => { write(STAMP_DRAFT, cfg); }, [cfg]);
   const set = <K extends keyof StampCfg>(k: K, v: StampCfg[K]) => setCfg((c) => ({ ...c, [k]: v }));
   const off = new Set((cfgQ.data ? STAMP_TEMPLATES.filter((t) => !cfgQ.data!.templates.some((x) => x.id === t.id)) : []).map((t) => t.id));
@@ -76,7 +78,7 @@ export function StampStudio({ inApp = false }: { inApp?: boolean }) {
   const ready = cfg.line1.trim().length > 0;
   const save = useMutation({
     mutationFn: () => (editing ? api<{ stamp: { id: string } }>(`/docs/stamps/${editing}`, { method: 'PUT', body: { name, config: clean(cfg) } }) : api<{ stamp: { id: string } }>('/docs/stamps', { method: 'POST', body: { name, config: clean(cfg) } })),
-    onSuccess: (r) => { setEditing(r.stamp.id); setMsg('Saved. You can pick it when you make invoices, quotations and certificates.'); qc.invalidateQueries({ queryKey: ['docs-stamps'] }); }, onError: (e) => setMsg((e as Error).message),
+    onSuccess: (r) => { setEditing(r.stamp.id); setSavedKey(JSON.stringify(cfg)); setMsg('Saved. You can pick it when you make invoices, quotations and certificates.'); qc.invalidateQueries({ queryKey: ['docs-stamps'] }); }, onError: (e) => setMsg((e as Error).message),
   });
   const del = useMutation({ mutationFn: (id: string) => api(`/docs/stamps/${id}`, { method: 'DELETE' }), onSuccess: (_r, id) => { if (id === editing) setEditing(''); qc.invalidateQueries({ queryKey: ['docs-stamps'] }); } });
   const logo = async (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { setErr(''); set('logo', await imageToDataUrl(f, 120, 11_500)); } catch (x) { setErr((x as Error).message); } };
@@ -93,13 +95,20 @@ export function StampStudio({ inApp = false }: { inApp?: boolean }) {
     <div className="space-y-4">
       <section className={card} aria-labelledby="st-prev">
         <h2 id="st-prev" className="font-display text-lg font-bold">Your stamp</h2>
-        <div className="mt-3 grid min-h-[230px] place-items-center rounded-xl border border-slate-200 p-4 dark:border-white/10" style={checker} aria-live="polite">{ready ? <Stamp cfg={cfg} px={230} /> : <p className="max-w-[16rem] text-center text-sm text-slate-600">Type your business name below and your stamp appears here.</p>}</div>
-        <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">The grey squares show that the background is see-through when you download the PNG.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button className={btn} disabled={!ready} onClick={png}>Download transparent PNG</button>
-          <button className={btn2} disabled={!ready} onClick={() => printDoc('square')}>Print or save as PDF</button>
-          <button className={btn2} disabled={!ready} onClick={forReceipts}>Use on my receipts</button>
-        </div>
+        <div className="mt-3 grid min-h-[230px] place-items-center rounded-xl border border-slate-200 p-4 dark:border-white/10" style={checker} aria-live="polite">{ready ? <div className="relative"><Stamp cfg={cfg} px={230} />{!unlocked && <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center text-2xl font-black tracking-widest text-slate-500/30 [transform:rotate(-20deg)]">PREVIEW</span>}</div> : <p className="max-w-[16rem] text-center text-sm text-slate-600">Type your business name below and your stamp appears here.</p>}</div>
+        <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">The grey squares show that the background is see-through in the downloaded PNG.</p>
+        {unlocked ? <div className="mt-3 flex flex-wrap gap-2">
+          <button className={btn} onClick={png}>Download transparent PNG</button>
+          <button className={btn2} onClick={() => printDoc('square')}>Print or save as PDF</button>
+          <button className={btn2} onClick={forReceipts}>Use on my receipts</button>
+        </div> : <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm dark:bg-white/5">
+          <p className="font-semibold">You can design and preview for free. Downloading is locked.</p>
+          {!loggedIn ? <p className="mt-1">Log in, save this stamp, then unlock the download{price > 0 ? ` for ${ugx(price)}` : ''}. <Link to="/login" className="font-semibold underline">Log in</Link></p>
+            : !editing || dirty ? <p className="mt-1">Save the stamp first (in “Saved stamps” below). Then you can unlock the download{price > 0 && !bill.data?.admin ? ` for ${ugx(price)}` : ''}.</p>
+            : <><p className="mt-1">{bill.data?.admin ? 'Free for administrators.' : price > 0 ? `Pay ${ugx(price)} once from your wallet to download this design as PNG or PDF, or use it on Receipts. Wallet: ${ugx(bill.data?.balance ?? 0)}. Changing the design locks it again.` : 'Free to unlock.'}</p>
+              <button className={`${btn} mt-2`} disabled={unlock.isPending || !ready} onClick={() => { setMsg(''); unlock.mutate(); }}>{unlock.isPending ? 'Unlocking…' : price > 0 && !bill.data?.admin ? `Unlock download · ${ugx(price)}` : 'Unlock download'}</button>
+              {msg.includes('Add money') || unlock.error ? <p className="mt-1"><Link to="/shop" className="font-semibold underline">Add money</Link></p> : null}</>}
+        </div>}
         {msg && <p role="status" className="mt-2 text-sm text-emerald-800 dark:text-emerald-300">{msg}</p>}{err && <p role="alert" className="mt-2 text-sm text-red-700">{err}</p>}
       </section>
       <section className={card} aria-labelledby="st-biz">
@@ -127,10 +136,10 @@ export function StampStudio({ inApp = false }: { inApp?: boolean }) {
         <h2 id="st-save" className="font-display text-lg font-bold">Saved stamps</h2>
         {!loggedIn ? <p className="mt-2 text-sm">Your design is kept on this phone. <Link to="/login" className="font-semibold underline">Log in</Link> or <Link to="/register" className="font-semibold underline">create a free account</Link> to save stamps and put them on your invoices, quotations and certificates.</p> : <>
           <div className="mt-3 flex flex-wrap gap-2"><input aria-label="Stamp name" className="field max-w-[14rem]" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /><button className={btn} disabled={!ready || !name.trim() || save.isPending} onClick={() => { setMsg(''); save.mutate(); }}>{editing ? 'Save changes' : 'Save this stamp'}</button>{editing && <button className={btn2} onClick={() => setEditing('')}>Save as new</button>}</div>
-          <ul className="mt-3 divide-y divide-slate-200 dark:divide-white/10">{(stamps.data?.stamps ?? []).map((s) => <li key={s.id} className="flex items-center gap-3 py-2"><Stamp cfg={s.config} px={56} flat /><span className="min-w-0 flex-1 truncate text-sm font-semibold">{s.name}</span><button className="text-sm font-semibold underline" onClick={() => { setCfg({ ...newStamp(), ...s.config }); setName(s.name); setEditing(s.id); setMsg(''); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Edit</button><button className="text-sm text-red-700 underline" onClick={() => { if (window.confirm(`Delete the stamp “${s.name}”? Documents already made keep their stamp.`)) del.mutate(s.id); }}>Delete</button></li>)}
+          <ul className="mt-3 divide-y divide-slate-200 dark:divide-white/10">{(stamps.data?.stamps ?? []).map((s) => <li key={s.id} className="flex items-center gap-3 py-2"><Stamp cfg={s.config} px={56} flat /><span className="min-w-0 flex-1 truncate text-sm font-semibold">{s.name}</span><button className="text-sm font-semibold underline" onClick={() => { setCfg({ ...newStamp(), ...s.config }); setSavedKey(JSON.stringify({ ...newStamp(), ...s.config })); setName(s.name); setEditing(s.id); setMsg(''); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Edit</button><button className="text-sm text-red-700 underline" onClick={() => { if (window.confirm(`Delete the stamp “${s.name}”? Documents already made keep their stamp.`)) del.mutate(s.id); }}>Delete</button></li>)}
             {stamps.data && !stamps.data.stamps.length && <li className="py-2 text-sm text-slate-600 dark:text-slate-300">No saved stamps yet.</li>}</ul></>}
       </section>
-      {ready && <PrintRoot><div style={{ textAlign: 'center', padding: '30mm 0' }}><Stamp cfg={cfg} px={420} /></div></PrintRoot>}
+      {ready && unlocked && <PrintRoot><div style={{ textAlign: 'center', padding: '30mm 0' }}><Stamp cfg={cfg} px={420} /></div></PrintRoot>}
     </div>
   );
 }

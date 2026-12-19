@@ -1,6 +1,6 @@
 -- Business documents: digital stamps, invoices, quotations, certificates and one public verification system for them.
 -- Additive only: no existing table is touched. Prices, the free trial and switched-off templates are admin settings (Admin > Documents or Settings).
-INSERT OR IGNORE INTO platform_settings (key,value,updated_at) VALUES ('doc_free_trial','0',datetime('now'));
+INSERT OR IGNORE INTO platform_settings (key,value,updated_at) VALUES ('doc_free_trial','3',datetime('now'));
 INSERT OR IGNORE INTO platform_settings (key,value,updated_at) VALUES ('doc_price_invoice_ugx','500',datetime('now'));
 INSERT OR IGNORE INTO platform_settings (key,value,updated_at) VALUES ('doc_price_quotation_ugx','500',datetime('now'));
 INSERT OR IGNORE INTO platform_settings (key,value,updated_at) VALUES ('doc_price_certificate_ugx','500',datetime('now'));
