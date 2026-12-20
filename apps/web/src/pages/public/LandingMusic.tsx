@@ -34,7 +34,7 @@ export default function LandingMusic() {
       <Section tone="soft" eyebrow="Why listen here" title="Free for you, fair to artists">
         <Points items={[
           { t: 'Free to stream and download', d: 'Listen as much as you like. No subscription and no sign-up.' }, { t: 'Support artists directly', d: 'Gift any amount from mobile money. No account needed. The artist is notified.' },
-          { t: 'Real artists', d: 'Songs come from artists we approve, with their own artist pages.' }, { t: 'Share easily', d: 'Every song and artist has a link that works on WhatsApp and social media.' },
+          { t: 'Real artists', d: 'Songs come from artists we approve, with their own artist pages.' }, { t: 'Share easily', d: 'Every song and artist has a link that works on WhatsApp and anywhere you share it.' },
         ]} />
       </Section>
       <Section eyebrow="Are you an artist?" title="Get your music heard" intro={<>Upload free, get your own page and receive gifts. Read <Link className="font-semibold underline" to="/promote-music-uganda">how to promote your music in Uganda</Link>.</>} />

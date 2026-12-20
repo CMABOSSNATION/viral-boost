@@ -54,3 +54,11 @@ export const Receipt = (p: P) => base(<><path d="M6 3h12v18l-2.5-1.6L13 21l-2-1.
 
 /** Business documents: a stamped sheet. */
 export const Docs = (p: P) => base(<><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 16h3" /></>, p);
+
+export const Crown = (p: P) => base(<><path d="M3.5 8l4.5 4 4-6.5 4 6.5 4.5-4-1.8 10.5H5.3z" fill="currentColor" fillOpacity=".18" /><path d="M5.5 20.5h13" /></>, p);
+export const Gear = (p: P) => base(<><circle cx="12" cy="12" r="3" /><path d="M12 2.8l1.6 2.3 2.8-.5.9 2.7 2.7.9-.5 2.8 2.3 1.6-2.3 1.6.5 2.8-2.7.9-.9 2.7-2.8-.5L12 21.2l-1.6-2.3-2.8.5-.9-2.7-2.7-.9.5-2.8L2.2 12l2.3-1.6-.5-2.8 2.7-.9.9-2.7 2.8.5z" /></>, p);
+export const Headset = (p: P) => base(<><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="13" width="4" height="6" rx="1.8" /><rect x="17" y="13" width="4" height="6" rx="1.8" /><path d="M19 19c0 1.7-1.8 2.5-4.5 2.5" /></>, p);
+export const Rocket = (p: P) => base(<><path d="M12 3c3 2 4.5 5 4.5 8.5L14 15h-4l-2.5-3.5C7.5 8 9 5 12 3z" /><circle cx="12" cy="9.5" r="1.5" /><path d="M8 13l-3 2v3l3-1.5M16 13l3 2v3l-3-1.5M10.5 17.5L12 21l1.5-3.5" /></>, p);
+export const Store = (p: P) => base(<><path d="M4 9.500l1.400-4.500h13.200L20 9.500" /><path d="M4 9.500a2.700 2.700 0 0 0 5.300 0 2.700 2.700 0 0 0 5.400 0 2.700 2.700 0 0 0 5.300 0" /><path d="M5.500 12.500V20h13v-7.500M10 20v-4.500h4V20" /></>, p);
+export const Cart = (p: P) => base(<><path d="M3 4h2.500l2 11h10l2-8H7" /><circle cx="9" cy="19" r="1.500" /><circle cx="17" cy="19" r="1.500" /></>, p);
+export const ChevronDown = (p: P) => base(<path d="M6 9l6 6 6-6" />, p);

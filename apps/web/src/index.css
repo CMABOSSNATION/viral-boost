@@ -9,6 +9,7 @@
 @layer base {
   html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
   body { @apply bg-paper font-sans text-ink antialiased dark:bg-ink dark:text-slate-100; }
+  .dark body { background-image: radial-gradient(60rem 28rem at 85% -6rem, rgba(124,58,237,.16), transparent 70%); background-attachment: fixed; }
   h1, h2, h3 { @apply font-display tracking-tight; text-wrap: balance; }
   p, li { text-wrap: pretty; }
   /* 16px minimum on form controls stops mobile browsers zooming the page when a field is focused */
@@ -16,10 +17,10 @@
   input::placeholder, textarea::placeholder { @apply text-slate-400; }
   /* Visible keyboard focus everywhere (WCAG 2.4.7) */
   :focus-visible { @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-paper dark:ring-offset-ink; }
-  ::selection { background: #ffb22455; }
+  ::selection { background: #8b5cf655; }
   /* Dark theme: lift colours that are only readable on the light background (WCAG 1.4.3) */
   .dark .text-slate-500 { @apply text-slate-400; }
-  .dark .text-brand-600, .dark .text-brand-700 { color: #b3a9ff; }
+  .dark .text-brand-600, .dark .text-brand-700 { color: #c4b0ff; }
 }
 
 @layer components {

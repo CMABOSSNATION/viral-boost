@@ -1,0 +1,62 @@
+[
+  {
+    "q": "What is VIRAL BOOST?",
+    "a": "VIRAL BOOST is one app for free Ugandan music, a protected marketplace, gigs and services, bulk SMS and business documents. You have one account and one wallet in Ugandan shillings, topped up with MTN Mobile Money or Airtel Money."
+  },
+  {
+    "q": "Is buying on the marketplace safe?",
+    "a": "Yes. You always pay inside VIRAL BOOST with MTN MoMo or Airtel Money. We hold your payment until you confirm you received the item. If something is wrong, report it before then and our team reviews it before the seller is paid. Never pay a seller outside the app."
+  },
+  {
+    "q": "How do I get paid when I sell something?",
+    "a": "When a buyer pays, the money is held by VIRAL BOOST. After the buyer confirms delivery (or after the automatic release date if they do not respond), your share goes to your wallet in shillings. You can spend it on VIRAL BOOST, for example to boost an item, hire a service or send bulk SMS."
+  },
+  {
+    "q": "What does it cost to sell?",
+    "a": "Listing is free. VIRAL BOOST keeps a small commission only when an item sells. The percentage is shown before you list and you see exactly how much you will receive. Buyers pay the item price and nothing extra."
+  },
+  {
+    "q": "Is the music really free?",
+    "a": "Yes. Anyone with an account can stream and download songs uploaded by artists, free of charge. Fans can also gift artists with mobile money. Artists confirm they own the rights when they upload, and any song can be reported."
+  },
+  {
+    "q": "How do gigs and services work?",
+    "a": "Post what you need and get offers, or list a service with clear packages. You agree the price online and the customer pays into escrow first. The money is held until the work is done, and phone numbers are shared only after payment."
+  },
+  {
+    "q": "How does bulk SMS work?",
+    "a": "Paste or upload phone numbers, write your message and see the exact price before you pay. You can pay with mobile money or your wallet. Messages that are not sent are refunded."
+  },
+  {
+    "q": "Can I withdraw my money?",
+    "a": "Withdrawals to mobile money are not available at the moment. The money in your wallet stays safe and you can use it for marketplace purchases, boosts, services, bulk SMS, documents and gifts to artists."
+  },
+  {
+    "q": "How do I pay?",
+    "a": "With MTN Mobile Money or Airtel Money in Ugandan shillings (UGX). You approve a payment prompt on your phone. Money is added to your wallet only after our payment provider confirms the payment."
+  },
+  {
+    "q": "I approved the payment but nothing happened. What now?",
+    "a": "Confirmations can take a short while. Your wallet updates automatically once the payment is verified, and we also re-check pending payments in the background. If it is still missing after a few minutes, contact us with your receipt reference from the Wallet page."
+  },
+  {
+    "q": "Does my wallet balance expire?",
+    "a": "No. The money in your wallet stays there until you spend it."
+  },
+  {
+    "q": "Is my information safe?",
+    "a": "We hash passwords, protect sessions, rate-limit sensitive actions and keep an audit trail for administrator actions. We use one essential cookie to keep you signed in. See our Privacy Policy for details."
+  },
+  {
+    "q": "Who can use VIRAL BOOST?",
+    "a": "Anyone old enough to enter a binding contract where they live (18 or over in most places). We start with Uganda and are built to support more countries."
+  },
+  {
+    "q": "How do I report a problem?",
+    "a": "Use the Contact page and tell us what happened. For a payment problem, include the receipt reference from your Wallet."
+  },
+  {
+    "q": "Do plans renew automatically?",
+    "a": "No. Plans are paid for a fixed period with mobile money. Nothing renews or charges you unless you choose to pay again."
+  }
+]

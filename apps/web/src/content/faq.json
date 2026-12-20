@@ -1,11 +1,15 @@
 [
   {
+    "q": "What is VIRAL BOOST?",
+    "a": "VIRAL BOOST is one app for free Ugandan music, a protected marketplace, gigs and services, bulk SMS and business documents. You have one account and one wallet in Ugandan shillings, topped up with MTN Mobile Money or Airtel Money."
+  },
+  {
     "q": "Is buying on the marketplace safe?",
     "a": "Yes. You always pay inside VIRAL BOOST with MTN MoMo or Airtel Money. We hold your payment until you confirm you received the item. If something is wrong, report it before then and our team reviews it before the seller is paid. Never pay a seller outside the app."
   },
   {
     "q": "How do I get paid when I sell something?",
-    "a": "When a buyer pays, the money is held by VIRAL BOOST. After the buyer confirms delivery (or after the automatic release date if they do not respond), your share goes to your Earnings wallet in shillings. You can then request a withdrawal to MTN MoMo or Airtel Money."
+    "a": "When a buyer pays, the money is held by VIRAL BOOST. After the buyer confirms delivery (or after the automatic release date if they do not respond), your share goes to your wallet in shillings. You can spend it on VIRAL BOOST, for example to boost an item, hire a service or send bulk SMS."
   },
   {
     "q": "What does it cost to sell?",
@@ -13,23 +17,19 @@
   },
   {
     "q": "Is the music really free?",
-    "a": "Yes. Anyone with an account can stream and download songs uploaded by artists, free of charge. Artists confirm they own the rights when they upload, and any song can be reported."
+    "a": "Yes. Anyone with an account can stream and download songs uploaded by artists, free of charge. Fans can also gift artists with mobile money. Artists confirm they own the rights when they upload, and any song can be reported."
   },
   {
-    "q": "What is VIRAL BOOST?",
-    "a": "VIRAL BOOST is a platform where people earn real money from verified tasks, listen to and download free music, buy and sell on a protected marketplace, and promote their own links, songs and businesses to real people. Everything is paid in Ugandan shillings through your wallet."
+    "q": "How do gigs and services work?",
+    "a": "Post what you need and get offers, or list a service with clear packages. You agree the price online and the customer pays into escrow first. The money is held until the work is done, and phone numbers are shared only after payment."
   },
   {
-    "q": "Can I get likes, follows, comments and shares on my TikTok, YouTube, Instagram, Facebook or X content?",
-    "a": "Yes. Paste a public link, pick the action you want and set a reward. Real members open your content, do the action with their own account and submit proof (their username, or the comment they wrote). You approve each claim, and unreviewed claims are paid automatically after 24 hours. We never use bots or automation and we never log in to anyone’s account. We cannot see inside other platforms, so we do not guarantee any number, and each platform has its own rules about promoting accounts."
-  },
-  {
-    "q": "How do I earn money?",
-    "a": "By completing verified tasks such as listening, watching, liking, following or custom tasks, by selling on the marketplace, by referring real users, and by receiving gifts as an artist. The amount for each task is shown before you start and is paid to your wallet once the task is verified."
+    "q": "How does bulk SMS work?",
+    "a": "Paste or upload phone numbers, write your message and see the exact price before you pay. You can pay with mobile money or your wallet. Messages that are not sent are refunded."
   },
   {
     "q": "Can I withdraw my money?",
-    "a": "Yes. Request a withdrawal from your wallet to MTN Mobile Money or Airtel Money. There is a minimum amount, and our team reviews each request and pays it to your number."
+    "a": "Withdrawals to mobile money are not available at the moment. The money in your wallet stays safe and you can use it for marketplace purchases, boosts, services, bulk SMS, documents and gifts to artists."
   },
   {
     "q": "How do I pay?",
@@ -41,34 +41,22 @@
   },
   {
     "q": "Does my wallet balance expire?",
-    "a": "No. The money in your wallet stays there until you spend or withdraw it."
-  },
-  {
-    "q": "How much does it cost to run a campaign?",
-    "a": "You choose the reward each visitor receives and your total budget. Each verified visit costs that reward plus a platform fee shown in the campaign form before you submit. Unused budget is returned to your wallet when the campaign ends or is cancelled."
-  },
-  {
-    "q": "How do you verify that a visit is real?",
-    "a": "A visit counts only after a server-issued task is opened, the minimum time has passed, and our anti-abuse checks pass. We limit repeats per person, per campaign and per network, and we review reports. We measure visits inside VIRAL BOOST. We do not claim to verify views, likes or follows on other platforms."
-  },
-  {
-    "q": "Which social platforms can I connect?",
-    "a": "YouTube, X, Facebook, Instagram and TikTok are supported through each platform's official sign-in, with read-only access. Each one is switched on after the platform approves our app, so availability varies. You can always promote a link by pasting it. We never ask for your social media passwords."
+    "a": "No. The money in your wallet stays there until you spend it."
   },
   {
     "q": "Is my information safe?",
-    "a": "We hash passwords, encrypt connected-account tokens, protect sessions, rate-limit sensitive actions and keep an audit trail for administrator actions. We use one essential cookie to keep you signed in and no advertising trackers. See our Privacy Policy for details."
+    "a": "We hash passwords, protect sessions, rate-limit sensitive actions and keep an audit trail for administrator actions. We use one essential cookie to keep you signed in. See our Privacy Policy for details."
   },
   {
     "q": "Who can use VIRAL BOOST?",
     "a": "Anyone old enough to enter a binding contract where they live (18 or over in most places). We start with Uganda and are built to support more countries."
   },
   {
-    "q": "How do I report a problem or a campaign?",
-    "a": "Use the Report button on any campaign, or contact us from the Contact page. Campaigns that receive several reports are paused for review."
+    "q": "How do I report a problem?",
+    "a": "Use the Contact page and tell us what happened. For a payment problem, include the receipt reference from your Wallet."
   },
   {
     "q": "Do plans renew automatically?",
-    "a": "No. Plans are paid for a fixed period with mobile money. Nothing renews or charges you unless you choose to pay again. Paying for the same plan again adds another period after your current one."
+    "a": "No. Plans are paid for a fixed period with mobile money. Nothing renews or charges you unless you choose to pay again."
   }
 ]

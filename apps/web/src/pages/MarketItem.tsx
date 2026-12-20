@@ -69,8 +69,8 @@ function BuySheet({ d, onClose }: { d: Detail; onClose: () => void }) {
         </div>)}
 
         {step === 'refunded' && (<div className="mt-6 space-y-3 text-center"><p className="font-display text-lg font-bold">Item no longer available</p>
-          <p className="text-sm text-slate-500">Someone else bought it first. Your money was added to your wallet and you can withdraw it or use it again.</p>
-          <button className={`${btn} w-full`} onClick={() => nav('/earnings')}>Open wallet</button></div>)}
+          <p className="text-sm text-slate-500">Someone else bought it first. Your money was added to your wallet and you can use it again.</p>
+          <button className={`${btn} w-full`} onClick={() => nav('/wallet')}>Open wallet</button></div>)}
 
         {step === 'failed' && (<div className="mt-6 space-y-3 text-center"><p className="font-display text-lg font-bold">Payment not completed</p>
           <p className="text-sm text-slate-500">No money was taken. You can try again.</p>

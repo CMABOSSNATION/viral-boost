@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { btn2, card, ugx, when } from '../lib/ui';
 import { Badge, BalanceCard } from '../components/Ui';
+import { FEATURES } from '../lib/features';
 
 interface Tx { id: string; type: string; amount: number; balanceAfter: number; description: string; receiptRef: string; createdAt: string }
 interface Pay { id: string; receiptRef: string; package: string; amountUgx: number; coins: number; network: string | null; phone: string; status: string; createdAt: string }
@@ -21,8 +22,8 @@ export default function Wallet() {
     <div className="space-y-4 px-4">
       <h1 className="font-display text-2xl font-extrabold">Wallet</h1>
       <BalanceCard label="Wallet balance" balance={w.data?.balance} sub={`Earned ${ugx(w.data?.earned ?? 0)} · Spent ${ugx(w.data?.spent ?? 0)}`}>
-        <Link to="/shop" className="inline-flex items-center rounded-xl bg-sun-500 px-4 py-2.5 text-sm font-bold text-ink transition hover:bg-sun-400">Add money</Link>
-        <Link to="/earnings" className="inline-flex items-center rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/25">Withdraw</Link>
+        <Link to="/shop" className="inline-flex items-center rounded-xl bg-sun-500 px-4 py-2.5 text-sm font-bold text-ink transition hover:bg-sun-400">Top up</Link>
+        {FEATURES.withdrawals && <Link to="/earnings" className="inline-flex items-center rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/25">Withdraw</Link>}
       </BalanceCard>
       <a href="/api/wallet/export.csv" download className="block text-right text-sm font-semibold text-brand-600 hover:underline dark:text-brand-400">Download wallet history (CSV)</a>
       <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-white/5" role="tablist">

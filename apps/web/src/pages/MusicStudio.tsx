@@ -32,7 +32,7 @@ function ArtistApply({ data, onDone }: { data: ArtistMe; onDone: () => void }) {
         <Section title="Tell us about you" desc="We check each application so the music section stays genuine.">
           <Field label="Artist or stage name"><input className={input} value={f.name} maxLength={60} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
           <Field label="About your music" hint={`${f.bio.length}/300`}><textarea className={input} rows={3} maxLength={300} placeholder="Genre, where you perform, what you have released" value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} /></Field>
-          <Field label="A link to your music or social page (optional)" hint="YouTube, Instagram, TikTok, Spotify..."><input className={input} type="url" inputMode="url" placeholder="https://" value={f.link} onChange={(e) => setF({ ...f, link: e.target.value })} /></Field>
+          <Field label="A link to your music or website (optional)" hint="Spotify, Audiomack, your website..."><input className={input} type="url" inputMode="url" placeholder="https://" value={f.link} onChange={(e) => setF({ ...f, link: e.target.value })} /></Field>
         </Section>
         {err && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300" role="alert">{err}</p>}
         <button className={`${btn} w-full !py-3.5`} disabled={busy || f.name.trim().length < 2 || f.bio.trim().length < 10} onClick={submit}>{busy ? 'Sending…' : 'Apply to be an artist'}</button>

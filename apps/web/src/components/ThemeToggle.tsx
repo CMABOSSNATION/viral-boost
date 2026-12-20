@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Moon, Sun } from './Icons';
 
-/** Light / dark switch. Starts from the OS preference, remembers the choice, announces its state to screen readers. */
+/** Light / dark switch. Starts dark, remembers the choice, announces its state to screen readers. */
 export function ThemeToggle() {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
   useEffect(() => {

@@ -30,7 +30,7 @@ export default function Shop() {
           </button>
         ))}
       </div>
-      <p className="px-1 text-xs text-slate-500">You pay with MTN MoMo or Airtel Money. The full amount goes into your wallet, and you can use it to run campaigns, boost items and gift artists.</p>
+      <p className="px-1 text-xs text-slate-500">You pay with MTN MoMo or Airtel Money. The full amount goes into your wallet, and you can use it to buy, hire, boost items, send bulk SMS and gift artists.</p>
       {!geo.international && <CardTopUp />}
       {sel && <PaymentSheet key={sel.id} title={`Add ${ugx(sel.priceUgx)}`} amountUgx={sel.priceUgx} endpoint="/payments/purchase" extraBody={{ packageId: sel.id }}
         successText={() => `${ugx(sel.priceUgx)} added to your wallet.`} onClose={() => setSel(null)} />}

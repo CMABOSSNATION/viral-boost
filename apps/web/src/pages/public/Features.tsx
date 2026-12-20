@@ -1,28 +1,28 @@
 import { useSeo } from '../../seo/useSeo';
 import { CtaBand, Is, PageHero } from '../../components/PublicBits';
 import { Link } from 'react-router-dom';
-import { Arrow, Chart, Coin, Globe, Link2, Users, Bolt } from '../../components/Icons';
+import { Arrow, Bag, Briefcase, Chat, Docs, Note, Receipt } from '../../components/Icons';
 
 const F = [
-  { i: Coin, t: 'Cash rewards', d: 'A transparent wallet where every shilling has a record.', pts: ['Reward amounts shown before you start', 'Immutable ledger: corrections are new entries, never edits', 'Daily limits protect the economy from abuse'] },
-  { i: Globe, t: 'Campaign marketplace', d: 'Discovery that respects country and interest.', pts: ['Search and filter by category and platform', 'Country targeting and daily exposure caps', 'Reports pause questionable campaigns for review'] },
-  { i: Link2, t: 'Social account connections', d: 'Official sign-in, read-only, one tap to disconnect.', pts: ['YouTube, X, Facebook, Instagram and TikTok', 'We never see or store your password', 'Pick a recent YouTube video to promote in one tap'] },
-  { i: Bolt, t: 'Business promotion', d: 'Pay for verified visits, not promises.', pts: ['You set the reward and the total budget', 'Unused budget returns to your wallet', 'Priority review on Business and Agency plans'] },
-  { i: Chart, t: 'Analytics you can trust', d: 'Each number says where it came from.', pts: ['Verified: measured inside VIRAL BOOST', 'Provider-reported: shown by the platform you connected', 'Daily trends, countries and CSV export on paid plans'] },
-  { i: Users, t: 'Referral program', d: 'Rewards for real people you bring in.', pts: ['Paid after the friend verifies and completes a task', 'Same-network signups are reviewed, not auto-paid', 'Daily caps keep the program fair'] },
+  { i: Note, t: 'Free music', d: 'Stream and download songs from artists in Uganda and beyond.', pts: ['Weekly charts built from real listens', 'Every artist gets a public page with a gift button', 'Fans can gift artists straight from mobile money'] },
+  { i: Bag, t: 'Marketplace', d: 'Buy and sell safely, with the payment held until delivery.', pts: ['Browse without an account', 'Sellers see what they will receive before listing', 'Boost an item to feature it at the top'] },
+  { i: Briefcase, t: 'Gigs and services', d: 'Post a need or sell your skills in clear packages.', pts: ['Compare offers and agree the price online', 'Payment is held in escrow until the work is done', 'Real reviews on every provider'] },
+  { i: Chat, t: 'Bulk SMS', d: 'Reach customers, parents or members on their phones.', pts: ['Paste or upload your numbers', 'See the exact price before you pay', 'Messages that are not sent are refunded'] },
+  { i: Docs, t: 'Business documents', d: 'Invoices, quotations, certificates and stamps.', pts: ['Each document has a code anyone can verify', 'Save your documents and find them again', 'Download and share in seconds'] },
+  { i: Receipt, t: 'Receipts', d: 'Issue receipts and keep a clean record.', pts: ['Saved receipt history', 'Reports you can download', 'Public verification of every receipt'] },
 ];
 
 export default function Features() {
   useSeo('/features');
   return (
     <>
-      <PageHero eyebrow="Features" title="Everything you need to grow" intro="Tools for members who want to earn and for creators and businesses who want to be found, built around numbers you can verify.">
+      <PageHero eyebrow="Features" title="Everything you need to stream, sell and grow" intro="Six tools in one app, all paid from one wallet with MTN Mobile Money or Airtel Money.">
         <Link to="/register" className="btn-primary">Get started<Arrow /></Link></PageHero>
       <div className="wrap grid gap-5 py-16 md:grid-cols-2">
-        {F.map((f) => (<article key={f.t} className="panel"><span className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-brand-500/10 text-brand-600 dark:text-sun-400"><f.i width="1.5em" height="1.5em" /></span>
+        {F.map((f) => (<article key={f.t} className="panel"><span className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400"><f.i width="1.5em" height="1.5em" /></span>
           <h2 className="text-2xl font-bold">{f.t}</h2><p className="mt-1 text-slate-600 dark:text-slate-300">{f.d}</p><ul className="mt-4 grid gap-2 text-sm">{f.pts.map((p) => <Is yes key={p}>{p}</Is>)}</ul></article>))}
       </div>
-      <CtaBand title="Try it free" body="The Free plan includes the marketplace, earning from tasks and basic analytics." />
+      <CtaBand title="Try it free" body="Joining is free. Music is free. You only pay for what you choose to buy, send or boost." />
     </>
   );
 }

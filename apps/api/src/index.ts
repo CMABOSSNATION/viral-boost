@@ -50,11 +50,16 @@ import { docRoutes, adminDocRoutes } from './docs/routes';
 import { cardRoutes, adminCardRoutes } from './cards/routes';
 import { videoPages } from './video/pages';
 import { purgeVideoCache } from './video/store';
+import { FEATURES, hiddenPath } from './lib/features';
 
 const app = new Hono<{ Bindings: Env; Variables: { user: SessionUser | null } }>();
 
 app.use('*', secureHeaders());
 app.use('/api/*', apiHardening, originGuard, loadSession);
+// Hidden features (see lib/features.ts): their member-facing API answers "not found". Nothing is deleted; admin routes are unaffected.
+app.use('/api/*', async (c, next) => { const hidden = hiddenPath(c.req.path); return hidden ? c.json({ error: hidden }, 404) : next(); });
+// Withdrawals are switched off for members. Existing requests stay visible to admins in Admin > Withdrawals.
+app.post('/api/money/withdrawals', (c, next) => (FEATURES.withdrawals ? next() : c.json({ error: 'Withdrawals are not available right now.' }, 403)));
 
 app.get('/api/health', (c) => c.json({ ok: true }));
 app.route('/api/auth', authRoutes);
@@ -217,7 +222,10 @@ app.get('/provider/:username', async (c) => {
            : rewriteHead(shell, notFoundMeta(c, `/provider/${name}`, 'Provider not found'), 404);
 });
 
-app.route('/', videoPages);                                       // /video, /video/<category>, /video/<id>/<title>, /video/channel/<id>, /video-sitemap.xml
+// The YouTube Video Hub is hidden (FEATURES.youtubeVideo = false): these addresses show the normal "page not found" screen and stay out of search results.
+const hiddenVideoPage = async (c: any) => { if (!c.env.ASSETS) return c.notFound(); return rewriteHead(await shellOf(c), notFoundMeta(c, new URL(c.req.url).pathname, 'Page not found'), 404); };
+if (FEATURES.youtubeVideo) app.route('/', videoPages);                // /video, /video/<category>, /video/<id>/<title>, /video/channel/<id>, /video-sitemap.xml
+else { app.get('/video', hiddenVideoPage); app.get('/video/*', hiddenVideoPage); app.get('/video-sitemap.xml', (c) => c.notFound()); }
 
 app.get('/sitemap.xml', async (c) => {
   if (!c.env.ASSETS) return c.notFound();

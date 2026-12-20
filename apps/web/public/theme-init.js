@@ -2,7 +2,8 @@
 (function () {
   try {
     var saved = localStorage.getItem('sb-theme');
-    var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    // The new look is dark first: it stays dark unless the person chose light themselves.
+    var dark = saved ? saved === 'dark' : true;
     document.documentElement.classList.toggle('dark', dark);
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
   } catch (e) { /* storage blocked: fall back to CSS default */ }

@@ -40,7 +40,7 @@ export default function LandingSms() {
         ]} />
       </Section>
       <Section tone="soft" eyebrow="Who uses it" title="Schools, churches, shops, salons and events" intro="Fee reminders, service times, special offers, delivery notices, meeting alerts and appointment reminders. Anyone who needs to reach many people fast." >
-        <p className="text-sm text-slate-600 dark:text-slate-300">Also see <Link className="font-semibold underline" to="/business">business advertising</Link>, <Link className="font-semibold underline" to="/marketplace">the marketplace</Link> and <Link className="font-semibold underline" to="/services">services</Link>.</p>
+        <p className="text-sm text-slate-600 dark:text-slate-300">Also see <Link className="font-semibold underline" to="/marketplace">the marketplace</Link> and <Link className="font-semibold underline" to="/services">services</Link>.</p>
       </Section>
       <Section eyebrow="Questions" title="Bulk SMS FAQ"><Faqs id="sms" items={FAQ} /></Section>
       <CtaBand title="Send your first SMS today" body="No account needed. See the price first. Pay with mobile money." primary={{ to: '/bulk-sms', label: 'Send an SMS' }} secondary={{ to: '/contact', label: 'Ask us a question' }} />

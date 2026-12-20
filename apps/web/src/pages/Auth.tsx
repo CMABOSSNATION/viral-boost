@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { FEATURES } from '../lib/features';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
@@ -55,7 +56,7 @@ export function Login() {
     await qc.invalidateQueries({ queryKey: ['me'] }); nav(takeNext() ?? '/dashboard');
   });
   return (
-    <Shell title="Welcome back" sub="Sign in to earn money and run campaigns.">
+    <Shell title="Welcome back" sub="Sign in to stream, shop, hire and grow.">
       <form onSubmit={f.submit} className="space-y-3">
         <input aria-label="Email" name="email" type="email" required placeholder="Email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={input} />
         <PasswordField label="Password" placeholder="Password" autoComplete="current-password" />
@@ -84,7 +85,7 @@ export function Register() {
         <PasswordField label="Password (6 or more characters)" placeholder="Password (6+ characters, anything you like)" autoComplete="new-password" />
         <input aria-label="Country code (UG)" name="country" required maxLength={2} defaultValue="UG" placeholder="Country code (UG)" className={input} />
         <input aria-label="Phone number" name="phone" type="tel" inputMode="tel" required placeholder="Phone number, e.g. 0771234567" autoComplete="tel" className={input} />
-        <input aria-label="Referral code (optional)" name="referralCode" defaultValue={sp.get('ref') ?? ''} placeholder="Referral code (optional)" className={input} />
+        {FEATURES.socialPromos && <input aria-label="Referral code (optional)" name="referralCode" defaultValue={sp.get('ref') ?? ''} placeholder="Referral code (optional)" className={input} />}
         <select aria-label="Account type" name="accountType" className={input} defaultValue="user">
           <option value="user">Personal</option><option value="creator">Creator</option>
           <option value="business">Business</option><option value="advertiser">Advertiser</option>

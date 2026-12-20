@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { FEATURES } from './lib/features';
 import { Protected } from './lib/auth';
 import { PlayerProvider } from './lib/player';
 import { YouTubeDockProvider } from './lib/ytdock';
@@ -60,6 +61,8 @@ const Orders = page(() => import('./pages/Orders')), Earnings = page(() => impor
 const Market = page(() => import('./pages/Market')), MarketItem = page(() => import('./pages/MarketItem')), MarketSell = page(() => import('./pages/MarketSell'));
 const Music = page(() => import('./pages/Music')), MusicStudio = page(() => import('./pages/MusicStudio'));
 const Surveys = page(() => import('./pages/Surveys')), SurveyRunner = page(() => import('./pages/Surveys'), 'SurveyRunner');
+const Promote = page(() => import('./pages/Promote')), DiscoverHub = page(() => import('./pages/DiscoverHub')), Settings = page(() => import('./pages/Settings'));
+const SupportPage = page(() => import('./pages/public/Contact'));
 
 const Loading = () => <p role="status" className="p-8 text-center text-sm text-slate-500">Loading…</p>;
 
@@ -73,9 +76,8 @@ export default function App() {
           <Route path="/how-it-works" element={<HowItWorks />} />
           <Route path="/features" element={<Features />} />
           <Route path="/coins" element={<Coins />} />
-          <Route path="/pricing" element={<Pricing />} />
-          <Route path="/business" element={<BusinessPage />} />
-          <Route path="/creators" element={<Creators />} />
+          {FEATURES.socialPromos && <Route path="/pricing" element={<Pricing />} />}
+          {FEATURES.socialPromos && <><Route path="/business" element={<BusinessPage />} /><Route path="/creators" element={<Creators />} /></>}
           <Route path="/faq" element={<Faq />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/terms" element={<Terms />} />
@@ -90,12 +92,7 @@ export default function App() {
           <Route path="/receipts" element={<ReceiptsPage />} />
           <Route path="/receipts/verify" element={<ReceiptVerify />} />
           <Route path="/receipts/verify/:code" element={<ReceiptVerify />} />
-          <Route path="/video" element={<VideoHome />} />
-          <Route path="/video/search" element={<VideoSearch />} />
-          <Route path="/video/download" element={<VideoDownload />} />
-          <Route path="/video/channel/:id" element={<VideoChannel />} />
-          <Route path="/video/:seg" element={<VideoSeg />} />
-          <Route path="/video/:id/:slug" element={<VideoWatch />} />
+          {FEATURES.youtubeVideo && <><Route path="/video" element={<VideoHome />} /><Route path="/video/search" element={<VideoSearch />} /><Route path="/video/download" element={<VideoDownload />} /><Route path="/video/channel/:id" element={<VideoChannel />} /><Route path="/video/:seg" element={<VideoSeg />} /><Route path="/video/:id/:slug" element={<VideoWatch />} /></>}
           <Route path="/songs" element={<PublicSongs />} />
           <Route path="/bulk-sms" element={<BulkSms />} />
           <Route path="/bulk-sms-uganda" element={<LandingSms />} />
@@ -104,8 +101,7 @@ export default function App() {
           <Route path="/hire-services-uganda" element={<LandingHire />} />
           <Route path="/earn-with-your-skills-uganda" element={<LandingSkills />} />
           <Route path="/online-marketplace-uganda" element={<LandingMarket />} />
-          <Route path="/earn-money-online-uganda" element={<LandingEarn />} />
-          <Route path="/social-media-marketing-uganda" element={<LandingSocial />} />
+          {FEATURES.socialPromos && <><Route path="/earn-money-online-uganda" element={<LandingEarn />} /><Route path="/social-media-marketing-uganda" element={<LandingSocial />} /></>}
           <Route path="/marketplace" element={<PublicMarket />} />
           <Route path="/artist/:key" element={<PublicArtist />} />
           <Route path="/charts" element={<PublicCharts />} />
@@ -128,21 +124,28 @@ export default function App() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route element={<Protected><Layout /></Protected>}>
           <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/discover" element={<Discover />} />
-          <Route path="/campaigns" element={<MyCampaigns />} />
-          <Route path="/campaigns/new" element={<CampaignForm />} />
-          <Route path="/campaigns/:id/edit" element={<CampaignForm />} />
-          <Route path="/campaigns/:id/stats" element={<CampaignStats />} />
-          <Route path="/campaigns/:id/review" element={<CampaignReview />} />
-          <Route path="/analytics" element={<Analytics />} />
-          <Route path="/referrals" element={<Referrals />} />
+          <Route path="/discover" element={FEATURES.socialPromos ? <Discover /> : <DiscoverHub />} />
+          <Route path="/promote" element={<Promote />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/support" element={<SupportPage />} />
+          {FEATURES.socialPromos && <>
+            <Route path="/campaigns" element={<MyCampaigns />} />
+            <Route path="/campaigns/new" element={<CampaignForm />} />
+            <Route path="/campaigns/:id/edit" element={<CampaignForm />} />
+            <Route path="/campaigns/:id/stats" element={<CampaignStats />} />
+            <Route path="/campaigns/:id/review" element={<CampaignReview />} />
+            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/referrals" element={<Referrals />} />
+            <Route path="/social" element={<Social />} />
+            <Route path="/surveys" element={<Surveys />} />
+            <Route path="/surveys/:id" element={<SurveyRunner />} />
+          </>}
           <Route path="/plans" element={<Plans />} />
           <Route path="/shop" element={<Shop />} />
           <Route path="/wallet" element={<Wallet />} />
           <Route path="/notifications" element={<Notifications />} />
-          <Route path="/social" element={<Social />} />
           <Route path="/orders" element={<Orders />} />
-          <Route path="/earnings" element={<Earnings />} />
+          <Route path="/earnings" element={FEATURES.withdrawals ? <Earnings /> : <Navigate to="/wallet" replace />} />
           <Route path="/market" element={<Market />} />
           <Route path="/market/sell" element={<MarketSell />} />
           <Route path="/market/:id" element={<MarketItem />} />
@@ -166,8 +169,6 @@ export default function App() {
           <Route path="/post-casting" element={<CastingNew />} />
           <Route path="/my-casting" element={<MyCasting />} />
           <Route path="/music/upload" element={<MusicStudio />} />
-          <Route path="/surveys" element={<Surveys />} />
-          <Route path="/surveys/:id" element={<SurveyRunner />} />
           <Route path="/admin" element={<Admin />} />
         </Route>
       </Routes>

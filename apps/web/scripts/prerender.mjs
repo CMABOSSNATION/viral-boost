@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = process.env.DIST_DIR || join(root, 'dist');
 const site = JSON.parse(readFileSync(join(root, 'site.config.json'), 'utf8'));
+// Pages marked "hidden" stay in site.config.json (so they can come back) but are not built, listed in the sitemap or linked from the noscript menu.
+site.pages = site.pages.filter((p) => !p.hidden);
 const faq = JSON.parse(readFileSync(join(root, 'src/content/faq.json'), 'utf8'));
 const base = (process.env.SITE_URL || site.url).replace(/\/$/, '');
 if (/example/.test(base)) console.warn(`\n⚠  SITE_URL is still a placeholder (${base}). Set SITE_URL (or "url" in site.config.json) before launch so canonical links and the sitemap are correct.\n`);
@@ -60,8 +62,8 @@ for (const page of site.pages) {
 
 const urls = site.pages.filter((p) => !p.noindex).map((p) => `  <url><loc>${esc(full(p.path))}</loc><lastmod>${site.lastUpdated}</lastmod><priority>${p.path === '/' ? '1.0' : '0.7'}</priority></url>`).join('\n');
 writeFileSync(join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
-const appPaths = ['/api/', '/dashboard', '/discover', '/campaigns', '/analytics', '/referrals', '/plans', '/shop', '/wallet', '/notifications', '/social', '/surveys', '/admin', '/video/search', '/video/download', '/music', '/market', '/orders', '/earnings', '/verify-email', '/reset-password', '/forgot-password'];
+const appPaths = ['/api/', '/dashboard', '/discover', '/campaigns', '/analytics', '/referrals', '/plans', '/shop', '/wallet', '/notifications', '/social', '/surveys', '/admin', '/video/search', '/video/download', '/music', '/market', '/orders', '/earnings', '/promote', '/settings', '/support', '/verify-email', '/reset-password', '/forgot-password'];
 // Exact paths only. A bare `Disallow: /market` also blocks /marketplace, and `/social` blocks /social-media-marketing-uganda, because robots.txt matches by prefix.
 const disallow = appPaths.flatMap((p) => (p.endsWith('/') ? [p] : [`${p}$`, `${p}/`, `${p}?`]));
-writeFileSync(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n# Pictures used in search results and share previews of songs and items\nAllow: /api/music/*/cover\nAllow: /api/market/*/photo/\n${disallow.map((p) => `Disallow: ${p}`).join('\n')}\n\nSitemap: ${base}/sitemap.xml\nSitemap: ${base}/video-sitemap.xml\n`);
+writeFileSync(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n# Pictures used in search results and share previews of songs and items\nAllow: /api/music/*/cover\nAllow: /api/market/*/photo/\n${disallow.map((p) => `Disallow: ${p}`).join('\n')}\n\nSitemap: ${base}/sitemap.xml\n`);
 console.log(`prerender: ${written} pages, sitemap.xml (${site.pages.filter((p) => !p.noindex).length} URLs), robots.txt  [${base}]`);

@@ -8,10 +8,14 @@ import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 import { Close as CloseIcon } from './PublicBits';
 import { Menu } from './Icons';
+import { FEATURES } from '../lib/features';
 
 const NAV = [
-  { to: '/video', label: 'Video' }, { to: '/receipts', label: 'Receipts' }, { to: '/documents', label: 'Documents' }, { to: '/songs', label: 'Music' }, { to: '/charts', label: 'Charts' }, { to: '/gigs', label: 'Gigs' }, { to: '/services', label: 'Services' }, { to: '/casting', label: 'Casting' }, { to: '/marketplace', label: 'Marketplace' }, { to: '/bulk-sms', label: 'Bulk SMS' }, { to: '/how-it-works', label: 'How it works' }, { to: '/features', label: 'Features' }, { to: '/coins', label: 'Add money' },
-  { to: '/pricing', label: 'Pricing' }, { to: '/business', label: 'Business' }, { to: '/creators', label: 'Creators' },
+  { to: '/songs', label: 'Music' }, { to: '/charts', label: 'Charts' }, { to: '/marketplace', label: 'Marketplace' }, { to: '/gigs', label: 'Gigs' }, { to: '/services', label: 'Services' }, { to: '/casting', label: 'Casting' },
+  { to: '/documents', label: 'Documents' }, { to: '/receipts', label: 'Receipts' }, { to: '/bulk-sms', label: 'Bulk SMS' },
+  { to: '/how-it-works', label: 'How it works' }, { to: '/features', label: 'Features' }, { to: '/coins', label: 'Top up' },
+  ...(FEATURES.youtubeVideo ? [{ to: '/video', label: 'Video' }] : []),
+  ...(FEATURES.socialPromos ? [{ to: '/pricing', label: 'Pricing' }, { to: '/business', label: 'Business' }, { to: '/creators', label: 'Creators' }] : []),
 ];
 const link = ({ isActive }: { isActive: boolean }) => `rounded-lg px-3 py-2 text-sm font-medium transition hover:bg-ink/5 dark:hover:bg-white/10 ${isActive ? 'text-brand-600 dark:text-sun-400' : ''}`;
 
@@ -59,17 +63,17 @@ function Footer() {
       <div className="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="space-y-3">
           <Logo tagline />
-          <p className="max-w-xs text-sm text-slate-600 dark:text-slate-300">A promotion marketplace that sells genuine exposure inside VIRAL BOOST. No fake followers. No automation.</p>
+          <p className="max-w-xs text-sm text-slate-600 dark:text-slate-300">Free Ugandan music, a protected marketplace, gigs and services, bulk SMS and business documents, all in one app.</p>
           <p className="text-sm font-medium">Pay with MTN Mobile Money or Airtel Money.</p>
         </div>
-        <nav aria-label="Product" className={col}><b>Product</b><Link className={a} to="/how-it-works">How it works</Link><Link className={a} to="/features">Features</Link><Link className={a} to="/coins">Add money</Link><Link className={a} to="/pricing">Pricing</Link><Link className={a} to="/video">Video</Link><Link className={a} to="/receipts">Receipts</Link><Link className={a} to="/documents">Documents</Link><Link className={a} to="/verify">Verify a document</Link><Link className={a} to="/login">Log in</Link><Link className={a} to="/register">Sign up free</Link><Link className={a} to="/charts">Weekly chart</Link><Link className={a} to="/gigs">Gigs</Link><Link className={a} to="/services">Services</Link><Link className={a} to="/casting">Casting calls</Link><Link className={a} to="/marketplace">Marketplace</Link><Link className={a} to="/bulk-sms">Bulk SMS</Link></nav>
-        <nav aria-label="Solutions" className={col}><b>Solutions</b><Link className={a} to="/business">Business advertising</Link><Link className={a} to="/creators">Creator promotion</Link><Link className={a} to="/faq">FAQ</Link><Link className={a} to="/bulk-sms-uganda">Bulk SMS Uganda</Link><Link className={a} to="/promote-music-uganda">Promote your music</Link><Link className={a} to="/ugandan-music">Ugandan music free</Link><Link className={a} to="/hire-services-uganda">Hire services</Link><Link className={a} to="/earn-with-your-skills-uganda">Earn with your skills</Link><Link className={a} to="/online-marketplace-uganda">Marketplace Uganda</Link><Link className={a} to="/earn-money-online-uganda">Earn online</Link><Link className={a} to="/social-media-marketing-uganda">Social media marketing</Link></nav>
+        <nav aria-label="Product" className={col}><b>Product</b><Link className={a} to="/how-it-works">How it works</Link><Link className={a} to="/features">Features</Link><Link className={a} to="/coins">Top up</Link>{FEATURES.socialPromos && <Link className={a} to="/pricing">Pricing</Link>}{FEATURES.youtubeVideo && <Link className={a} to="/video">Video</Link>}<Link className={a} to="/receipts">Receipts</Link><Link className={a} to="/documents">Documents</Link><Link className={a} to="/verify">Verify a document</Link><Link className={a} to="/login">Log in</Link><Link className={a} to="/register">Sign up free</Link><Link className={a} to="/charts">Weekly chart</Link><Link className={a} to="/gigs">Gigs</Link><Link className={a} to="/services">Services</Link><Link className={a} to="/casting">Casting calls</Link><Link className={a} to="/marketplace">Marketplace</Link><Link className={a} to="/bulk-sms">Bulk SMS</Link></nav>
+        <nav aria-label="Solutions" className={col}><b>Solutions</b>{FEATURES.socialPromos && <><Link className={a} to="/business">Business advertising</Link><Link className={a} to="/creators">Creator promotion</Link></>}<Link className={a} to="/faq">FAQ</Link><Link className={a} to="/bulk-sms-uganda">Bulk SMS Uganda</Link><Link className={a} to="/promote-music-uganda">Promote your music</Link><Link className={a} to="/ugandan-music">Ugandan music free</Link><Link className={a} to="/hire-services-uganda">Hire services</Link><Link className={a} to="/earn-with-your-skills-uganda">Earn with your skills</Link><Link className={a} to="/online-marketplace-uganda">Marketplace Uganda</Link>{FEATURES.socialPromos && <><Link className={a} to="/earn-money-online-uganda">Earn online</Link><Link className={a} to="/social-media-marketing-uganda">Social media marketing</Link></>}</nav>
         <nav aria-label="Company" className={col}><b>Company</b><Link className={a} to="/contact">Contact</Link><Link className={a} to="/terms">Terms</Link><Link className={a} to="/privacy">Privacy</Link></nav>
       </div>
       <div className="border-t border-ink/10 dark:border-white/10">
         <div className="wrap space-y-2 py-6 text-xs text-slate-500 dark:text-slate-400">
           <p>© {new Date().getFullYear()} {site.legalName}. Built in {site.location}.</p>
-          <p>VIRAL BOOST is not affiliated with, endorsed by or sponsored by TikTok, YouTube, Google, Facebook, Instagram, Meta or X. Those names belong to their owners. Payments are processed by licensed mobile-money providers.</p>
+          <p>Payments are processed by licensed mobile-money providers.</p>
         </div>
       </div>
     </footer>

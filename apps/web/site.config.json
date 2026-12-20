@@ -1,62 +1,65 @@
 {
   "name": "VIRAL BOOST",
-  "tagline": "Discover. Promote. Grow.",
+  "tagline": "Grow. Stream. Earn.",
   "url": "https://viral-boost.shop",
   "locale": "en_UG",
   "legalName": "Clean Money Avenue (CMA) Media & Technology Group Ltd",
   "supportEmail": "support@viralboost.example",
   "location": "Entebbe, Uganda",
   "legalReviewed": false,
-  "lastUpdated": "2026-12-19",
+  "lastUpdated": "2026-12-20",
   "pages": [
     {
       "path": "/",
-      "title": "VIRAL BOOST: Discover. Promote. Grow.",
-      "description": "Earn real money from simple tasks, stream and download free music, buy and sell safely with MTN or Airtel mobile money, and promote your brand to real people in Uganda.",
-      "h1": "Your Social Growth Starts Here.",
-      "summary": "VIRAL BOOST is a platform for creators, businesses and everyday users. Earn real money from verified tasks, enjoy free music, buy and sell safely, and reach new audiences. No fake followers, no automation."
+      "title": "VIRAL BOOST: Grow. Stream. Earn.",
+      "description": "Stream and download free Ugandan music, buy and sell safely, hire skilled people, send bulk SMS and make business documents. Pay with MTN MoMo or Airtel Money.",
+      "h1": "Grow. Stream. Earn.",
+      "summary": "VIRAL BOOST is one app for free music, a protected marketplace, gigs and services, bulk SMS and business documents. One account, one wallet, paid with MTN MoMo or Airtel Money."
     },
     {
       "path": "/how-it-works",
       "title": "How VIRAL BOOST works",
-      "description": "Create an account, earn money from verified tasks, listen to music, sell on the marketplace and promote your own links in five clear steps.",
+      "description": "Create an account, top up your wallet, then stream music, shop, hire, send bulk SMS and make documents in five clear steps.",
       "h1": "How VIRAL BOOST works",
-      "summary": "Five steps: create an account, earn money from verified tasks, listen to music or sell on the marketplace, launch a promotion and grow your audience."
+      "summary": "Five steps: create an account, top up your wallet, stream, shop or hire, sell and post, then promote and grow."
     },
     {
       "path": "/features",
-      "title": "Features: tasks, music, marketplace and promotion",
-      "description": "Earn from verified tasks, free music with artist gifts, a protected marketplace, campaigns, honest analytics and referrals.",
-      "h1": "Everything you need to grow",
-      "summary": "Verified task pay, free music with artist gifts, a protected marketplace, campaigns, connected social accounts, honest analytics and a referral program."
+      "title": "Features: music, marketplace, gigs, bulk SMS and documents",
+      "description": "Free music with artist gifts, a protected marketplace, gigs and services with escrow, bulk SMS, business documents and receipts.",
+      "h1": "Everything you need to stream, sell and grow",
+      "summary": "Free music with artist gifts, a protected marketplace, gigs and services, bulk SMS, business documents and receipts."
     },
     {
       "path": "/coins",
-      "title": "Add money to your wallet",
-      "description": "Add money with MTN MoMo or Airtel Money in UGX and withdraw your earnings to mobile money. See how your wallet works.",
-      "h1": "Add money to your wallet",
-      "summary": "Add money with MTN MoMo or Airtel Money and see how your wallet works."
+      "title": "Top up your wallet",
+      "description": "Top up with MTN MoMo or Airtel Money in UGX and spend it on purchases, services, boosts, bulk SMS and gifts. See how your wallet works.",
+      "h1": "Top up your wallet",
+      "summary": "Top up with MTN MoMo or Airtel Money and see how your wallet works."
     },
     {
       "path": "/pricing",
       "title": "Pricing and plans",
       "description": "Free, Creator, Business and Agency plans. Pay per period with mobile money. No automatic renewals.",
       "h1": "Simple pricing",
-      "summary": "Start free. Upgrade for more open campaigns, advanced analytics, CSV reports and priority review. Plans never renew automatically."
+      "summary": "Start free. Upgrade for more open campaigns, advanced analytics, CSV reports and priority review. Plans never renew automatically.",
+      "hidden": true
     },
     {
       "path": "/business",
       "title": "Business advertising",
       "description": "Reach real people with transparent campaigns. Set a budget, choose countries, pay per verified visit and track results inside VIRAL BOOST.",
       "h1": "Advertising that shows its work",
-      "summary": "Set a budget and a reward, target countries, and pay only for verified visits. Honest reporting measured inside VIRAL BOOST."
+      "summary": "Set a budget and a reward, target countries, and pay only for verified visits. Honest reporting measured inside VIRAL BOOST.",
+      "hidden": true
     },
     {
       "path": "/creators",
       "title": "Creator promotion",
       "description": "Promote your videos, posts and music to genuinely interested members. Connect accounts read-only and track real results.",
       "h1": "Promotion for creators",
-      "summary": "Promote your content to real members, connect your accounts read-only, and track visits and completions. No fake engagement."
+      "summary": "Promote your content to real members, connect your accounts read-only, and track visits and completions. No fake engagement.",
+      "hidden": true
     },
     {
       "path": "/songs",
@@ -110,9 +113,9 @@
     {
       "path": "/faq",
       "title": "Frequently asked questions",
-      "description": "Answers about your wallet, payments, the marketplace, music, campaigns, verification and safety.",
+      "description": "Answers about your wallet, payments, the marketplace, music, gigs, bulk SMS and safety.",
       "h1": "Frequently asked questions",
-      "summary": "Answers about your wallet, payments, the marketplace and music."
+      "summary": "Answers about your wallet, payments, the marketplace, music, gigs and bulk SMS."
     },
     {
       "path": "/contact",
@@ -124,7 +127,7 @@
     {
       "path": "/terms",
       "title": "Terms and Conditions",
-      "description": "The rules for using VIRAL BOOST, your wallet, the marketplace, campaigns and payments.",
+      "description": "The rules for using VIRAL BOOST, your wallet, the marketplace, gigs and services, and payments.",
       "h1": "Terms and Conditions",
       "summary": "The terms that apply when you use VIRAL BOOST."
     },
@@ -138,14 +141,14 @@
     {
       "path": "/login",
       "title": "Log in to VIRAL BOOST",
-      "description": "Log in to your VIRAL BOOST account to earn from tasks, promote your brand, sell on the marketplace, and make invoices, stamps and certificates.",
+      "description": "Log in to your VIRAL BOOST account to stream music, buy and sell, hire services, send bulk SMS and make invoices, stamps and certificates.",
       "h1": "Log in to VIRAL BOOST",
       "summary": "Log in to your VIRAL BOOST account. Forgot your password? You can reset it from the login page."
     },
     {
       "path": "/register",
       "title": "Sign up free on VIRAL BOOST",
-      "description": "Create a free VIRAL BOOST account in a minute. Earn money from tasks, promote your brand, buy and sell, and make business documents. Any password and any username you like.",
+      "description": "Create a free VIRAL BOOST account in a minute. Stream free music, buy and sell, hire services, send bulk SMS and make business documents.",
       "h1": "Create your free VIRAL BOOST account",
       "summary": "Sign up free with your email and phone number. Choose any password and any username, and start earning or promoting today."
     },
@@ -196,77 +199,88 @@
       "title": "Earn money completing online tasks in Uganda: honest guide",
       "description": "Complete simple verified tasks and get paid to your wallet. Rewards are small and shown before you start. Withdraw to MTN MoMo or Airtel Money.",
       "h1": "Earn money completing online tasks in Uganda",
-      "summary": "Complete verified tasks such as listening, watching, liking and following. The reward is shown before you start and is paid to your wallet once verified. Rewards are small, and there are no income promises."
+      "summary": "Complete verified tasks such as listening, watching, liking and following. The reward is shown before you start and is paid to your wallet once verified. Rewards are small, and there are no income promises.",
+      "hidden": true
     },
     {
       "path": "/social-media-marketing-uganda",
       "title": "Social media marketing in Uganda: promote with real people, no bots",
       "description": "Promote your TikTok, YouTube, Instagram, Facebook or X content to real members. Set a reward and budget, approve each action. No fake followers or bots.",
       "h1": "Social media marketing in Uganda",
-      "summary": "Paste a public link, choose view, like, follow, comment or share, and set a reward and budget. Real members do the action and you approve each claim. No bots and no guaranteed counts."
+      "summary": "Paste a public link, choose view, like, follow, comment or share, and set a reward and budget. Real members do the action and you approve each claim. No bots and no guaranteed counts.",
+      "hidden": true
     },
     {
       "path": "/video",
       "title": "VIRAL BOOST Video: search, watch and discover videos",
       "description": "Search YouTube, watch with the official player and discover trending, music, comedy, sports, technology and African videos. Uganda first, the whole world welcome.",
       "h1": "VIRAL BOOST Video",
-      "summary": "Search YouTube, watch with the official player and discover trending, music, comedy, sports, technology, education and African videos."
+      "summary": "Search YouTube, watch with the official player and discover trending, music, comedy, sports, technology, education and African videos.",
+      "hidden": true
     },
     {
       "path": "/video/trending",
       "title": "Trending videos in Uganda and Africa",
       "description": "The most popular YouTube videos right now, starting with Uganda. Watch on VIRAL BOOST with the official YouTube player.",
       "h1": "Trending videos",
-      "summary": "The most popular YouTube videos right now, starting with Uganda. Watch on VIRAL BOOST with the official YouTube player."
+      "summary": "The most popular YouTube videos right now, starting with Uganda. Watch on VIRAL BOOST with the official YouTube player.",
+      "hidden": true
     },
     {
       "path": "/video/music",
       "title": "Popular music videos from Uganda and Africa",
       "description": "Popular music videos on YouTube from Uganda, East Africa and beyond. Watch with the official player, then discover more artists.",
       "h1": "Popular music videos",
-      "summary": "Popular music videos on YouTube from Uganda, East Africa and beyond. Watch with the official player, then discover more artists."
+      "summary": "Popular music videos on YouTube from Uganda, East Africa and beyond. Watch with the official player, then discover more artists.",
+      "hidden": true
     },
     {
       "path": "/video/entertainment",
       "title": "Popular entertainment videos",
       "description": "Popular entertainment videos on YouTube: shows, interviews, vlogs and more from Uganda and the world.",
       "h1": "Entertainment videos",
-      "summary": "Popular entertainment videos on YouTube: shows, interviews, vlogs and more from Uganda and the world."
+      "summary": "Popular entertainment videos on YouTube: shows, interviews, vlogs and more from Uganda and the world.",
+      "hidden": true
     },
     {
       "path": "/video/comedy",
       "title": "Popular comedy videos and skits",
       "description": "Popular comedy videos and skits on YouTube from Uganda, Africa and the world.",
       "h1": "Comedy videos",
-      "summary": "Popular comedy videos and skits on YouTube from Uganda, Africa and the world."
+      "summary": "Popular comedy videos and skits on YouTube from Uganda, Africa and the world.",
+      "hidden": true
     },
     {
       "path": "/video/sports",
       "title": "Popular sports videos and highlights",
       "description": "Popular sports videos and match highlights on YouTube, with Uganda and African sport first.",
       "h1": "Sports videos",
-      "summary": "Popular sports videos and match highlights on YouTube, with Uganda and African sport first."
+      "summary": "Popular sports videos and match highlights on YouTube, with Uganda and African sport first.",
+      "hidden": true
     },
     {
       "path": "/video/technology",
       "title": "Popular technology and programming videos",
       "description": "Popular technology, science and programming videos on YouTube. Tutorials, reviews and explainers.",
       "h1": "Technology and programming videos",
-      "summary": "Popular technology, science and programming videos on YouTube. Tutorials, reviews and explainers."
+      "summary": "Popular technology, science and programming videos on YouTube. Tutorials, reviews and explainers.",
+      "hidden": true
     },
     {
       "path": "/video/education",
       "title": "Popular education videos and tutorials",
       "description": "Popular education videos and tutorials on YouTube. Learn new skills with the official player.",
       "h1": "Education videos",
-      "summary": "Popular education videos and tutorials on YouTube. Learn new skills with the official player."
+      "summary": "Popular education videos and tutorials on YouTube. Learn new skills with the official player.",
+      "hidden": true
     },
     {
       "path": "/video/african-videos",
       "title": "African videos: what Africa is watching on YouTube",
       "description": "What is popular on YouTube in Uganda, Kenya, Tanzania, Rwanda, Nigeria, Ghana, South Africa, Ethiopia and Egypt.",
       "h1": "African videos",
-      "summary": "What is popular on YouTube in Uganda, Kenya, Tanzania, Rwanda, Nigeria, Ghana, South Africa, Ethiopia and Egypt."
+      "summary": "What is popular on YouTube in Uganda, Kenya, Tanzania, Rwanda, Nigeria, Ghana, South Africa, Ethiopia and Egypt.",
+      "hidden": true
     },
     {
       "path": "/video/search",
@@ -274,7 +288,8 @@
       "description": "Search YouTube videos and channels from Uganda and around the world.",
       "h1": "Search videos",
       "summary": "Search YouTube videos and channels.",
-      "noindex": true
+      "noindex": true,
+      "hidden": true
     },
     {
       "path": "/video/download",
@@ -282,7 +297,8 @@
       "description": "Paste a video link to watch it or to download files that are free to share.",
       "h1": "Paste a link",
       "summary": "Paste a video link to watch it or to download free-to-share files.",
-      "noindex": true
+      "noindex": true,
+      "hidden": true
     },
     {
       "path": "/receipts",

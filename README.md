@@ -79,3 +79,6 @@ See `LIVEPAY_NOTES.md` for payment blockers (IP whitelisting, webhook spec).
 - Optional: `SAFE_BROWSING_KEY` (Google Safe Browsing) checks ordinary-website links. URL shorteners (other than TikTok's) are refused.
 - New migration `0007_engagement.sql`. First automated tests: `npm test` (`apps/api/tests`), run by CI on every push and before every deploy.
 - Not built: verification through platform APIs, admin override of a disputed rejection (use Admin > coin adjust for now).
+
+## Patch 0034: new look and hidden features
+Social media promotions, withdrawals and the YouTube Video Hub are hidden behind switches in `apps/web/src/lib/features.ts` and `apps/api/src/lib/features.ts`. See `PATCH_0034_NOTES.md`.
