@@ -75,6 +75,7 @@ function Maker({ loggedIn }: { loggedIn: boolean }) {
   const [paid, setPaid] = useState<string>(d0.paid ?? ''); const [ref, setRef] = useState<string>(d0.ref ?? ''); const [note, setNote] = useState<string>(d0.note ?? '');
   const [doc, setDoc] = useState<ReceiptDoc | null>(null); const [err, setErr] = useState('');
   const [gate, setGate] = useState(false); const [needPay, setNeedPay] = useState(false); const [orderId, setOrderId] = useState<string | null>(null); const [sheet, setSheet] = useState(false);
+  const [guest, setGuest] = useState<{ id: string; token: string } | null>(null); const [gSheet, setGSheet] = useState(false);
   const exp = expOf(set.currency); const tpl = templateOf(set.template);
   const products = useMemo(() => read<Record<string, number>>(PRODUCTS, {}), [doc]);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -119,6 +120,13 @@ function Maker({ loggedIn }: { loggedIn: boolean }) {
   });
   const poll = useQuery({ queryKey: ['receipt-order', orderId], enabled: !!orderId, retry: false, refetchInterval: 3000, queryFn: () => api<{ status: string; receipt?: any }>(`/receipts/orders/${orderId}`) });
   useEffect(() => { if (poll.data?.receipt) finish(poll.data.receipt); }, [poll.data]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const guestOrder = useMutation({
+    mutationFn: () => api<{ orderId: string; amountUgx: number; orderToken: string }>('/receipts/guest/orders', { body: payload() }),
+    onSuccess: (o) => { setGuest({ id: o.orderId, token: o.orderToken }); setGSheet(true); },
+    onError: (e) => setErr(e instanceof ApiError ? e.message : 'Could not start the payment'),
+  });
+  const gpoll = useQuery({ queryKey: ['receipt-guest', guest?.id], enabled: !!guest, retry: false, refetchInterval: 3000, queryFn: () => api<{ status: string; receipt?: any }>(`/receipts/guest/orders/${guest!.id}`, { headers: { 'X-Order-Token': guest!.token } }) });
+  useEffect(() => { if (gpoll.data?.receipt) { finish(gpoll.data.receipt); setGuest(null); setGSheet(false); setGate(false); } }, [gpoll.data]);   // eslint-disable-line react-hooks/exhaustive-deps
   const start = () => { if (!check()) return; if (!loggedIn) { setGate(true); return; } issue.mutate(undefined); };
   const label = !loggedIn ? 'Issue receipt' : bill?.admin ? 'Issue receipt (free for admins)' : bill && bill.trialLeft > 0 ? `Issue receipt (free, ${bill.trialLeft} left)` : price > 0 ? `Pay UGX ${price.toLocaleString('en-US')} and issue` : 'Issue receipt (free)';
   const saveBiz = useMutation({ mutationFn: () => api('/receipts/profile', { method: 'PUT', body: { business: Object.fromEntries(Object.entries(fitBiz(biz)).filter(([, v]) => v)), currency: set.currency, taxRate: parseFloat(set.taxRate) || 0, taxMode: set.taxMode, template: set.template, prefix: set.prefix, footer: set.footer || undefined, method: set.method } }) });
@@ -193,12 +201,15 @@ function Maker({ loggedIn }: { loggedIn: boolean }) {
         {err && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{err}</p>}
         <button className="btn-primary mt-4 w-full" disabled={issue.isPending || order.isPending} onClick={start}>{issue.isPending ? 'Issuing…' : label}</button>
         {gate && !loggedIn && <div role="alert" className="mt-3 rounded-xl border border-brand-600/30 bg-brand-50 p-3 text-sm dark:bg-brand-600/10"><p className="font-semibold">Log in to issue this receipt</p><p className="mt-1 text-xs">{trialTotal > 0 ? `Create a free account and your first ${trialTotal} receipts are free.` : 'Create a free account to continue.'} What you typed is kept.</p>
+          {price > 0 && <div className="mt-3 border-t border-brand-600/20 pt-3"><p className="text-xs">Or pay once, with no account: UGX {price.toLocaleString('en-US')} by MTN MoMo or Airtel Money. The receipt is numbered and anyone can check it with its code.</p>
+            <button type="button" className="btn-primary mt-2 !px-4 !py-2 text-sm" disabled={guestOrder.isPending} onClick={() => (guest ? setGSheet(true) : guestOrder.mutate())}>{guestOrder.isPending ? 'Please wait…' : `Pay UGX ${price.toLocaleString('en-US')} and issue`}</button></div>}
           <div className="mt-2 flex gap-2"><Link className="btn-primary !px-4 !py-2 text-sm" to="/login">Log in</Link><Link className="btn-ghost !px-4 !py-2 text-sm" to="/register">Create account</Link></div></div>}
         {needPay && loggedIn && <div className="mt-3 rounded-xl border border-brand-600/30 p-3 text-sm"><p className="font-semibold">Pay UGX {price.toLocaleString('en-US')} to issue this receipt</p><p className="mt-1 text-xs text-slate-500">{bill && !bill.admin && bill.trialTotal > 0 ? 'Your free receipts are used up. ' : ''}You will get a prompt on your phone.</p>
           <button className="btn-primary mt-2 w-full" disabled={order.isPending} onClick={() => order.mutate()}>{order.isPending ? 'Starting…' : 'Pay with MTN or Airtel Money'}</button>
           {bill && bill.balance >= price && <button className="btn-ghost mt-2 w-full" disabled={issue.isPending} onClick={() => issue.mutate('wallet')}>Pay from wallet (UGX {bill.balance.toLocaleString('en-US')})</button>}</div>}
         {orderId && !sheet && <p role="status" className="mt-3 text-xs text-slate-600 dark:text-slate-300">Waiting for your payment. Approve it on your phone and your receipt will appear here. <button className="font-semibold underline" onClick={() => setSheet(true)}>Show payment</button></p>}
         <p className="mt-2 text-xs text-slate-500">{loggedIn ? (bill?.admin ? 'Admin accounts issue receipts free.' : bill && bill.trialLeft > 0 ? `${bill.trialLeft} of ${bill.trialTotal} free receipts left, then UGX ${price.toLocaleString('en-US')} each.` : price > 0 ? `UGX ${price.toLocaleString('en-US')} per receipt, paid with MTN or Airtel Money.` : 'Receipts are free right now.') : trialTotal > 0 ? `First ${trialTotal} receipts free, then UGX ${price.toLocaleString('en-US')} each, paid with mobile money.` : price > 0 ? `UGX ${price.toLocaleString('en-US')} per receipt, paid with mobile money.` : 'Receipts are free right now.'}</p></div></aside>
+      {gSheet && guest && <DirectPaySheet title="Pay for this receipt" subtitle={`Receipt for ${biz.name}`} amountUgx={price} endpoint={`/receipts/guest/orders/${guest.id}/pay-momo`} body={{ orderToken: guest.token }} successText="Payment received. Your receipt is being issued." onClose={() => setGSheet(false)} />}
       {sheet && orderId && <DirectPaySheet title="Pay for this receipt" subtitle={`Receipt for ${biz.name}`} amountUgx={price} endpoint="/pay/receipt" body={{ orderId }} invalidate={['receipt-billing']} successText="Payment received. Your receipt is being issued." onClose={() => setSheet(false)} />}
     </div>
   );

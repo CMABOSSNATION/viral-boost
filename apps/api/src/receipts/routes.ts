@@ -3,10 +3,12 @@ import { z } from 'zod';
 import type { Env } from '../env';
 import { requireAuth, type SessionUser } from '../middleware/auth';
 import { rateLimit } from '../lib/ratelimit';
+import { verifyTurnstile } from '../lib/turnstile';
+import { DirectPayError, directView, planReceiptGuest, refreshForViewer, startDirect, type DirectRow } from '../payments/direct';
 import { ipHash } from '../lib/request';
 import { safePage } from '../lib/security';
 import { csvResponse } from '../lib/csv';
-import { EXP, METHODS, TEMPLATES, billingStatus, cleanDay, createOrder, createReceipt, orderStatus, receiptTrial, getProfile, getReceipt, inputSchema, listReceipts, profileSchema, receiptPrice, report, saveProfile, verifyReceipt, voidReceipt } from './service';
+import { EXP, METHODS, TEMPLATES, billingStatus, cleanDay, createGuestOrder, createOrder, createReceipt, guestOrderOf, issueOrder, orderStatus, receiptTrial, getProfile, getReceipt, inputSchema, listReceipts, profileSchema, receiptPrice, report, saveProfile, verifyReceipt, voidReceipt } from './service';
 
 type Ctx = { Bindings: Env; Variables: { user: SessionUser | null } };
 export const receiptRoutes = new Hono<Ctx>();
@@ -26,6 +28,46 @@ receiptRoutes.get('/verify/:code', async (c) => {
   if (!(await rateLimit(c.env.DB, `rcv:${await ipHash(c)}`, 60, 600))) return bad(c, 'Too many checks. Please wait a few minutes.', 429);
   const v = await verifyReceipt(c.env.DB, (c.req.param('code') ?? '').toUpperCase());
   return v ? c.json(v) : c.json({ valid: false }, 404);
+});
+
+// ── Guests: no account. They pay by mobile money, then the receipt is issued once and anyone can check it with its code. ──
+const GUEST_UUID = /^[0-9a-f-]{36}$/;
+const guestMomo = z.object({ phoneNumber: z.string().trim().min(9).max(20), network: z.enum(['MTN', 'AIRTEL']), orderToken: z.string().min(10).max(100), turnstileToken: z.string().max(2048).optional() });
+const guestIdem = (v: string | undefined) => (v && /^[A-Za-z0-9-]{8,64}$/.test(v) ? v : undefined);
+
+receiptRoutes.post('/guest/orders', async (c) => {
+  const ip = await ipHash(c);
+  if (!(await rateLimit(c.env.DB, `rcg:${ip}`, 200, 3600)) || !(await rateLimit(c.env.DB, `rcgd:${ip}`, 1500, 86400))) return bad(c, 'Too many receipts from this connection. Please try again later.', 429);
+  const p = inputSchema.safeParse(await c.req.json().catch(() => null));
+  if (!p.success) return bad(c, 'Check the receipt details: a business name and at least one item are needed.');
+  const o = await createGuestOrder(c.env.DB, p.data, ip);
+  if ('error' in o) return bad(c, 'Receipts are free right now. You can print yours without paying.', 409);
+  return c.json({ orderId: o.orderId, amountUgx: o.amountUgx, orderToken: o.token }, 201);
+});
+
+receiptRoutes.post('/guest/orders/:id/pay-momo', async (c) => {
+  const id = c.req.param('id')!; if (!GUEST_UUID.test(id)) return bad(c, 'Not found', 404);
+  const b = guestMomo.safeParse(await c.req.json().catch(() => null)); if (!b.success) return bad(c, 'Invalid request');
+  if (!(await verifyTurnstile(c.env, b.data.turnstileToken, c.req.header('CF-Connecting-IP')))) return bad(c, 'Please complete the security check');
+  try {
+    const plan = await planReceiptGuest(c.env.DB, { orderId: id, token: b.data.orderToken });
+    const r = await startDirect(c.env, { userId: null, ipHash: await ipHash(c), phone: b.data.phoneNumber, network: b.data.network, idempotencyKey: guestIdem(c.req.header('Idempotency-Key')) }, plan);
+    return c.json({ payment: directView(r.payment), ...(r.guestToken ? { guestToken: r.guestToken } : {}), message: 'Approve the prompt on your phone to complete the payment.' }, 202);
+  } catch (e) { if (e instanceof DirectPayError) return c.json({ error: e.message }, e.status as 400); throw e; }
+});
+
+/** Follow a guest order. Only the holder of its secret can see it. Once paid it returns the issued receipt. */
+receiptRoutes.get('/guest/orders/:id', async (c) => {
+  const id = c.req.param('id')!; if (!GUEST_UUID.test(id)) return bad(c, 'Not found', 404);
+  if (!(await rateLimit(c.env.DB, `rcg:poll:${id}`, 400, 600))) return bad(c, 'Too many checks. Wait a moment.', 429);
+  let o = await guestOrderOf(c.env.DB, id, c.req.header('X-Order-Token'));
+  if (!o) return bad(c, 'Not found', 404);
+  if (o.status === 'awaiting_payment') {                       // a payment may have just been confirmed: look at it now
+    const p = await c.env.DB.prepare(`SELECT * FROM direct_payments WHERE purpose='receipt' AND target_id=? ORDER BY created_at DESC LIMIT 1`).bind(id).first<DirectRow>();
+    if (p && p.status === 'pending') { await refreshForViewer(c.env, p); o = (await guestOrderOf(c.env.DB, id, c.req.header('X-Order-Token')))!; }
+  }
+  if (o.status === 'paid' || o.status === 'issuing' || o.status === 'issued') { const r = await issueOrder(c.env.DB, id); return c.json({ status: r.status, receipt: r.receipt }); }
+  return c.json({ status: o.status });
 });
 
 receiptRoutes.use('*', requireAuth);

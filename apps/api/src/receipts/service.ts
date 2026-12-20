@@ -1,6 +1,6 @@
 /** Receipts: validation, exact integer arithmetic, numbering, the admin-set fee, voiding, verification and reports. */
 import { z } from 'zod';
-import { randomCode, sha256Hex } from '../lib/crypto';
+import { randomCode, randomToken, sha256Hex, timingSafeEqual } from '../lib/crypto';
 import { getSetting } from '../lib/settings';
 import { applyMoney, moneyBalance } from '../lib/money';
 
@@ -150,6 +150,27 @@ export async function createOrder(db: D1Database, userId: string, input: Receipt
   return { orderId: id, amountUgx: b.priceUgx };
 }
 const iso2 = (ms: number) => new Date(ms).toISOString();
+
+/** The hidden account that owns every guest receipt (see migration 0027). Nobody can sign in to it. */
+export const GUEST_RECEIPT_USER = '00000000-0000-4000-8000-0000000000a1';
+
+/** A person with no account orders one receipt. The price is fixed here; the details are held until the mobile money payment is verified. */
+export async function createGuestOrder(db: D1Database, input: ReceiptInput, ipHash: string): Promise<{ orderId: string; amountUgx: number; token: string } | { error: 'free' }> {
+  const price = await receiptPrice(db);
+  if (price <= 0) return { error: 'free' };
+  const id = crypto.randomUUID(); const token = randomToken(32); const now = iso();
+  await db.prepare(`INSERT INTO receipt_orders (id,user_id,input,amount_ugx,status,expires_at,created_at,guest_token_hash,ip_hash) VALUES (?,?,?,?, 'awaiting_payment', ?,?,?,?)`)
+    .bind(id, GUEST_RECEIPT_USER, JSON.stringify(input), price, iso2(Date.now() + ORDER_MINUTES * 60_000), now, await sha256Hex(token), ipHash).run();
+  return { orderId: id, amountUgx: price, token };
+}
+
+/** Does this secret belong to this guest order? Only guest orders can be opened this way. */
+export async function guestOrderOf(db: D1Database, orderId: string, token: string | null | undefined) {
+  if (!token || token.length > 100) return null;
+  const o = await db.prepare(`SELECT id, user_id, status, amount_ugx, guest_token_hash FROM receipt_orders WHERE id=? AND user_id=?`).bind(orderId, GUEST_RECEIPT_USER).first<{ id: string; user_id: string; status: string; amount_ugx: number; guest_token_hash: string | null }>();
+  if (!o?.guest_token_hash) return null;
+  return timingSafeEqual(new TextEncoder().encode(await sha256Hex(token)), new TextEncoder().encode(o.guest_token_hash)) ? o : null;
+}
 
 /** Once the payment is verified, issue the receipt exactly once. Safe to call again and again: a finished order just returns its receipt. */
 export async function issueOrder(db: D1Database, orderId: string): Promise<{ status: string; receipt?: ReturnType<typeof receiptView> }> {

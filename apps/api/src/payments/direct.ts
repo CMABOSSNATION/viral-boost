@@ -1,4 +1,4 @@
-import { issueOrder } from '../receipts/service';
+import { guestOrderOf, issueOrder } from '../receipts/service';
 import { getGateway, type PaymentEnv, type PaymentStatus, type StatusResult } from './gateway';
 import { normalizeUgPhone, maskPhone } from './phone';
 import { creditStatements, applyLedger } from '../lib/wallet';
@@ -143,12 +143,21 @@ export async function planGig(db: D1Database, i: { orderId: string; userId: stri
   return { purpose: 'gig', targetId: o.id, toUserId: null, amount: o.price_ugx, commission: 0, artistAmount: 0, message: null, payerName: null, description: `VIRAL BOOST gig ${o.id.slice(0, 8)}` };
 }
 
+/** A guest receipt order: someone with no account proves it is theirs with the secret they got when they made it. */
+export async function planReceiptGuest(db: D1Database, i: { orderId: string; token: string | null | undefined }): Promise<Plan> {
+  const o = await guestOrderOf(db, i.orderId, i.token);
+  if (!o) throw new DirectPayError(404, 'Order not found');
+  const full = await db.prepare(`SELECT amount_ugx, status, expires_at FROM receipt_orders WHERE id=?`).bind(o.id).first<{ amount_ugx: number; status: string; expires_at: string }>();
+  if (!full || full.status !== 'awaiting_payment') throw new DirectPayError(409, 'This receipt was already paid for');
+  if (Date.parse(full.expires_at) <= Date.now()) throw new DirectPayError(409, 'This order expired. Please start again.');
+  return { purpose: 'receipt', targetId: o.id, toUserId: null, amount: full.amount_ugx, commission: 0, artistAmount: 0, message: null, payerName: null, description: 'VIRAL BOOST receipt' };
+}
 // ───────────────────────── start a payment ─────────────────────────
 export async function startDirect(env: PaymentEnv, who: Who, plan: Plan): Promise<{ payment: DirectRow; guestToken?: string }> {
   const db = env.DB;
   const phone = normalizeUgPhone(who.phone);
   if (!phone) throw new DirectPayError(400, 'Enter a valid Uganda mobile number (e.g. 0771234567)');
-  if (!who.userId && plan.purpose !== 'gift' && plan.purpose !== 'sms') throw new DirectPayError(401, 'Sign in to pay for this');
+  if (!who.userId && plan.purpose !== 'gift' && plan.purpose !== 'sms' && plan.purpose !== 'receipt') throw new DirectPayError(401, 'Sign in to pay for this');
 
   // A retry of the same checkout attempt (double tap, flaky network) never creates a second payment.
   if (who.idempotencyKey) {
