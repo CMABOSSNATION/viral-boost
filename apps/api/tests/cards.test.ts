@@ -22,18 +22,18 @@ const answers = new Map<string, { status: string; amount?: number }>(); const as
 const realFetch = globalThis.fetch;
 globalThis.fetch = (async (url: any, init: any) => {
   const u = String(url);
-  if (u.includes('/collect-money')) { const b = JSON.parse(init.body); asked.push(b); return checkoutStatus === 200 ? new Response(JSON.stringify({ checkout_url: `https://pay.example/c/${b.reference}`, internal_reference: 'INT-' + b.reference }), { status: 200 }) : new Response(JSON.stringify({ error: 'refused' }), { status: checkoutStatus }); }
+  if (u.includes('/card-collection')) { const b = JSON.parse(init.body); asked.push(b); return checkoutStatus === 200 ? new Response(JSON.stringify({ checkout_url: `https://pay.example/c/${b.reference}`, internal_reference: 'INT-' + b.reference }), { status: 200 }) : new Response(JSON.stringify({ error: 'refused' }), { status: checkoutStatus }); }
   if (u.includes('/transaction-status')) { const ref = new URL(u).searchParams.get('reference')!; const a = answers.get(ref); return a ? new Response(JSON.stringify({ status: a.status, amount: a.amount }), { status: 200 }) : new Response('{}', { status: 404 }); }
   return realFetch(url, init);
 }) as typeof fetch;
 const env: any = { DB: db, LIVEPAY_API_KEY: 'k', LIVEPAY_ACCOUNT_NUMBER: 'ACC', LIVEPAY_WEBHOOK_SECRET: 's', LIVEPAY_WEBHOOK_URL: 'https://x/api/webhooks/livepay', APP_URL: 'https://viral-boost.shop' };
-const on = () => { set('card_enabled', true); set('card_checkout_path', ''); };      // the default path is the SAME /collect-money API
+const on = () => { set('card_enabled', true); set('card_checkout_path', ''); };      // the default path is LivePay's /card-collection, same API and key
 
-test('shipped OFF: nothing can be started until an admin switches cards on; then it uses the same /collect-money API', async () => {
+test('shipped OFF: nothing can be started until an admin switches cards on; then it uses the /card-collection endpoint', async () => {
   const u = user(); assert.equal((await cardConfig(db)).enabled, false);
   const r = await startCardCheckout(env, u, 10, 'ip'); assert.ok(!r.ok && r.status === 503);
   set('card_enabled', true); set('card_checkout_path', 'nonsense'); assert.equal((await cardConfig(db)).enabled, false);     // a broken path never sends money anywhere odd
-  on(); const c = await cardConfig(db); assert.equal(c.enabled, true); assert.equal(c.path, '/collect-money'); assert.equal(asked.length, 0);
+  on(); const c = await cardConfig(db); assert.equal(c.enabled, true); assert.equal(c.path, '/card-collection'); set('card_checkout_path', '/collect-money'); assert.equal((await cardConfig(db)).path, '/card-collection'); set('card_checkout_path', ''); assert.equal(asked.length, 0);
 });
 
 test('packages and credit are admin-set: defaults 5/10/25/50/100 at 2400 per dollar, bonus on 50 and 100', async () => {
@@ -47,7 +47,7 @@ test('packages and credit are admin-set: defaults 5/10/25/50/100 at 2400 per dol
 test('start, pay, credited ONCE, however many times it is checked; the credit is the one fixed at the start', async () => {
   on(); const u = user(); const r = await startCardCheckout(env, u, 10, 'ip'); assert.ok(r.ok); if (!r.ok) return;
   assert.equal(r.payment.credit_ugx, 24000); assert.equal(r.payment.usd_cents, 1000); assert.match(r.checkoutUrl, /^https:\/\/pay\.example\//); assert.ok(r.payment.reference.length <= 30 && !/\s/.test(r.payment.reference));
-  assert.deepEqual([asked.at(-1).amount, asked.at(-1).currency], [10, 'USD']); assert.equal(asked.at(-1).accountNumber, 'ACC'); assert.match(asked.at(-1).email, /@t\.test$/); assert.equal(asked.at(-1).return_url, `https://viral-boost.shop/my-card/${r.payment.id}`);
+  assert.deepEqual([asked.at(-1).amount, asked.at(-1).currency], [10, 'USD']); assert.equal(asked.at(-1).accountNumber, 'ACC'); assert.match(asked.at(-1).email, /@t\.test$/); assert.deepEqual(Object.keys(asked.at(-1)).sort(), ['accountNumber', 'amount', 'currency', 'description', 'email', 'reference', 'return_url']);   // exactly LivePay's documented fields assert.equal(asked.at(-1).return_url, `https://viral-boost.shop/my-card/${r.payment.id}`);
   const again = await startCardCheckout(env, u, 10, 'ip'); assert.ok(again.ok && again.payment.id === r.payment.id);       // same package again: same checkout, no second charge
   assert.equal(await moneyBalance(db, u), 0); set('card_credit_ugx_per_usd', 9999);                                         // a rate change later does not change this payment
   answers.set(r.payment.reference, { status: 'SUCCESS', amount: 10 });

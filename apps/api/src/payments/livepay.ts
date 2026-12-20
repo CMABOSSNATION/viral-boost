@@ -61,22 +61,17 @@ export class LivePayGateway implements PaymentGateway {
   }
 
   /**
-   * Card payment through the SAME LivePay API as mobile money: POST /collect-money with currency USD, same Bearer key, same account number, same reference
-   * rules, and the same transaction-status and webhook for the result. [UNCONFIRMED] LivePay's docs show mobile money for UGX and a network for other
-   * currencies; how a USD request answers with a card page is not documented, so the reply must carry an https checkout URL (common field names are
-   * accepted). Anything else fails CLOSED: no URL means no card payment is started and nobody is charged. An admin can point it at another path with
-   * the setting card_checkout_path if LivePay says so; empty means /collect-money.
+   * Card payment through the SAME LivePay API as mobile money: POST https://livepay.me/api/card-collection (docs.livepay.me/card-collection), same Bearer key and
+   * account number. USD only, $1 to $5,000. Required fields: accountNumber, amount, currency, reference (no spaces, 30 max), email, description. The reply has a
+   * checkout_url to send the customer to. The result comes back through the SAME transaction-status call and webhook as mobile money (customer_reference = our reference).
    */
   async createCardCheckout(req: CardCheckoutRequest): Promise<CardCheckoutResult> {
+    if (!req.email) return { ok: false, errorMessage: 'customer email missing', reply: 'customer email missing' };
     let res: Response;
     try {
       res = await fetch(`${this.base()}${req.path}`, {
         method: 'POST', headers: { ...this.auth(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          accountNumber: this.env.LIVEPAY_ACCOUNT_NUMBER, amount: Number(req.amountUsd), currency: 'USD', reference: req.reference, description: req.description,
-          ...(req.phone ? { phoneNumber: req.phone } : {}), ...(req.email ? { email: req.email, customerEmail: req.email } : {}),
-          method: 'card', paymentMethod: 'card', return_url: req.returnUrl, redirect_url: req.returnUrl, callback_url: this.env.LIVEPAY_WEBHOOK_URL,
-        }),
+        body: JSON.stringify({ accountNumber: this.env.LIVEPAY_ACCOUNT_NUMBER, amount: Number(req.amountUsd), currency: 'USD', reference: req.reference, email: req.email, description: req.description, return_url: req.returnUrl }),
         signal: AbortSignal.timeout(20_000),
       });
     } catch { return { ok: false, ambiguous: true, errorMessage: 'network error or timeout', reply: 'network error or timeout' }; }

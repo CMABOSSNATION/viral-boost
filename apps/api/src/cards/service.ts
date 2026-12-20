@@ -4,7 +4,7 @@
  *  - Card details are typed on the payment provider's own page, never here. We only keep a reference, the amount and the status.
  *  - A payment is trusted only after the provider's status check says successful (a webhook alone never credits), and money is added once only (UNIQUE ledger reference).
  *  - Money added by card can be spent on VIRAL BOOST but not withdrawn (card_lock_withdrawals), and a first card purchase is capped, to blunt stolen-card fraud and chargebacks.
- *  - Same LivePay API as mobile money (POST /collect-money with currency USD). The feature is OFF until an admin switches card_enabled on. card_checkout_path is optional (empty = /collect-money).
+ *  - Same LivePay API and key as mobile money, card endpoint POST /card-collection (USD, $1 to $5,000). The feature is OFF until an admin switches card_enabled on. card_checkout_path is optional (empty = /card-collection).
  */
 import { getSetting } from '../lib/settings';
 import { applyLedger, creditStatements } from '../lib/wallet';
@@ -16,7 +16,7 @@ export interface Pkg { usd: number; bonusPercent: number }
 export const DEFAULT_PACKAGES: Pkg[] = [{ usd: 5, bonusPercent: 0 }, { usd: 10, bonusPercent: 0 }, { usd: 25, bonusPercent: 0 }, { usd: 50, bonusPercent: 5 }, { usd: 100, bonusPercent: 5 }];
 const iso = (d = Date.now()) => new Date(d).toISOString();
 const PATH_OK = /^\/[A-Za-z0-9/_-]{1,80}$/;
-export const DEFAULT_CARD_PATH = '/collect-money';
+export const DEFAULT_CARD_PATH = '/card-collection';      // LivePay's card endpoint, same API and key as mobile money
 
 export function cleanPackages(v: unknown): Pkg[] {
   const out = new Map<number, Pkg>();
@@ -32,7 +32,7 @@ export async function cardConfig(db: D1Database) {
     getSetting<number>(db, 'card_first_max_usd', 50), getSetting<number>(db, 'card_daily_max_usd', 200), getSetting<boolean>(db, 'card_lock_withdrawals', true), getSetting<string>(db, 'card_checkout_path', ''),
   ]);
   const r = Number.isInteger(rate) && rate > 0 ? rate : 2400;
-  const useJ = typeof path === 'string' && path.trim() ? path.trim() : DEFAULT_CARD_PATH;
+  const useJ = typeof path === 'string' && path.trim() && path.trim() !== '/collect-money' ? path.trim() : DEFAULT_CARD_PATH;      // '/collect-money' is the mobile-money call and can never take cards
   return {
     enabled: on === true && PATH_OK.test(useJ), rate: r, packages: cleanPackages(pk).map((p) => ({ ...p, creditUgx: creditFor(p.usd, p.bonusPercent, r) })),
     firstMaxUsd: Number.isInteger(firstMax) && firstMax > 0 ? firstMax : 50, dailyMaxUsd: Number.isInteger(dailyMax) && dailyMax > 0 ? dailyMax : 200, lockWithdrawals: lock !== false, path: useJ,
