@@ -60,7 +60,7 @@ function CardSettings({ get, onDone }: { get: (k: string, d: unknown) => unknown
   return (
     <div className={`${card} space-y-3`}><h2 className="font-semibold">Card settings</h2>
       <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={v.on} onChange={(x) => setV({ ...v, on: x.target.checked })} /> Accept Visa / Mastercard</label>
-      {f('Advanced: card path (leave empty)', 'path', 'Cards use LivePay's card endpoint (/card-collection) with the same key as mobile money. Only fill this if LivePay tells you to use a different path.')}
+      {f('Advanced: card path (leave empty)', 'path', 'Cards use the LivePay card endpoint (/card-collection) with the same key as mobile money. Only fill this if LivePay tells you to use a different path.')}
       {f('UGX credited per $1', 'rate', 'Lower than the market rate means international customers pay more per feature, and the 10% + $0.40 card fee is covered.')}
       {f('Packages (dollars:bonus%)', 'packages', 'Example: 5:0, 10:0, 25:0, 50:5, 100:5')}
       <div className="grid grid-cols-2 gap-3">{f('First payment max ($)', 'first')}{f('Per day max ($)', 'daily')}</div>
