@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDevDb, runMigrations } from '../dev/db';
-import { normalizeMsisdn, parseRecipients, segmentInfo, buildMessage, looksLikeScam } from '../src/sms/encode';
+import { normalizeMsisdn, parseRecipients, segmentInfo, buildMessage, looksLikeScam, hasLink } from '../src/sms/encode';
 import { createOrder, payWithWallet, sendSmsOrder, reconcileSms, canSeeOrder, SmsError, type SmsOrder, type SmsEnv } from '../src/sms/orders';
 import { startDirect, planSms, refreshDirect } from '../src/payments/direct';
 import { applyLedger } from '../src/lib/wallet';
@@ -150,4 +150,9 @@ test('rows left from earlier gifts survive the table rebuild of migration 0015',
   const cols = (raw.prepare(`PRAGMA table_info(direct_payments)`).all() as any[]).map((c) => c.name);
   assert.ok(cols.includes('credited_at') && cols.includes('guest_token_hash'));
   assert.doesNotThrow(() => raw.prepare(`SELECT 1 FROM sqlite_master WHERE name='idx_dp_target'`).get());
+});
+
+test('links are detected so guests cannot send them', () => {
+  for (const t of ['Pay at https://x.example/pay', 'visit www.shop.ug now', 'go to bit.ly/abc', 'see mybank-login.com']) assert.equal(hasLink(t), true, t);
+  for (const t of ['Fees are due on Monday', 'Call 0771234567 to order', 'Meeting at 3.30pm', 'Price is 5.000 shillings']) assert.equal(hasLink(t), false, t);
 });

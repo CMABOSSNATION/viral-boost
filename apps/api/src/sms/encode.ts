@@ -58,3 +58,7 @@ const SCAM: RegExp[] = [
   /(verify|update|confirm) your (bank|account|mobile ?money|momo)[^.\n]{0,40}(link|http|click)/i,
 ];
 export const looksLikeScam = (text: string) => SCAM.some((r) => r.test(text));
+
+/** Links are how phishing spreads, so people without an account cannot send them. Accounts can. */
+const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|ug|co|me|io|app|link|ly|xyz|info|biz|site|shop|online|top|click)\b)/i;
+export const hasLink = (text: string) => LINK.test(text);

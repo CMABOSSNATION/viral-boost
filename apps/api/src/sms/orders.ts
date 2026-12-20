@@ -4,7 +4,7 @@ import { rateLimit } from '../lib/ratelimit';
 import { notify } from '../lib/notify';
 import { randomToken, sha256Hex, timingSafeEqual } from '../lib/crypto';
 import { egoSend, egoConfigured, type EgoEnv } from './egosms';
-import { buildMessage, cleanBody, looksLikeScam, normalizeMsisdn, parseRecipients, segmentInfo } from './encode';
+import { buildMessage, cleanBody, hasLink, looksLikeScam, normalizeMsisdn, parseRecipients, segmentInfo } from './encode';
 
 /**
  * Bulk SMS. The price and the recipient count are fixed by the SERVER when the order is made. The message is sent only after the order is PAID
@@ -44,6 +44,7 @@ export async function buildQuote(db: D1Database, i: ComposeInput) {
   const c = normalizeMsisdn(String(i.contact ?? ''));
   if (!c) throw new SmsError(400, 'Enter a contact number people can call (a Uganda mobile number, e.g. 0771234567)');
   const contact = '0' + c.slice(3);
+  if (!i.member && hasLink(body)) throw new SmsError(400, 'Messages sent without an account cannot contain links. Remove the link, or create a free account to include one.');
   const message = buildMessage(body, business, contact, !!i.optOut);
   if (looksLikeScam(message)) throw new SmsError(400, 'This message looks like a scam or fraud message and cannot be sent.');
   const seg = segmentInfo(message);
