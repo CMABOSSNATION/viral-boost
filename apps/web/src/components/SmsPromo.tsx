@@ -7,7 +7,7 @@ export function SmsIcon({ size = 52 }: { size?: number }) {
   const id = useId().replace(/:/g, '');
   return (
     <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden="true" focusable="false" className="shrink-0 drop-shadow-[0_8px_14px_rgba(14,165,164,.35)]">
-      <defs><linearGradient id={`${id}g`} x1="4" y1="2" x2="52" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#0ea5a4" /><stop offset=".55" stopColor="#2563eb" /><stop offset="1" stopColor="#7c3aed" /></linearGradient></defs>
+      <defs><linearGradient id={`${id}g`} x1="4" y1="2" x2="52" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#0f7f4e" /><stop offset=".55" stopColor="#0f7f4e" /><stop offset="1" stopColor="#0f7f4e" /></linearGradient></defs>
       <rect x="2" y="2" width="52" height="52" rx="16" fill={`url(#${id}g)`} />
       <path d="M14 15h28a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H27l-8 7v-7h-5a4 4 0 0 1-4-4V19a4 4 0 0 1 4-4z" fill="#fff" />
       <circle cx="20" cy="27" r="2.6" fill="#2563eb" /><circle cx="28" cy="27" r="2.6" fill="#2563eb" /><circle cx="36" cy="27" r="2.6" fill="#2563eb" />

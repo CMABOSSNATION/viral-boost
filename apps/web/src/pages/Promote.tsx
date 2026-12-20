@@ -8,7 +8,7 @@ type Ico = ComponentType<SVGProps<SVGSVGElement>>;
 const WAYS: { to: string; title: string; text: string; Icon: Ico; tile: string }[] = [
   { to: '/market', title: 'Boost an item', text: 'Open one of your listings and tap Boost to feature it at the top of the marketplace.', Icon: Store, tile: 'from-sky-400 to-blue-600' },
   { to: '/sms', title: 'Send bulk SMS', text: 'Reach customers, parents or members straight on their phones. See the price before you pay.', Icon: Chat, tile: 'from-amber-300 to-orange-500' },
-  { to: '/music/upload', title: 'Share your music', text: 'Upload songs free. Fans can stream, download and gift you with mobile money.', Icon: MusicWave, tile: 'from-[#8b3dff] to-[#ff7a3d]' },
+  { to: '/music/upload', title: 'Share your music', text: 'Upload songs free. Fans can stream, download and gift you with mobile money.', Icon: MusicWave, tile: 'from-brand-600 to-brand-600' },
 ];
 
 /** The Promote tab: every way to get seen on VIRAL BOOST. Social media campaigns are hidden (see lib/features.ts). */

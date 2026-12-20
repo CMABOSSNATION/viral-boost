@@ -1,9 +1,0 @@
-node_modules
-dist
-.wrangler
-.dev.vars
-.env*
-*.log
-.dev-data
-.dev.vars
-.logs

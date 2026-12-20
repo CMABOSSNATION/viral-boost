@@ -7,7 +7,8 @@ import { useMe } from '../lib/auth';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 import { Close as CloseIcon } from './PublicBits';
-import { Menu } from './Icons';
+import { Briefcase, Home, Menu, MusicWave, Store, Docs } from './Icons';
+import { BottomNav, type Tab } from './BottomNav';
 import { FEATURES } from '../lib/features';
 
 const NAV = [
@@ -16,6 +17,10 @@ const NAV = [
   { to: '/how-it-works', label: 'How it works' }, { to: '/features', label: 'Features' }, { to: '/coins', label: 'Top up' },
   ...(FEATURES.youtubeVideo ? [{ to: '/video', label: 'Video' }] : []),
   ...(FEATURES.socialPromos ? [{ to: '/pricing', label: 'Pricing' }, { to: '/business', label: 'Business' }, { to: '/creators', label: 'Creators' }] : []),
+];
+const TABS: Tab[] = [
+  { to: '/', label: 'Home', Icon: Home, end: true }, { to: '/songs', label: 'Music', Icon: MusicWave },
+  { to: '/marketplace', label: 'Market', Icon: Store }, { to: '/gigs', label: 'Gigs', Icon: Briefcase }, { to: '/tools', label: 'Tools', Icon: Docs },
 ];
 const link = ({ isActive }: { isActive: boolean }) => `rounded-lg px-3 py-2 text-sm font-medium transition hover:bg-ink/5 dark:hover:bg-white/10 ${isActive ? 'text-brand-600 dark:text-sun-400' : ''}`;
 
@@ -31,11 +36,11 @@ export function PublicLayout() {
           <Link to="/" aria-label="VIRAL BOOST home"><Logo /></Link>
           <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">{NAV.map((n) => <NavLink key={n.to} to={n.to} className={link}>{n.label}</NavLink>)}</nav>
           <div className="flex items-center gap-2">
-            <ThemeToggle />
+            <span className="hidden sm:block"><ThemeToggle /></span>
             {me ? <Link to="/dashboard" className="btn-primary !px-4 !py-2.5 text-sm">Dashboard</Link> : (<>
-              <Link to="/login" className="btn-ghost hidden !px-4 !py-2.5 text-sm sm:inline-flex">Sign in</Link>
-              <Link to="/register" className="btn-primary !px-4 !py-2.5 text-sm">Get started</Link></>)}
-            <button ref={btn} type="button" className="grid h-10 w-10 place-items-center rounded-xl border border-ink/15 lg:hidden dark:border-white/20" aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
+              <Link to="/login" className="btn-ghost !px-3.5 !py-2 text-sm">Log in</Link>
+              <Link to="/register" className="btn-primary !px-3.5 !py-2 text-sm">Sign up</Link></>)}
+            <button ref={btn} type="button" className="hidden h-10 w-10 place-items-center rounded-xl border border-ink/15 sm:grid lg:hidden dark:border-white/20" aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
               {open ? <CloseIcon /> : <Menu />}
             </button>
           </div>
@@ -50,7 +55,9 @@ export function PublicLayout() {
       <main id="main" tabIndex={-1}><Outlet /><AdSlot /></main>
       <Footer />
       <div aria-hidden="true" style={{ height: 'var(--vb-bar-h, 0px)' }} />
-      <PlayerBar offset={false} />
+      <div aria-hidden="true" className="h-14 md:hidden" />
+      <BottomNav tabs={TABS} label="Main" />
+      <PlayerBar />
     </>
   );
 }
@@ -59,7 +66,7 @@ function Footer() {
   const col = 'grid content-start gap-2 text-sm';
   const a = 'text-slate-600 hover:text-ink hover:underline dark:text-slate-300 dark:hover:text-white';
   return (
-    <footer className="mt-24 border-t border-ink/10 bg-paper-200/60 dark:border-white/10 dark:bg-ink-800/60">
+    <footer className="mt-12 border-t border-ink/10 bg-paper-200/60 dark:border-white/10 dark:bg-ink-800/60">
       <div className="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="space-y-3">
           <Logo tagline />

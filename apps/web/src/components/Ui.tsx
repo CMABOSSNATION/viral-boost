@@ -62,7 +62,7 @@ export function Coins({ children, className = '' }: { children: ReactNode; class
 /** The balance card: the one memorable object in the app. Gold rings sit behind the figure. */
 export function BalanceCard({ label, balance, sub, children }: { label: string; balance?: number; sub?: ReactNode; children?: ReactNode }) {
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1d0f5c] via-[#4a22b8] to-[#8b3dff] p-5 text-white shadow-lift">
+    <section className="relative overflow-hidden rounded-xl bg-brand-700 p-5 text-white">
       <div aria-hidden="true" className="pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-full border-[18px] border-sun-500/25" />
       <div aria-hidden="true" className="pointer-events-none absolute -right-4 -top-4 h-32 w-32 rounded-full border-[10px] border-white/10" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-brand-400/20 blur-2xl" />

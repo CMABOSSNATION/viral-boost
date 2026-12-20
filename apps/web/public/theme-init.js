@@ -2,8 +2,8 @@
 (function () {
   try {
     var saved = localStorage.getItem('sb-theme');
-    // The new look is dark first: it stays dark unless the person chose light themselves.
-    var dark = saved ? saved === 'dark' : true;
+    // Light by default; dark only when the person chose it.
+    var dark = saved ? saved === 'dark' : false;
     document.documentElement.classList.toggle('dark', dark);
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
   } catch (e) { /* storage blocked: fall back to CSS default */ }

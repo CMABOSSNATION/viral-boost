@@ -1,16 +1,12 @@
-import { useId } from 'react';
-
-/** The VIRAL BOOST mark: a "V" whose right stroke climbs into an arrow, with an orange dot, on a violet tile. Gradient ids are unique per instance. */
+/** The VIRAL BOOST mark: a "V" whose right stroke climbs into an arrow, with an orange dot, on a green tile. */
 export function LogoMark({ size = 36, title }: { size?: number; title?: string }) {
-  const id = useId().replace(/:/g, '');
-  return (
+    return (
     <svg width={size} height={size} viewBox="0 0 48 48" role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} focusable="false">
       {title && <title>{title}</title>}
-      <defs><linearGradient id={id} x1="4" y1="2" x2="44" y2="46" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#5b3cf0" /><stop offset=".55" stopColor="#8b3dff" /><stop offset="1" stopColor="#b04dff" /></linearGradient></defs>
-      <rect x="2" y="2" width="44" height="44" rx="13" fill={`url(#${id})`} />
+      <rect x="2" y="2" width="44" height="44" rx="13" fill="#0f7f4e" />
       <path d="M12.5 15 21 33l14.5-20" fill="none" stroke="#fff" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M28 12.5h8v8" fill="none" stroke="#fff" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="36.5" cy="35" r="3.6" fill="#ff8a3d" />
+      <circle cx="36.5" cy="35" r="3.6" fill="#f5b400" />
     </svg>
   );
 }

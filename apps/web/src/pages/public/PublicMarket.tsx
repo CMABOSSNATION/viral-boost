@@ -11,7 +11,7 @@ import { MarketIcon, listingPrice, type PublicListing } from '../../components/M
 export default function PublicMarket() {
   useSeo('/marketplace');
   const me = useMe().data;
-  const [q, setQ] = useState(''); const [term, setTerm] = useState(''); const [category, setCategory] = useState(''); const [sort, setSort] = useState('');
+  const [q, setQ] = useState((() => { try { return new URLSearchParams(window.location.search).get('q') ?? ''; } catch { return ''; } })()); const [term, setTerm] = useState((() => { try { return new URLSearchParams(window.location.search).get('q') ?? ''; } catch { return ''; } })()); const [category, setCategory] = useState(''); const [sort, setSort] = useState('');
   const meta = useQuery({ queryKey: ['market-meta'], queryFn: () => api<{ categories: string[] }>('/market/meta'), staleTime: 3600_000 });
   const list = useInfiniteQuery({
     queryKey: ['public-market', term, category, sort], initialPageParam: 0,

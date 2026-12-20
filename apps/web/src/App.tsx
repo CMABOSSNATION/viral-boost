@@ -55,6 +55,7 @@ const StampPage = page(() => import('./pages/public/Docs'), 'StampPage'), Invoic
 const StampPageInApp = page(() => import('./pages/public/Docs'), 'StampPageInApp'), InvoicePageInApp = page(() => import('./pages/public/Docs'), 'InvoicePageInApp'), QuotationPageInApp = page(() => import('./pages/public/Docs'), 'QuotationPageInApp'), CertificatePageInApp = page(() => import('./pages/public/Docs'), 'CertificatePageInApp');
 const CardReturn = page(() => import('./pages/CardReturn'), 'default');
 const ReceiptsPage = page(() => import('./pages/public/Receipts'), 'default'), ReceiptVerify = page(() => import('./pages/public/Receipts'), 'ReceiptVerify'), ReceiptsInApp = page(() => import('./pages/public/Receipts'), 'ReceiptsInApp');
+const Tools = page(() => import('./pages/public/Tools'));
 const PublicSongs = page(() => import('./pages/public/Songs'));
 const PublicSong = page(() => import('./pages/public/Song')), PublicItem = page(() => import('./pages/public/Item'));
 const Orders = page(() => import('./pages/Orders')), Earnings = page(() => import('./pages/Earnings'));
@@ -78,6 +79,7 @@ export default function App() {
           <Route path="/coins" element={<Coins />} />
           {FEATURES.socialPromos && <Route path="/pricing" element={<Pricing />} />}
           {FEATURES.socialPromos && <><Route path="/business" element={<BusinessPage />} /><Route path="/creators" element={<Creators />} /></>}
+          <Route path="/tools" element={<Tools />} />
           <Route path="/faq" element={<Faq />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/terms" element={<Terms />} />

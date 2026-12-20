@@ -24,7 +24,7 @@ export function PlayerBar({ offset = true }: { offset?: boolean }) {
   if (!current) return null;
   const total = duration || current.duration || 0; const multi = true;
   return (
-    <div ref={box} className={`fixed inset-x-0 z-20 px-2 ${offset ? 'bottom-[calc(4.6rem+env(safe-area-inset-bottom))]' : 'bottom-[calc(0.5rem+env(safe-area-inset-bottom))]'}`}>
+    <div ref={box} className={`fixed inset-x-0 z-20 px-2 ${offset ? 'bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-[calc(0.5rem+env(safe-area-inset-bottom))]' : 'bottom-[calc(0.5rem+env(safe-area-inset-bottom))]'}`}>
       <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white/95 p-2.5 shadow-lift backdrop-blur dark:border-white/10 dark:bg-ink-800/95">
         <div ref={attachVideo} className={mode === 'video' ? 'mb-2 aspect-video overflow-hidden rounded-xl bg-black' : 'hidden'} />
         <div className="flex items-center gap-3">

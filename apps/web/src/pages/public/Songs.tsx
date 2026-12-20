@@ -44,7 +44,7 @@ function Block({ title, tracks, ranked }: { title: string; tracks: Track[]; rank
 function Library() {
   useSeo('/songs');
   const me = useMe().data;
-  const [q, setQ] = useState(''); const [term, setTerm] = useState(''); const [genre, setGenre] = useState('');
+  const [q, setQ] = useState((() => { try { return new URLSearchParams(window.location.search).get('q') ?? ''; } catch { return ''; } })()); const [term, setTerm] = useState((() => { try { return new URLSearchParams(window.location.search).get('q') ?? ''; } catch { return ''; } })()); const [genre, setGenre] = useState('');
   const searching = !!term || !!genre;
   const home = useQuery({ queryKey: ['music-home-public'], queryFn: () => api<Home>('/music/home') });
   const list = useQuery({ queryKey: ['music-list-public', term, genre], enabled: searching, queryFn: () => api<{ tracks: Track[] }>(`/music?q=${encodeURIComponent(term)}&genre=${encodeURIComponent(genre)}`) });

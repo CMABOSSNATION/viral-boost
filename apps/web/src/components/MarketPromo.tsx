@@ -12,9 +12,9 @@ export const listingPrice = (n: number) => (n >= 500 ? ugx(n) : 'Negotiable');
 export function MarketIcon({ size = 52 }: { size?: number }) {
   const id = useId().replace(/:/g, '');
   return (
-    <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden="true" focusable="false" className="shrink-0 drop-shadow-[0_8px_14px_rgba(255,106,61,.35)]">
+    <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden="true" focusable="false" className="shrink-0 ">
       <defs><linearGradient id={`${id}g`} x1="4" y1="2" x2="52" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#ff6a3d" /><stop offset=".55" stopColor="#f43f5e" /><stop offset="1" stopColor="#9a4dff" /></linearGradient></defs>
-      <rect x="2" y="2" width="52" height="52" rx="16" fill={`url(#${id}g)`} />
+      <rect x="2" y="2" width="52" height="52" rx="16" fill="#0f7f4e" />
       <path d="M15 21h26l-2 22a3 3 0 0 1-3 2.7H20a3 3 0 0 1-3-2.7z" fill="#fff" />
       <path d="M21 25v-4a7 7 0 0 1 14 0v4" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" />
       <circle cx="23.5" cy="29" r="2" fill="#f43f5e" /><circle cx="32.5" cy="29" r="2" fill="#f43f5e" />
@@ -25,7 +25,7 @@ export function MarketIcon({ size = 52 }: { size?: number }) {
 
 export function MarketChip({ to }: { to: string }) {
   return (
-    <Link to={to} className="group mb-5 inline-flex items-center gap-3 rounded-2xl border border-rose-500/20 bg-white/80 py-2 pl-2 pr-4 shadow-card backdrop-blur transition hover:border-rose-500/50 dark:border-white/10 dark:bg-white/5">
+    <Link to={to} className="group mb-5 inline-flex items-center gap-3 rounded-xl border border-slate-200 bg-white py-2 pl-2 pr-4 dark:border-white/10 dark:bg-ink-800">
       <MarketIcon size={44} />
       <span className="text-left leading-tight"><span className="block font-display text-sm font-extrabold">Marketplace</span><span className="block text-xs text-slate-600 dark:text-slate-300">Browse free. Buy &amp; sell safely</span></span>
       <Play className="text-rose-600 transition group-hover:translate-x-0.5 dark:text-rose-400" />
@@ -38,7 +38,7 @@ export function MarketSpotlight() {
   const q = useQuery({ queryKey: ['market-home'], staleTime: 60_000, queryFn: () => api<{ listings: PublicListing[] }>('/market?page=0') });
   const items = q.data?.listings.slice(0, 4) ?? [];
   return (
-    <section aria-labelledby="market-spot" className="rounded-3xl border border-rose-500/15 bg-gradient-to-br from-rose-500/10 via-white/60 to-sun-500/10 p-4 shadow-card dark:border-white/10 dark:from-rose-500/10 dark:via-transparent dark:to-sun-500/10">
+    <section aria-labelledby="market-spot" className="rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-ink-800">
       <div className="flex items-center gap-3">
         <MarketIcon size={52} />
         <div className="min-w-0 flex-1"><h2 id="market-spot" className="font-display text-lg font-extrabold">Marketplace</h2><p className="text-xs text-slate-600 dark:text-slate-300">Newest items. Browse without an account. A free account is needed to order.</p></div>

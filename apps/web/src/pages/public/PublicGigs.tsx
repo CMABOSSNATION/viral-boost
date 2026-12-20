@@ -12,7 +12,7 @@ export interface Gig { id: string; category: string; categoryLabel: string; titl
 /** Gigs and services: people post what they need, providers send offers. Anyone can read; offering and posting need a free account. */
 export default function PublicGigs() {
   useSeo('/gigs');
-  const me = useMe().data; const [category, setCategory] = useState(''); const [q, setQ] = useState(''); const [term, setTerm] = useState('');
+  const me = useMe().data; const [category, setCategory] = useState(''); const [q, setQ] = useState((() => { try { return new URLSearchParams(window.location.search).get('q') ?? ''; } catch { return ''; } })()); const [term, setTerm] = useState((() => { try { return new URLSearchParams(window.location.search).get('q') ?? ''; } catch { return ''; } })());
   const meta = useQuery({ queryKey: ['gig-meta'], staleTime: 3600_000, queryFn: () => api<{ categories: { id: string; label: string }[]; commissionPercent: number }>('/gigs/meta') });
   const list = useInfiniteQuery({
     queryKey: ['gigs', category, term], initialPageParam: 0,
