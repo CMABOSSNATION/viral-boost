@@ -33,3 +33,28 @@ export async function marketSettings(db: D1Database): Promise<MarketSettings> {
   ]);
   return { commissionPercent, autoReleaseDays, minWithdrawal, giftCommissionPercent, boostUgx };
 }
+
+/**
+ * What a person may withdraw: money EARNED on the platform (marketplace sales, gig and service payouts, gifts) that has not been
+ * withdrawn yet. Money they added by mobile money or card is spendable but never withdrawable, so a top-up cannot be cashed out.
+ * Spending uses top-up money first; only the part of spending beyond their top-ups is counted against earnings. Computed from the ledger,
+ * so it needs no extra table. Never more than the current balance.
+ */
+export async function withdrawableUgx(db: D1Database, userId: string): Promise<number> {
+  const r = await db.prepare(
+    `SELECT
+       COALESCE(SUM(CASE WHEN type='reward' AND amount>0 THEN amount END),0) AS earned,
+       COALESCE(SUM(CASE WHEN type='reversal' THEN amount END),0) AS reversals,
+       COALESCE(SUM(CASE WHEN type='purchase' AND amount>0 THEN amount END),0) AS topups,
+       COALESCE(SUM(CASE WHEN type='spend' AND reference LIKE 'wd:%' THEN -amount END),0) AS withdrawn,
+       COALESCE(SUM(CASE WHEN type='refund' AND reference LIKE 'wdrev:%' THEN amount END),0) AS returned,
+       COALESCE(SUM(CASE WHEN type='spend' AND reference NOT LIKE 'wd:%' THEN -amount END),0) AS spent,
+       COALESCE(SUM(CASE WHEN type='refund' AND reference NOT LIKE 'wdrev:%' THEN amount END),0) AS refunded
+     FROM coin_transactions WHERE user_id=?`,
+  ).bind(userId).first<{ earned: number; reversals: number; topups: number; withdrawn: number; returned: number; spent: number; refunded: number }>();
+  if (!r) return 0;
+  const netSpent = Math.max(0, r.spent - r.refunded);
+  const spentFromEarnings = Math.max(0, netSpent - r.topups);
+  const earnedLeft = r.earned + r.reversals - (r.withdrawn - r.returned) - spentFromEarnings;
+  return Math.max(0, Math.min(await moneyBalance(db, userId), earnedLeft));
+}

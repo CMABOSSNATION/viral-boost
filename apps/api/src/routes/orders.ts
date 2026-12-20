@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Env } from '../env';
 import { requireAuth, requireVerified, requireAdmin, type SessionUser } from '../middleware/auth';
 import { rateLimit } from '../lib/ratelimit';
-import { applyMoney, marketSettings, moneyBalance } from '../lib/money';
+import { applyMoney, marketSettings, moneyBalance, withdrawableUgx } from '../lib/money';
 import { cardLockedUgx } from '../cards/service';
 import { creditStatements } from '../lib/wallet';
 import { notify } from '../lib/notify';
@@ -137,12 +137,12 @@ orderRoutes.post('/:id/sent', requireAuth, async (c) => {
 // ── earnings wallet + withdrawals ──
 moneyRoutes.get('/earnings', requireAuth, async (c) => {
   const me = c.get('user')!; const db = c.env.DB; const s = await marketSettings(db);
-  const [balance, history, withdrawals] = await Promise.all([
-    moneyBalance(db, me.id),
+  const [balance, withdrawable, history, withdrawals] = await Promise.all([
+    moneyBalance(db, me.id), withdrawableUgx(db, me.id),
     db.prepare(`SELECT id, amount AS amount_ugx, type, description, created_at FROM coin_transactions WHERE user_id=? ORDER BY created_at DESC, rowid DESC LIMIT 50`).bind(me.id).all(),
     db.prepare(`SELECT id,amount_ugx,phone,network,status,note,created_at FROM withdrawals WHERE user_id=? ORDER BY created_at DESC LIMIT 20`).bind(me.id).all(),
   ]);
-  return c.json({ balance, minWithdrawal: s.minWithdrawal, commissionPercent: s.commissionPercent, history: history.results, withdrawals: withdrawals.results });
+  return c.json({ balance, withdrawable, minWithdrawal: s.minWithdrawal, commissionPercent: s.commissionPercent, history: history.results, withdrawals: withdrawals.results });
 });
 
 moneyRoutes.post('/withdrawals', requireAuth, requireVerified, async (c) => {
@@ -153,6 +153,10 @@ moneyRoutes.post('/withdrawals', requireAuth, requireVerified, async (c) => {
   if (!phone) return c.json({ error: 'Enter a valid Uganda mobile number (e.g. 0771234567)' }, 400);
   if (b.data.amount < s.minWithdrawal) return c.json({ error: `The minimum withdrawal is UGX ${s.minWithdrawal.toLocaleString('en-US')}.` }, 400);
   if (!(await rateLimit(db, `withdraw:${me.id}`, 5, 86400))) return c.json({ error: 'You can make 5 withdrawal requests a day.' }, 429);
+  { // only money earned on Viral Boost can be withdrawn: top-ups can be spent but never cashed out
+    const can = await withdrawableUgx(db, me.id);
+    if (b.data.amount > can) return c.json({ error: can > 0 ? `You can withdraw up to UGX ${can.toLocaleString('en-US')}. Only money you earn from sales, gigs, services and gifts can be withdrawn. Money you add yourself cannot.` : 'You have no earnings to withdraw yet. Only money you earn from sales, gigs, services and gifts can be withdrawn. Money you add yourself cannot.' }, 400);
+  }
   { // money added by card can be spent here but not paid out (setting card_lock_withdrawals): it protects against stolen cards and chargebacks
     const locked = await cardLockedUgx(db, me.id);
     if (locked > 0) { const free = Math.max(0, (await moneyBalance(db, me.id)) - locked); if (b.data.amount > free) return c.json({ error: `Money you added by card (UGX ${locked.toLocaleString('en-US')}) can be spent on VIRAL BOOST but cannot be withdrawn. You can withdraw up to UGX ${free.toLocaleString('en-US')}.` }, 400); }

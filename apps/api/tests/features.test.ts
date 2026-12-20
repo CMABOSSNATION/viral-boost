@@ -5,7 +5,7 @@ import { FEATURES, hiddenPath } from '../src/lib/features';
 test('social promotion, video and withdrawal switches are off', () => {
   assert.equal(FEATURES.socialPromos, false);
   assert.equal(FEATURES.youtubeVideo, false);
-  assert.equal(FEATURES.withdrawals, false);
+  assert.equal(FEATURES.withdrawals, true);
 });
 
 test('member-facing social promotion paths answer not found', () => {

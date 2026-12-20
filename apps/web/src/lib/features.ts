@@ -7,7 +7,7 @@ export const FEATURES = {
   /** TikTok / Instagram / Facebook / X / YouTube promotion campaigns, earn-from-tasks, surveys, referrals, connected social accounts, campaign analytics. */
   socialPromos: false,
   /** Members requesting a payout of their wallet to mobile money. (Admin can still see and finish old requests.) */
-  withdrawals: false,
+  withdrawals: true,
   /** The YouTube-powered Video Hub (/video) and the mini YouTube player. */
   youtubeVideo: false,
 } as const;

@@ -5,7 +5,7 @@
  */
 export const FEATURES = {
   socialPromos: false,
-  withdrawals: false,
+  withdrawals: true,
   youtubeVideo: false,
 } as const;
 

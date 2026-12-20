@@ -6,7 +6,7 @@ import { btn, btn2, card, input, ugx, when } from '../lib/ui';
 import { Badge, Field, PageTitle, Section } from '../components/Ui';
 
 interface Earnings {
-  balance: number; minWithdrawal: number; commissionPercent: number;
+  balance: number; withdrawable: number; minWithdrawal: number; commissionPercent: number;
   history: { id: string; amount_ugx: number; type: string; description: string | null; created_at: string }[];
   withdrawals: { id: string; amount_ugx: number; phone: string; network: string; status: string; note: string | null; created_at: string }[];
 }
@@ -25,13 +25,12 @@ export default function EarningsPage() {
   };
   const tab = (n: 'MTN' | 'AIRTEL', label: string) => <button type="button" onClick={() => setNetwork(n)} aria-pressed={network === n} className={`rounded-xl border px-3 py-3 text-sm font-semibold ${network === n ? 'border-brand-600 bg-brand-500/10 text-brand-700 dark:text-brand-400' : 'border-slate-300 dark:border-white/15'}`}>{label}</button>;
   return (
-    <div className="space-y-4 px-4">
+    <div className="space-y-4 px-4 sm:px-6">
       <PageTitle title="Withdraw" sub="Your wallet balance, in Uganda shillings" action={<Link to="/orders" className={`${btn2} !px-4 !py-2.5`}>Orders</Link>} />
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f5132] via-[#14804a] to-[#1fa463] p-5 text-white shadow-lift">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full border-[16px] border-white/10" />
-        <p className="relative text-sm font-medium text-white/80">Wallet balance</p>
-        <p className="relative mt-1.5 font-display text-[2.4rem] font-extrabold leading-none tabular-nums">{d ? ugx(d.balance) : '—'}</p>
-        {d && <p className="relative mt-2 text-sm text-white/80">Minimum withdrawal {ugx(d.minWithdrawal)}</p>}
+      <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-ink-800">
+        <p className="text-sm text-slate-500">Available to withdraw</p>
+        <p className="mt-1 text-3xl font-bold tabular-nums">{d ? ugx(d.withdrawable) : '—'}</p>
+        {d && <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Wallet balance {ugx(d.balance)}. You can withdraw what you earn from sales, gigs, services and gifts. Money you add yourself can be spent but not withdrawn. Minimum withdrawal {ugx(d.minWithdrawal)}.</p>}
       </section>
 
       <Section title="Withdraw to mobile money" desc="Requests are checked and paid by our team, usually within a day.">
@@ -40,7 +39,7 @@ export default function EarningsPage() {
         <Field label="Mobile money number"><input type="tel" inputMode="tel" className={input} placeholder="07XXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
         {err && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300" role="alert">{err}</p>}
         {ok && <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300" role="status">{ok}</p>}
-        <button className={`${btn} w-full !py-3.5`} disabled={busy || !amount || phone.trim().length < 9 || !d || Number(amount) > d.balance} onClick={withdraw}>{busy ? 'Requesting…' : 'Request withdrawal'}</button>
+        <button className={`${btn} w-full !py-3.5`} disabled={busy || !amount || phone.trim().length < 9 || !d || Number(amount) > d.withdrawable || Number(amount) < d.minWithdrawal} onClick={withdraw}>{busy ? 'Requesting…' : 'Request withdrawal'}</button>
       </Section>
 
       {d && d.withdrawals.length > 0 && (
