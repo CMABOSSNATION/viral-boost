@@ -1,3 +1,4 @@
+import { ArtistStats } from '../components/ArtistStats';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -85,6 +86,7 @@ export default function MusicStudio() {
   return (
     <div className="space-y-4 px-4">
       <PageTitle title="Upload music" sub="Share your song. Anyone can stream and download it free, and fans can gift you money." action={<Link to="/music" className={`${btn2} !px-4 !py-2.5`}>Browse</Link>} />
+      {art.data?.status === 'approved' && <ArtistStats />}
       {art.data && art.data.giftsCount > 0 && (
         <section className={card}>
           <h2 className="font-display text-base font-bold">Gifts from fans</h2>

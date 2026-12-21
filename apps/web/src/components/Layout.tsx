@@ -41,7 +41,7 @@ function Shell() {
     { to: '/market', label: 'Market', Icon: Store }, { to: '/gigs-home', label: 'Gigs', Icon: Briefcase },
   ];
   const rest: Item[] = [
-    { to: '/discover', label: 'Discover', Icon: Compass }, { to: '/promote', label: 'Promote', Icon: Megaphone },
+    { to: '/discover', label: 'Discover', Icon: Compass }, { to: '/library', label: 'My library', Icon: MusicWave }, { to: '/promote', label: 'Promote', Icon: Megaphone },
     { to: '/sms', label: 'Bulk SMS', Icon: Chat }, { to: '/my-receipts', label: 'Receipts', Icon: Receipt }, { to: '/my-documents', label: 'Documents', Icon: Docs },
     { to: '/notifications', label: 'Alerts', Icon: Bell, badge: unread }, { to: '/wallet', label: 'Wallet', Icon: Wallet },
     ...(FEATURES.withdrawals ? [{ to: '/earnings', label: 'Earnings', Icon: Wallet }] : []),

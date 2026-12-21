@@ -62,3 +62,8 @@ export const Rocket = (p: P) => base(<><path d="M12 3c3 2 4.5 5 4.5 8.5L14 15h-4
 export const Store = (p: P) => base(<><path d="M4 9.500l1.400-4.500h13.200L20 9.500" /><path d="M4 9.500a2.700 2.700 0 0 0 5.300 0 2.700 2.700 0 0 0 5.400 0 2.700 2.700 0 0 0 5.300 0" /><path d="M5.500 12.500V20h13v-7.500M10 20v-4.500h4V20" /></>, p);
 export const Cart = (p: P) => base(<><path d="M3 4h2.500l2 11h10l2-8H7" /><circle cx="9" cy="19" r="1.500" /><circle cx="17" cy="19" r="1.500" /></>, p);
 export const ChevronDown = (p: P) => base(<path d="M6 9l6 6 6-6" />, p);
+export const Shuffle = (p: P) => base(<path d="M3 7h3.5c2 0 3.2 1 4.3 2.7l2.4 3.6c1.1 1.7 2.3 2.7 4.3 2.7H21M3 17h3.5c1.4 0 2.4-.5 3.2-1.4M13 8.2C13.8 7.5 14.9 7 16.5 7H21M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5" />, p);
+export const Repeat = (p: P) => base(<path d="M17 3l3 3-3 3M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20M7 21l-3-3 3-3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4" />, p);
+export const Queue = (p: P) => base(<path d="M4 6h12M4 11h12M4 16h7M17 14v6l4-3z" />, p);
+export const Heart = (p: P) => base(<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" />, p);
+export const HeartFill = (p: P) => base(<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" fill="currentColor" />, p);

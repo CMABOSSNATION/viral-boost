@@ -14,6 +14,8 @@ interface PlayerValue {
   current: Track | null; playing: boolean; position: number; duration: number; mode: PlayMode; repeat: Repeat;
   play: (t: Track, queue?: Track[], mode?: PlayMode) => void; toggle: () => void; pause: () => void; next: () => void; prev: () => void; seek: (s: number) => void;
   setMode: (m: PlayMode) => void; cycleRepeat: () => void; stop: () => void; attachVideo: (el: HTMLElement | null) => void;
+  queue: Track[]; index: number; shuffle: boolean; sleepEndsAt: number | null;
+  toggleShuffle: () => void; playNext: (t: Track) => void; addToQueue: (t: Track) => void; removeFromQueue: (i: number) => void; jumpTo: (i: number) => void; setSleep: (minutes: number | null) => void;
 }
 const Ctx = createContext<PlayerValue | null>(null);
 export const usePlayer = () => { const v = useContext(Ctx); if (!v) throw new Error('usePlayer outside PlayerProvider'); return v; };
@@ -33,6 +35,23 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const curRef = useRef<Track | null>(null); curRef.current = current;
   const modeRef = useRef<PlayMode>('audio'); const repeatRef = useRef<Repeat>('off'); repeatRef.current = repeat;
   const listened = useRef(0), last = useRef(0), counted = useRef(false), lastSec = useRef(-1);
+  const [shuffle, setShuffle] = useState(false); const shuffleRef = useRef(false); shuffleRef.current = shuffle;
+  const played = useRef<Set<string>>(new Set()); const trail = useRef<number[]>([]); const prevIdx = useRef(-1); const skipTrail = useRef(false);
+  const [sleepEndsAt, setSleepEndsAt] = useState<number | null>(null); const sleepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /** Which queue position comes next: in order, or a random song not yet heard when shuffle is on. -1 means the queue is finished. */
+  const pickNext = useCallback((): number => {
+    const q = queueRef.current, i = indexRef.current, len = q.length;
+    if (len === 0) return -1;
+    if (shuffleRef.current && len > 1) {
+      const fresh = q.map((_, k) => k).filter((k) => k !== i && !played.current.has(q[k]!.id));
+      if (fresh.length) return fresh[Math.floor(Math.random() * fresh.length)]!;
+      if (repeatRef.current === 'all') { played.current = new Set(); const others = q.map((_, k) => k).filter((k) => k !== i); return others[Math.floor(Math.random() * others.length)]!; }
+      return -1;
+    }
+    if (i + 1 < len) return i + 1;
+    return repeatRef.current === 'all' ? 0 : -1;
+  }, []);
 
   const active = useCallback((): HTMLMediaElement | null => (modeRef.current === 'video' && video.current ? video.current : audio.current), []);
 
@@ -56,13 +75,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
     });
     m.onended = on(() => {
-      const len = queueRef.current.length, i = indexRef.current;
-      if (repeatRef.current === 'one') { m.currentTime = 0; void m.play(); }
-      else if (i + 1 < len) setIndex(i + 1);
-      else if (repeatRef.current === 'all' && len > 0) { if (len === 1) { m.currentTime = 0; void m.play(); } else setIndex(0); }
-      else setPlaying(false);
+      const i = indexRef.current;
+      if (repeatRef.current === 'one') { m.currentTime = 0; void m.play(); return; }
+      const k = pickNext();
+      if (k < 0) setPlaying(false);
+      else if (k === i) { m.currentTime = 0; void m.play(); }
+      else setIndex(k);
     });
-  }, [active]);
+  }, [active, pickNext]);
 
   useEffect(() => {
     const a = new Audio(); a.preload = 'metadata'; audio.current = a; bind(a);
@@ -81,6 +101,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (modeRef.current === 'video') ensureVideo();
     const a = active(); if (!a) return;
     const other = a === audio.current ? video.current : audio.current; if (other) { other.pause(); other.removeAttribute('src'); other.load(); }
+    played.current.add(t.id);
+    if (prevIdx.current >= 0 && prevIdx.current !== indexRef.current && !skipTrail.current) trail.current.push(prevIdx.current);
+    skipTrail.current = false; prevIdx.current = indexRef.current;
     a.src = t.audio; listened.current = 0; last.current = 0; counted.current = false; lastSec.current = -1;
     setPosition(0); setDuration(t.duration ?? 0);
     a.play().catch(() => setPlaying(false));
@@ -105,14 +128,19 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
     modeRef.current = t.hasVideo && m === 'video' ? 'video' : 'audio'; setModeState(modeRef.current);
     const list = q && q.some((x) => x.id === t.id) ? q : [t];
+    played.current = new Set(); trail.current = []; prevIdx.current = -1;
     setQueue(list); setIndex(list.findIndex((x) => x.id === t.id));
   }, [active, setMode]);
   const toggle = useCallback(() => { const a = active(); if (a && curRef.current) { if (a.paused) void a.play(); else a.pause(); } }, [active]);
   const pause = useCallback(() => { active()?.pause(); }, [active]);
-  const next = useCallback(() => setIndex((i) => (i + 1 < queueRef.current.length ? i + 1 : i)), []);
+  const next = useCallback(() => {
+    const k = pickNext(); if (k < 0) return;
+    if (k === indexRef.current) { const a = active(); if (a) { a.currentTime = 0; void a.play(); } } else setIndex(k);
+  }, [active, pickNext]);
   const prev = useCallback(() => {
     const a = active();
     if (a && a.currentTime > 5) { a.currentTime = 0; return; }
+    if (shuffleRef.current) { const j = trail.current.pop(); if (j !== undefined && queueRef.current[j]) { skipTrail.current = true; setIndex(j); } else if (a) a.currentTime = 0; return; }
     setIndex((i) => (i > 0 ? i - 1 : i));
   }, [active]);
   const seek = useCallback((s: number) => { const a = active(); if (a) a.currentTime = s; }, [active]);
@@ -121,6 +149,25 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     for (const m of [audio.current, video.current]) if (m) { m.pause(); m.removeAttribute('src'); m.load(); }
     modeRef.current = 'audio'; setModeState('audio'); setQueue([]); setIndex(-1); setPlaying(false); setPosition(0); setDuration(0);
   }, []);
+  const toggleShuffle = useCallback(() => { played.current = new Set(curRef.current ? [curRef.current.id] : []); setShuffle((v) => !v); }, []);
+  const playNext = useCallback((t: Track) => {
+    const cur = curRef.current; if (!cur) { play(t); return; } if (t.id === cur.id) return;
+    const q = queueRef.current.filter((x) => x.id !== t.id); const i = q.findIndex((x) => x.id === cur.id);
+    q.splice(i + 1, 0, t); setQueue(q); setIndex(i);
+  }, [play]);
+  const addToQueue = useCallback((t: Track) => { if (!curRef.current) { play(t); return; } if (!queueRef.current.some((x) => x.id === t.id)) setQueue([...queueRef.current, t]); }, [play]);
+  const removeFromQueue = useCallback((k: number) => {
+    const i = indexRef.current; if (k === i || k < 0 || k >= queueRef.current.length) return;     // the song that is playing stays
+    setQueue(queueRef.current.filter((_, n) => n !== k)); if (k < i) setIndex(i - 1);
+  }, []);
+  const jumpTo = useCallback((k: number) => { if (k >= 0 && k < queueRef.current.length && k !== indexRef.current) setIndex(k); }, []);
+  const setSleep = useCallback((minutes: number | null) => {
+    if (sleepTimer.current) { clearTimeout(sleepTimer.current); sleepTimer.current = null; }
+    if (!minutes) { setSleepEndsAt(null); return; }
+    setSleepEndsAt(Date.now() + minutes * 60_000);
+    sleepTimer.current = setTimeout(() => { active()?.pause(); setSleepEndsAt(null); sleepTimer.current = null; }, minutes * 60_000);
+  }, [active]);
+  useEffect(() => () => { if (sleepTimer.current) clearTimeout(sleepTimer.current); }, []);
   const attachVideo = useCallback((el: HTMLElement | null) => { host.current = el; if (el && video.current) el.appendChild(video.current); }, []);
 
   // Lock-screen / notification / headset controls
@@ -137,8 +184,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [current, queue.length, active, pause, stop, next, prev, seek]);
   useEffect(() => { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = current ? (playing ? 'playing' : 'paused') : 'none'; }, [playing, current]);
 
-  const value = useMemo(() => ({ current, playing, position, duration, mode, repeat, play, toggle, pause, next, prev, seek, setMode, cycleRepeat, stop, attachVideo }),
-    [current, playing, position, duration, mode, repeat, play, toggle, pause, next, prev, seek, setMode, cycleRepeat, stop, attachVideo]);
+  const value = useMemo(() => ({ current, playing, position, duration, mode, repeat, play, toggle, pause, next, prev, seek, setMode, cycleRepeat, stop, attachVideo, queue, index, shuffle, sleepEndsAt, toggleShuffle, playNext, addToQueue, removeFromQueue, jumpTo, setSleep }),
+    [current, playing, position, duration, mode, repeat, play, toggle, pause, next, prev, seek, setMode, cycleRepeat, stop, attachVideo, queue, index, shuffle, sleepEndsAt, toggleShuffle, playNext, addToQueue, removeFromQueue, jumpTo, setSleep]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

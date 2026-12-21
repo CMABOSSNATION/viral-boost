@@ -55,6 +55,8 @@ const StampPage = page(() => import('./pages/public/Docs'), 'StampPage'), Invoic
 const StampPageInApp = page(() => import('./pages/public/Docs'), 'StampPageInApp'), InvoicePageInApp = page(() => import('./pages/public/Docs'), 'InvoicePageInApp'), QuotationPageInApp = page(() => import('./pages/public/Docs'), 'QuotationPageInApp'), CertificatePageInApp = page(() => import('./pages/public/Docs'), 'CertificatePageInApp');
 const CardReturn = page(() => import('./pages/CardReturn'), 'default');
 const ReceiptsPage = page(() => import('./pages/public/Receipts'), 'default'), ReceiptVerify = page(() => import('./pages/public/Receipts'), 'ReceiptVerify'), ReceiptsInApp = page(() => import('./pages/public/Receipts'), 'ReceiptsInApp');
+const Library = page(() => import('./pages/Library'));
+const PlaylistPage = page(() => import('./pages/PlaylistPage'));
 const Tools = page(() => import('./pages/public/Tools'));
 const PublicSongs = page(() => import('./pages/public/Songs'));
 const PublicSong = page(() => import('./pages/public/Song')), PublicItem = page(() => import('./pages/public/Item'));
@@ -80,6 +82,7 @@ export default function App() {
           {FEATURES.socialPromos && <Route path="/pricing" element={<Pricing />} />}
           {FEATURES.socialPromos && <><Route path="/business" element={<BusinessPage />} /><Route path="/creators" element={<Creators />} /></>}
           <Route path="/tools" element={<Tools />} />
+          <Route path="/playlist/:id" element={<PlaylistPage />} />
           <Route path="/faq" element={<Faq />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/terms" element={<Terms />} />
@@ -156,6 +159,8 @@ export default function App() {
           <Route path="/gigs-home" element={<GigsHub />} />
           <Route path="/my-receipts" element={<ReceiptsInApp />} />
           <Route path="/my-card/:id" element={<CardReturn />} />
+          <Route path="/library" element={<Library />} />
+          <Route path="/library/playlist/:id" element={<PlaylistPage />} />
           <Route path="/my-documents" element={<DocsHubInApp />} />
           <Route path="/my-documents/stamp" element={<StampPageInApp />} />
           <Route path="/my-documents/invoice" element={<InvoicePageInApp />} />

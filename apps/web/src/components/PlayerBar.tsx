@@ -1,11 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { NowPlaying } from './NowPlaying';
 import { usePlayer, fmtTime } from '../lib/player';
 import { Cross, Download, Note, Pause, Play, SkipNext, SkipPrev } from './Icons';
 
 export function Cover({ src, size = 44 }: { src: string | null; size?: number }) {
   return src
     ? <img src={src} alt="" width={size} height={size} loading="lazy" className="shrink-0 rounded-lg object-cover" style={{ width: size, height: size }} />
-    : <span aria-hidden="true" className="grid shrink-0 place-items-center rounded-lg bg-boost-btn text-white" style={{ width: size, height: size }}><Note width="1.3em" height="1.3em" /></span>;
+    : <span aria-hidden="true" className="grid shrink-0 place-items-center rounded-lg bg-brand-600 text-white" style={{ width: size, height: size }}><Note width="1.3em" height="1.3em" /></span>;
 }
 
 const pill = (on: boolean) => `rounded-full px-3 py-1 text-xs font-semibold ${on ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'}`;
@@ -13,7 +14,7 @@ const pill = (on: boolean) => `rounded-full px-3 py-1 text-xs font-semibold ${on
 /** The one player bar for the whole app. `offset` lifts it above the app's bottom menu; public pages have no bottom menu, so they pass offset={false}. */
 export function PlayerBar({ offset = true }: { offset?: boolean }) {
   const { current, playing, position, duration, mode, repeat, toggle, next, prev, seek, setMode, cycleRepeat, stop, attachVideo } = usePlayer();
-  const box = useRef<HTMLDivElement>(null); const here = !!current;
+  const box = useRef<HTMLDivElement>(null); const here = !!current; const [open, setOpen] = useState(false);
   // Tell the rest of the page how tall the bar is, so the footer and the YouTube mini-player stay clear of it.
   useEffect(() => {
     const el = box.current; if (!el || !here) return;
@@ -28,8 +29,9 @@ export function PlayerBar({ offset = true }: { offset?: boolean }) {
       <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white/95 p-2.5 shadow-lift backdrop-blur dark:border-white/10 dark:bg-ink-800/95">
         <div ref={attachVideo} className={mode === 'video' ? 'mb-2 aspect-video overflow-hidden rounded-xl bg-black' : 'hidden'} />
         <div className="flex items-center gap-3">
-          {mode === 'audio' && <Cover src={current.cover} />}
-          <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{current.title}</p><p className="truncate text-xs text-slate-500">{current.artist}</p></div>
+          {mode === 'audio'
+            ? <button type="button" onClick={() => setOpen(true)} aria-label={`Open player: ${current.title}`} className="flex min-w-0 flex-1 items-center gap-3 text-left"><Cover src={current.cover} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{current.title}</span><span className="block truncate text-xs text-slate-500">{current.artist}</span></span></button>
+            : <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{current.title}</p><p className="truncate text-xs text-slate-500">{current.artist}</p></div>}
           <button onClick={prev} aria-label="Previous" className="grid h-9 w-9 place-items-center rounded-full text-slate-600 dark:text-slate-300"><SkipPrev /></button>
           <button onClick={toggle} aria-label={playing ? 'Pause' : 'Play'} className="grid h-11 w-11 place-items-center rounded-full bg-brand-600 text-white shadow-sm">{playing ? <Pause /> : <Play />}</button>
           <button onClick={next} aria-label="Next" className="grid h-9 w-9 place-items-center rounded-full text-slate-600 dark:text-slate-300"><SkipNext /></button>
@@ -49,6 +51,7 @@ export function PlayerBar({ offset = true }: { offset?: boolean }) {
           </div>
         )}
       </div>
+      {open && mode === 'audio' && <NowPlaying onClose={() => setOpen(false)} />}
     </div>
   );
 }
