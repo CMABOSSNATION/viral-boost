@@ -7,13 +7,22 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDevDb, runMigrations } from '../dev/db';
 import { GUEST_RECEIPT_USER, createGuestOrder, guestOrderOf, inputSchema, issueOrder, verifyReceipt } from '../src/receipts/service';
-import { planReceiptGuest } from '../src/payments/direct';
+import { planReceiptGuest, startDirect, refreshDirect } from '../src/payments/direct';
+import type { PaymentEnv } from '../src/payments/gateway';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { raw, d1 } = openDevDb(join(mkdtempSync(join(tmpdir(), 'sb-')), 'guest-receipts.db'));
 const db = d1 as unknown as D1Database;
 const price = (p: number) => raw.prepare(`UPDATE platform_settings SET value=? WHERE key='receipt_price_ugx'`).run(String(p));
 const input = () => inputSchema.parse({ business: { name: 'Mama Joy Shop', phone: '0700000000' }, currency: 'UGX', items: [{ name: 'Sugar 1kg', qty: 2, unit: 5000 }] });
+const env = { DB: db, LIVEPAY_API_KEY: 'k', LIVEPAY_ACCOUNT_NUMBER: 'a', LIVEPAY_WEBHOOK_SECRET: 's', LIVEPAY_WEBHOOK_URL: 'https://x.test/hook' } as unknown as PaymentEnv;
+let lpStatus = 'pending'; let lpAmount: number | undefined;
+globalThis.fetch = (async (url: any) => {
+  const u = String(url);
+  if (u.includes('collect-money')) return Response.json({ success: true, internal_reference: 'IR', network: 'MTN' });
+  if (u.includes('transaction-status')) return Response.json({ status: lpStatus, ...(lpAmount !== undefined ? { amount: lpAmount } : {}) });
+  throw new Error('unexpected fetch ' + u);
+}) as typeof fetch;
 before(() => { runMigrations(raw, join(here, '..', '..', '..', 'migrations')); });
 
 test('the hidden guest account exists and nobody can sign in to it', () => {
@@ -56,4 +65,27 @@ test('a paid guest order issues one numbered receipt, once, that anyone can veri
   assert.equal((raw.prepare(`SELECT COUNT(*) n FROM receipts WHERE order_id=?`).get(o.orderId) as any).n, 1);
   assert.equal((raw.prepare(`SELECT user_id FROM receipts WHERE id=?`).get(a.receipt!.id) as any).user_id, GUEST_RECEIPT_USER);
   assert.ok(await verifyReceipt(db, a.receipt!.code));
+});
+
+test('END TO END: a guest with no account pays by mobile money and the receipt is issued once', async () => {
+  price(500); lpStatus = 'pending'; lpAmount = undefined;
+  const o = await createGuestOrder(db, input(), 'iphash-e2e'); if ('error' in o) throw new Error('no order');
+  const plan = await planReceiptGuest(db, { orderId: o.orderId, token: o.token });
+  const pay = await startDirect(env, { userId: null, ipHash: 'g-e2e', phone: '0780123456', network: 'MTN' }, plan);   // used to be refused by the database: no account and purpose 'receipt'
+  assert.ok(pay.guestToken);
+  assert.equal((await issueOrder(db, o.orderId)).status, 'awaiting_payment');
+  lpStatus = 'successful'; lpAmount = 500;
+  await Promise.all([1, 2, 3].map(() => refreshDirect(env as any, pay.payment.id)));                                    // confirmed three times at once: still one receipt
+  const r = await issueOrder(db, o.orderId);
+  assert.equal(r.status, 'issued');
+  assert.equal((raw.prepare(`SELECT COUNT(*) n FROM receipts WHERE order_id=?`).get(o.orderId) as any).n, 1);
+});
+
+test('a wrong amount from the provider never issues a receipt', async () => {
+  price(500); lpStatus = 'successful'; lpAmount = 100;
+  const o = await createGuestOrder(db, input(), 'iphash-e2e2'); if ('error' in o) throw new Error('no order');
+  const pay = await startDirect(env, { userId: null, ipHash: 'g-e2e2', phone: '0780123457', network: 'AIRTEL' }, await planReceiptGuest(db, { orderId: o.orderId, token: o.token }));
+  await refreshDirect(env as any, pay.payment.id);
+  assert.equal((raw.prepare(`SELECT status FROM receipt_orders WHERE id=?`).get(o.orderId) as any).status, 'awaiting_payment');
+  assert.equal((raw.prepare(`SELECT needs_review FROM direct_payments WHERE id=?`).get(pay.payment.id) as any).needs_review, 1);
 });

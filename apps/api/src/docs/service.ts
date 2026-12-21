@@ -3,11 +3,11 @@
  * Money is the existing wallet (lib/money.ts) and the free trial and prices are admin settings. Totals come from the receipts maths (compute), never from a browser.
  * A document is charged only AFTER it has been saved, and the charge is undone if saving the charge fails: a failed generation never costs anything.
  */
-import { randomCode, sha256Hex } from '../lib/crypto';
+import { randomCode, randomToken, sha256Hex, timingSafeEqual } from '../lib/crypto';
 import { getSetting } from '../lib/settings';
 import { applyMoney, moneyBalance } from '../lib/money';
-import { compute, EXP, verifyReceipt } from '../receipts/service';
-import type { BulkCertificateInput, CertificateInput, InvoiceInput, QuotationInput, StampInput } from './schema';
+import { compute, EXP, GUEST_RECEIPT_USER, verifyReceipt } from '../receipts/service';
+import { certificateSchema, invoiceSchema, quotationSchema, stampSchema, type BulkCertificateInput, type CertificateInput, type InvoiceInput, type QuotationInput, type StampInput } from './schema';
 
 export type Kind = 'invoice' | 'quotation' | 'certificate';
 export const KINDS: Kind[] = ['invoice', 'quotation', 'certificate'];
@@ -105,13 +105,14 @@ export function buildCertificate(i: Omit<CertificateInput, 'recipient'> & { reci
 export const invoiceWorkflow = (total: number, paid: number) => (paid >= total ? 'paid' : paid > 0 ? 'part_paid' : 'unpaid');
 
 // ───────────────────────── issuing: number, code, charge ─────────────────────────
-export type BillingKind = 'admin' | 'trial' | 'free' | 'wallet';
+export type BillingKind = 'admin' | 'trial' | 'free' | 'wallet' | 'momo';
 export type IssueResult = { doc: DocView; billing: { kind: BillingKind; feeUgx: number } } | { error: 'insufficient'; needed: number; balance: number };
 
-export async function issueDocument(db: D1Database, userId: string, spec: Spec, opts: { admin?: boolean } = {}): Promise<IssueResult> {
+export async function issueDocument(db: D1Database, userId: string, spec: Spec, opts: { admin?: boolean; prepaid?: { amountUgx: number } } = {}): Promise<IssueResult> {
   const id = crypto.randomUUID(); const now = iso();
   let kind: BillingKind; let fee = 0;
-  if (opts.admin) kind = 'admin';
+  if (opts.prepaid) { kind = 'momo'; fee = opts.prepaid.amountUgx; }                   // already paid by mobile money and verified: no trial, no wallet
+  else if (opts.admin) kind = 'admin';
   else if (await claimTrial(db, userId, spec.kind, await docTrial(db))) kind = 'trial';
   else {
     const price = await docPrice(db, spec.kind);
@@ -129,7 +130,7 @@ export async function issueDocument(db: D1Database, userId: string, spec: Spec, 
       try {
         await db.prepare(`INSERT INTO documents (id,user_id,kind,number,code,currency,party,data,subtotal,discount,tax,total,paid,workflow,status,valid_until,source_id,fee_ugx,waived,hash,issued_at,updated_at)
                           VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,'valid',?15,?16,?17,?18,?19,?20,?20)`)
-          .bind(id, userId, spec.kind, number, code, spec.currency, spec.party, data, spec.subtotal, spec.discount, spec.tax, spec.total, spec.paid, spec.workflow, spec.validUntil, spec.sourceId ?? null, fee, kind === 'wallet' ? null : kind, hash, now).run();
+          .bind(id, userId, spec.kind, number, code, spec.currency, spec.party, data, spec.subtotal, spec.discount, spec.tax, spec.total, spec.paid, spec.workflow, spec.validUntil, spec.sourceId ?? null, fee, kind === 'wallet' || kind === 'momo' ? null : kind, hash, now).run();
         saved = { ...row, hash, user_id: userId, paid: spec.paid, workflow: spec.workflow, status: 'valid', revoked_reason: null, revoked_at: null, source_id: spec.sourceId ?? null, fee_ugx: fee, updated_at: now };
         break;
       } catch (e) { if (tries >= 2 || !String((e as Error)?.message).includes('documents.code')) throw e; }
@@ -332,3 +333,53 @@ export async function adminStamps(db: D1Database, page: number) {
   return { items: results.slice(0, 30).map((r) => ({ id: r.id, name: r.name, owner: r.owner, shape: j(r.config)?.shape ?? '', business: j(r.config)?.line1 ?? '', createdAt: r.created_at })), hasMore: results.length > 30 };
 }
 export async function adminDeleteStamp(db: D1Database, id: string): Promise<boolean> { return !!(await db.prepare(`DELETE FROM doc_stamps WHERE id=?`).bind(id).run()).meta.changes; }
+
+
+// ───────────────────────── guests: pay by mobile money, no account ─────────────────────────
+export type GuestDocKind = Kind | 'stamp';
+const guestSchemas = { invoice: invoiceSchema, quotation: quotationSchema, certificate: certificateSchema, stamp: stampSchema } as const;
+const iso3 = (ms: number) => new Date(ms).toISOString();
+
+/** A guest orders one document (or the right to download one stamp design). The price is fixed here and the details are held until the payment is verified. */
+export async function createGuestDocOrder(db: D1Database, kind: GuestDocKind, raw: unknown, ipHash: string): Promise<{ orderId: string; amountUgx: number; token: string } | { error: 'free' | 'invalid' }> {
+  const parsed = guestSchemas[kind].safeParse(raw); if (!parsed.success) return { error: 'invalid' };
+  const price = kind === 'stamp' ? await stampPrice(db) : await docPrice(db, kind);
+  if (price <= 0) return { error: 'free' };
+  const id = crypto.randomUUID(); const token = randomToken(32);
+  await db.prepare(`INSERT INTO doc_orders (id,user_id,kind,input,amount_ugx,status,expires_at,created_at,guest_token_hash,ip_hash) VALUES (?,?,?,?,?, 'awaiting_payment', ?,?,?,?)`)
+    .bind(id, GUEST_RECEIPT_USER, kind, JSON.stringify(parsed.data), price, iso3(Date.now() + 30 * 60_000), iso(), await sha256Hex(token), ipHash).run();
+  return { orderId: id, amountUgx: price, token };
+}
+
+/** Does this secret belong to this guest order? */
+export async function guestDocOrderOf(db: D1Database, orderId: string, token: string | null | undefined) {
+  if (!token || token.length > 100) return null;
+  const o = await db.prepare(`SELECT id, kind, status, amount_ugx, expires_at, guest_token_hash FROM doc_orders WHERE id=? AND user_id=?`).bind(orderId, GUEST_RECEIPT_USER).first<{ id: string; kind: GuestDocKind; status: string; amount_ugx: number; expires_at: string; guest_token_hash: string | null }>();
+  if (!o?.guest_token_hash) return null;
+  const enc = new TextEncoder();
+  return timingSafeEqual(enc.encode(await sha256Hex(token)), enc.encode(o.guest_token_hash)) ? o : null;
+}
+
+/** Once the payment is verified, issue the document exactly once (or unlock the stamp). Safe to call again and again: a finished order just returns its result. */
+export async function issueDocOrder(db: D1Database, orderId: string): Promise<{ status: string; document?: DocView; stampUnlocked?: boolean }> {
+  const o = await db.prepare(`SELECT * FROM doc_orders WHERE id=?`).bind(orderId).first<any>();
+  if (!o) return { status: 'missing' };
+  if (o.status === 'issued') return o.kind === 'stamp' ? { status: 'issued', stampUnlocked: true } : { status: 'issued', document: (await getDocument(db, o.user_id, o.doc_id)) ?? undefined };
+  if (o.status !== 'paid' && o.status !== 'issuing') return { status: o.status };
+  const now = iso(); const stale = iso3(Date.now() - 120_000);
+  const claim = await db.prepare(`UPDATE doc_orders SET status='issuing', claimed_at=?1 WHERE id=?2 AND (status='paid' OR (status='issuing' AND claimed_at<?3))`).bind(now, orderId, stale).run();
+  if (!claim.meta.changes) return { status: 'issuing' };
+  try {
+    if (o.kind === 'stamp') { await db.prepare(`UPDATE doc_orders SET status='issued' WHERE id=?`).bind(orderId).run(); return { status: 'issued', stampUnlocked: true }; }
+    const input = JSON.parse(o.input);
+    const spec = o.kind === 'invoice' ? buildInvoice(invoiceSchema.parse(input)) : o.kind === 'quotation' ? buildQuotation(quotationSchema.parse(input)) : buildCertificate(certificateSchema.parse(input));
+    const r = await issueDocument(db, o.user_id, spec, { prepaid: { amountUgx: o.amount_ugx } });
+    if (!('doc' in r)) throw new Error('order could not be issued');
+    await db.prepare(`UPDATE doc_orders SET status='issued', doc_id=? WHERE id=?`).bind(r.doc.id, orderId).run();
+    return { status: 'issued', document: r.doc };
+  } catch (e) {
+    console.error('document order issue failed', orderId, e);
+    await db.prepare(`UPDATE doc_orders SET status='paid' WHERE id=? AND status='issuing'`).bind(orderId).run();   // the next check or the cron tries again
+    return { status: 'paid' };
+  }
+}

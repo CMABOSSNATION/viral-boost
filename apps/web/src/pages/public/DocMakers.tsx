@@ -5,6 +5,8 @@ import { api, ApiError } from '../../lib/api';
 import { useSeo } from '../../seo/useSeo';
 import { Stamp, stampPng, stampPngFit } from '../../components/StampArt';
 import { DocView, certSvg } from '../../components/DocView';
+import { GuestDocPay } from '../../components/GuestDocPay';
+import { GuestDocResult } from '../../components/GuestDocResult';
 import { Cost, PrintRoot, btn, btn2, card, lab, ugx, useAuthed, useBilling, useDocConfig, useStamps } from '../../components/DocBits';
 import {
   CERT_TEMPLATES, CERT_TYPES, CURRENCIES, DOC_TEMPLATES, INK, STAMP_BORDERS, STAMP_FONTS, STAMP_SHAPES, STAMP_TEMPLATES, calc, expOf, imageToDataUrl, logoToDataUrl, newStamp, parseNames, plusDays, printDoc, read, saveBlob,
@@ -68,7 +70,8 @@ export function StampStudio({ inApp = false }: { inApp?: boolean }) {
   const [cfg, setCfg] = useState<StampCfg>(() => ({ ...newStamp(), ...read<Partial<StampCfg>>(STAMP_DRAFT, {}) }));
   const [name, setName] = useState('My stamp'); const [editing, setEditing] = useState(''); const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
   const stamps = useStamps(loggedIn); const bill = useBilling(loggedIn); const price = cfgQ.data?.prices.stamp ?? 0; const [savedKey, setSavedKey] = useState('');
-  const current = stamps.data?.stamps.find((x) => x.id === editing); const dirty = !!editing && JSON.stringify(cfg) !== savedKey; const unlocked = !!current?.unlocked && !dirty;   // downloads open only for a saved design that has been paid for (or is free for you)
+  const current = stamps.data?.stamps.find((x) => x.id === editing); const dirty = !!editing && JSON.stringify(cfg) !== savedKey; const [gKey, setGKey] = useState(() => read<string>('vbd.stampunlock.v1', ''));
+  const unlocked = (!!current?.unlocked && !dirty) || (!loggedIn && !!gKey && gKey === JSON.stringify(clean(cfg)));   // downloads open only for a saved design that has been paid for (or is free for you)
   const unlock = useMutation({ mutationFn: () => api(`/docs/stamps/${editing}/unlock`, { method: 'POST', body: {} }), onSuccess: () => { setMsg('Unlocked. You can download this stamp now.'); qc.invalidateQueries({ queryKey: ['docs-stamps'] }); qc.invalidateQueries({ queryKey: ['docs-billing'] }); }, onError: (e) => setMsg((e as Error).message) });
   useEffect(() => { write(STAMP_DRAFT, cfg); }, [cfg]);
   const set = <K extends keyof StampCfg>(k: K, v: StampCfg[K]) => setCfg((c) => ({ ...c, [k]: v }));
@@ -103,7 +106,8 @@ export function StampStudio({ inApp = false }: { inApp?: boolean }) {
           <button className={btn2} onClick={forReceipts}>Use on my receipts</button>
         </div> : <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm dark:bg-white/5">
           <p className="font-semibold">You can design and preview for free. Downloading is locked.</p>
-          {!loggedIn ? <p className="mt-1">Log in, save this stamp, then unlock the download{price > 0 ? ` for ${ugx(price)}` : ''}. <Link to="/login" className="font-semibold underline">Log in</Link></p>
+          {!loggedIn ? <div className="mt-1 space-y-2"><p>Pay {ugx(price)} once to download this exact design as a PNG or PDF. You can also <Link to="/login" className="font-semibold underline">log in</Link> to save it and use it on receipts.</p>
+              {price > 0 && <GuestDocPay kind="stamp" data={clean(cfg)} price={price} label="stamp" disabled={!ready} onDone={(r) => { if (r.stampUnlocked) { const k = JSON.stringify(clean(cfg)); setGKey(k); write('vbd.stampunlock.v1', k); setMsg('Unlocked. You can download this stamp now.'); } }} />}</div>
             : !editing || dirty ? <p className="mt-1">Save the stamp first (in “Saved stamps” below). Then you can unlock the download{price > 0 && !bill.data?.admin ? ` for ${ugx(price)}` : ''}.</p>
             : <><p className="mt-1">{bill.data?.admin ? 'Free for administrators.' : price > 0 ? `Pay ${ugx(price)} once from your wallet to download this design as PNG or PDF, or use it on Receipts. Wallet: ${ugx(bill.data?.balance ?? 0)}. Changing the design locks it again.` : 'Free to unlock.'}</p>
               <button className={`${btn} mt-2`} disabled={unlock.isPending || !ready} onClick={() => { setMsg(''); unlock.mutate(); }}>{unlock.isPending ? 'Unlocking…' : price > 0 && !bill.data?.admin ? `Unlock download · ${ugx(price)}` : 'Unlock download'}</button>
@@ -171,6 +175,9 @@ export function SaleMaker({ kind, inApp = false }: { kind: 'invoice' | 'quotatio
   const paid = Math.min(toMinor(d.paid, exp), c.total);
   const preview: DocRec = { kind, number: kind === 'invoice' ? 'INV-00000' : 'QUO-00000', code: null, currency: d.currency, exp, party: d.customer.name || 'Customer name', subtotal: c.subtotal, discount: c.discount, tax: c.tax, total: c.total, paid: kind === 'invoice' ? paid : 0, balance: kind === 'invoice' ? Math.max(0, c.total - paid) : 0, workflow: 'unpaid', standing: 'valid', validUntil: kind === 'quotation' ? plusDays(todayKampala(), Number(d.validDays) || 30) : null, issuedAt: new Date().toISOString(),
     data: { business: { ...biz, name: biz.name || 'Your business name' }, stamp, customer: { ...d.customer, name: d.customer.name || 'Customer name' }, lines: c.lines.map((l, i) => ({ ...l, detail: items[i]?.detail || null })), meta: { taxRate, taxMode: d.taxMode, discount, template: d.template, reference: d.reference, paymentInstructions: d.pay, terms: d.terms, note: d.note, dueDate: kind === 'invoice' ? d.dueDate : null } } };
+  const payload = () => ({ business: clean(biz), stamp: stamp ? clean(stamp) : undefined, customer: clean(d.customer), currency: d.currency, items: items.map((i) => clean(i)), discount, taxRate, taxMode: d.taxMode, template: d.template, reference: d.reference || undefined, paymentInstructions: d.pay || undefined, terms: d.terms || undefined, note: d.note || undefined,
+      ...(kind === 'invoice' ? { dueDate: d.dueDate || undefined, paid: paid || undefined } : { validDays: Math.min(365, Math.max(1, Math.round(Number(d.validDays) || 30))) }) });
+  const [guestDoc, setGuestDoc] = useState<DocRec | null>(null);
   const issue = useMutation({
     mutationFn: () => api<{ document: DocRec }>(`/docs/${kind}`, { method: 'POST', body: { business: clean(biz), stamp: stamp ? clean(stamp) : undefined, customer: clean(d.customer), currency: d.currency, items: items.map((i) => clean(i)), discount, taxRate, taxMode: d.taxMode, template: d.template, reference: d.reference || undefined, paymentInstructions: d.pay || undefined, terms: d.terms || undefined, note: d.note || undefined,
       ...(kind === 'invoice' ? { dueDate: d.dueDate || undefined, paid: paid || undefined } : { validDays: Math.min(365, Math.max(1, Math.round(Number(d.validDays) || 30))) }) } }),
@@ -179,6 +186,7 @@ export function SaleMaker({ kind, inApp = false }: { kind: 'invoice' | 'quotatio
   const ok = !!biz.name.trim() && !!d.customer.name.trim() && items.length > 0;
   const label = KIND_WORD[kind]; const tplOn = (id: string) => !cfgQ.data || cfgQ.data.templates.some((t) => t.id === id);
   const row = (i: number, patch: Partial<Row>) => set('rows', d.rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
+  if (guestDoc) return <GuestDocResult d={guestDoc} onNew={() => { setGuestDoc(null); window.location.reload(); }} />;
   return (
     <div className="space-y-4">
       <section className={card} aria-labelledby="m-biz"><h2 id="m-biz" className="font-display text-lg font-bold">1. Your business</h2><BizFields biz={biz} setBiz={setBiz} />
@@ -214,7 +222,8 @@ export function SaleMaker({ kind, inApp = false }: { kind: 'invoice' | 'quotatio
       <section className={`${card} space-y-2`}>
         <Cost kind={kind} bill={loggedIn ? bill.data : undefined} prices={cfgQ.data?.prices} />
         <Err e={issue.error} />
-        {loggedIn ? <button className={`${btn} w-full`} disabled={!ok || issue.isPending} onClick={() => issue.mutate()}>{issue.isPending ? 'Making it…' : `Issue ${label}`}</button> : <Link to="/login" className={`${btn} block w-full text-center`}>Log in to issue your {label}</Link>}
+        {loggedIn ? <button className={`${btn} w-full`} disabled={!ok || issue.isPending} onClick={() => issue.mutate()}>{issue.isPending ? 'Making it…' : `Issue ${label}`}</button> : <div className="space-y-2">{cfgQ.data && cfgQ.data.prices[kind] > 0 && <GuestDocPay kind={kind} data={payload()} price={cfgQ.data.prices[kind]} label={label} disabled={!ok} onDone={(r) => { if (r.document) { setGuestDoc(r.document); try { localStorage.removeItem(`vbd.draft.${kind}`); } catch { /* optional */ } window.scrollTo({ top: 0 }); } }} />}
+          <p className="text-center text-sm"><Link to="/login" className="font-semibold underline">Log in</Link> {cfgQ.data && cfgQ.data.prices[kind] > 0 ? 'to use your free one and keep a list of your documents.' : 'to issue your ' + label + '.'}</p></div>}
         {!ok && <p className="text-xs text-slate-600 dark:text-slate-300">Add your business name, the customer’s name and at least one item with a name.</p>}
         {!loggedIn && <p className="text-xs text-slate-600 dark:text-slate-300">What you typed is kept on this phone, so it will be here when you come back.</p>}
       </section>
@@ -239,6 +248,7 @@ export function CertificateMaker({ inApp = false }: { inApp?: boolean }) {
   const common = { business: clean(biz), stamp: stamp ? clean(stamp) : undefined, certType: d.certType, title: d.title || undefined, description: d.description || undefined, issueDate: d.issueDate || undefined, expiresOn: d.expiresOn || undefined, signatories: sigs, template: d.template };
   const names = useMemo(() => parseNames(text), [text]);
   const preview: DocRec = { kind: 'certificate', number: 'CERT-00000', code: null, currency: 'UGX', exp: 0, party: d.recipient, subtotal: 0, discount: 0, tax: 0, total: 0, paid: 0, balance: 0, workflow: '', standing: 'valid', validUntil: d.expiresOn || null, issuedAt: new Date().toISOString(), data: { ...common, business: { ...biz, name: biz.name || 'Your organisation' }, stamp, recipient: mode === 'bulk' ? names.rows[0]?.recipient || 'Recipient name' : d.recipient || 'Recipient name', signatories: sigs, issueDate: d.issueDate || todayKampala() } };
+  const [guestDoc, setGuestDoc] = useState<DocRec | null>(null);
   const one = useMutation({ mutationFn: () => api<{ document: DocRec }>('/docs/certificate', { method: 'POST', body: { ...common, recipient: d.recipient.trim() } }),
     onSuccess: (r) => { qc.invalidateQueries({ queryKey: ['docs-billing'] }); qc.invalidateQueries({ queryKey: ['docs-list'] }); nav(`/my-documents/${r.document.id}`); } });
   const bulk = useMutation({ mutationFn: () => api<{ created: { id: string; number: string; code: string; recipient: string }[]; failed: { recipient: string; reason: string }[]; stopped: string | null; chargedUgx: number }>('/docs/certificate/bulk', { method: 'POST', body: { ...common, rows: names.rows } }),
@@ -252,6 +262,7 @@ export function CertificateMaker({ inApp = false }: { inApp?: boolean }) {
   const ok = !!biz.name.trim(); const tplOn = (id: string) => !cfgQ.data || cfgQ.data.templates.some((t) => t.id === id);
   const res = bulk.data;
   const resultCsv = () => saveBlob(new Blob([['Name,Certificate number,Verification code', ...(res?.created ?? []).map((c) => `"${c.recipient.replace(/"/g, '""')}",${c.number},${c.code}`)].join('\n')], { type: 'text/csv' }), 'certificates.csv');
+  if (guestDoc) return <GuestDocResult d={guestDoc} onNew={() => { setGuestDoc(null); window.location.reload(); }} />;
   return (
     <div className="space-y-4">
       <div role="tablist" aria-label="One or many" className="flex gap-2">{(['one', 'bulk'] as const).map((m) => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`rounded-xl px-4 py-2 text-sm font-semibold ${mode === m ? 'bg-boost-btn text-white' : 'border border-slate-300 dark:border-white/15'}`}>{m === 'one' ? 'One certificate' : 'Many from a list'}</button>)}</div>
@@ -282,7 +293,8 @@ export function CertificateMaker({ inApp = false }: { inApp?: boolean }) {
         {loggedIn ? (mode === 'one'
           ? <button className={`${btn} w-full`} disabled={!ok || !d.recipient.trim() || one.isPending} onClick={() => one.mutate()}>{one.isPending ? 'Making it…' : 'Issue certificate'}</button>
           : <button className={`${btn} w-full`} disabled={!ok || !names.rows.length || bulk.isPending} onClick={() => { if (window.confirm(`Issue ${names.rows.length} certificate${names.rows.length === 1 ? '' : 's'}? Each one gets its own number, code and QR.`)) bulk.mutate(); }}>{bulk.isPending ? 'Making certificates…' : `Issue ${names.rows.length || ''} certificates`}</button>)
-          : <Link to="/login" className={`${btn} block w-full text-center`}>Log in to issue certificates</Link>}
+          : <div className="space-y-2">{mode === 'one' && cfgQ.data && cfgQ.data.prices.certificate > 0 && <GuestDocPay kind="certificate" data={{ ...common, recipient: d.recipient.trim() }} price={cfgQ.data.prices.certificate} label="certificate" disabled={!ok || !d.recipient.trim()} onDone={(r) => { if (r.document) { setGuestDoc(r.document); window.scrollTo({ top: 0 }); } }} />}
+          <p className="text-center text-sm"><Link to="/login" className="font-semibold underline">Log in</Link> {mode === 'bulk' ? 'to make many certificates from a list.' : 'to use your free one and make many at once.'}</p></div>}
         {!ok && <p className="text-xs text-slate-600 dark:text-slate-300">Add your organisation’s name first.</p>}
       </section>
       {res && <section className={card} aria-live="polite" aria-labelledby="c-res"><h2 id="c-res" className="font-display text-lg font-bold">{res.created.length} certificate{res.created.length === 1 ? '' : 's'} issued</h2>

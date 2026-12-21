@@ -7,10 +7,12 @@ import { ipHash } from '../lib/request';
 import { safePage } from '../lib/security';
 import { csvResponse } from '../lib/csv';
 import { audit } from '../lib/audit';
+import { verifyTurnstile } from '../lib/turnstile';
+import { DirectPayError, directView, planDocGuest, refreshForViewer, startDirect, type DirectRow } from '../payments/direct';
 import { EXP } from '../receipts/service';
 import { bulkCertificateSchema, certificateSchema, day, invoiceSchema, quotationSchema, savedStampSchema } from './schema';
 import {
-  TEMPLATES, adminDeleteStamp, adminList, adminStamps, adminStats, buildCertificate, buildInvoice, buildQuotation, convertQuotation, deleteStamp, disabledTemplates, docBilling, docPrices, docTrial, documentChecks,
+  createGuestDocOrder, guestDocOrderOf, issueDocOrder, TEMPLATES, adminDeleteStamp, adminList, adminStamps, adminStats, buildCertificate, buildInvoice, buildQuotation, convertQuotation, deleteStamp, disabledTemplates, docBilling, docPrices, docTrial, documentChecks,
   getDocument, issueCertificates, issueDocument, listDocuments, listStamps, revokeDocument, saveStamp, unlockStamp, setInvoicePayment, setQuotationAnswer, templateAllowed, verifyAny, MAX_STAMPS, type IssueResult,
 } from './service';
 
@@ -38,6 +40,48 @@ docRoutes.get('/verify/:code', async (c) => {
   if (!(await rateLimit(c.env.DB, `dvc:${ip}`, 60, 600))) return bad(c, 'Too many checks. Please wait a few minutes.', 429);
   const v = await verifyAny(c.env.DB, c.req.param('code') ?? '', { fingerprint: (c.req.query('fp') ?? '').slice(0, 20), ipHash: ip });
   return v ? c.json(v, 200, { 'Cache-Control': 'no-store' }) : c.json({ found: false, status: 'not_found' }, 404, { 'Cache-Control': 'no-store' });
+});
+
+// ───────── guests: no account. They pay by mobile money, then the document is issued once (or the stamp download is unlocked). ─────────
+const guestKinds = z.enum(['invoice', 'quotation', 'certificate', 'stamp']);
+const guestMomo = z.object({ phoneNumber: z.string().trim().min(9).max(20), network: z.enum(['MTN', 'AIRTEL']), orderToken: z.string().min(10).max(100), turnstileToken: z.string().max(2048).optional() });
+const guestIdem = (v: string | undefined) => (v && /^[A-Za-z0-9-]{8,64}$/.test(v) ? v : undefined);
+
+docRoutes.post('/guest/orders', async (c) => {
+  const ip = await ipHash(c);
+  if (!(await rateLimit(c.env.DB, `dgo:${ip}`, 200, 3600)) || !(await rateLimit(c.env.DB, `dgod:${ip}`, 1500, 86400))) return bad(c, 'Too many orders from this connection. Please try again later.', 429);
+  const b: any = await c.req.json().catch(() => null);
+  const k = guestKinds.safeParse(b?.kind); if (!k.success) return bad(c, 'Choose what you want to make');
+  const d = (b?.data ?? null) as any;
+  if (await badTemplate(c.env.DB, d?.template, d?.stamp?.template ?? d?.template)) return bad(c, 'That template is not available.');
+  const o = await createGuestDocOrder(c.env.DB, k.data, d, ip);
+  if ('error' in o) return o.error === 'free' ? bad(c, 'This is free right now. You can make it without paying.', 409) : bad(c, 'Check the details and try again.');
+  return c.json({ orderId: o.orderId, amountUgx: o.amountUgx, orderToken: o.token }, 201);
+});
+
+docRoutes.post('/guest/orders/:id/pay-momo', async (c) => {
+  const id = c.req.param('id') ?? ''; if (!UUID.test(id)) return bad(c, 'Not found', 404);
+  const b = guestMomo.safeParse(await c.req.json().catch(() => null)); if (!b.success) return bad(c, 'Invalid request');
+  if (!(await verifyTurnstile(c.env, b.data.turnstileToken, c.req.header('CF-Connecting-IP')))) return bad(c, 'Please complete the security check');
+  try {
+    const plan = await planDocGuest(c.env.DB, { orderId: id, token: b.data.orderToken });
+    const r = await startDirect(c.env, { userId: null, ipHash: await ipHash(c), phone: b.data.phoneNumber, network: b.data.network, idempotencyKey: guestIdem(c.req.header('Idempotency-Key')) }, plan);
+    return c.json({ payment: directView(r.payment), ...(r.guestToken ? { guestToken: r.guestToken } : {}), message: 'Approve the prompt on your phone to complete the payment.' }, 202);
+  } catch (e) { if (e instanceof DirectPayError) return c.json({ error: e.message }, e.status as 400); throw e; }
+});
+
+/** Follow a guest order. Only the holder of its secret can see it. Once paid it returns the issued document (or the stamp unlock). */
+docRoutes.get('/guest/orders/:id', async (c) => {
+  const id = c.req.param('id') ?? ''; if (!UUID.test(id)) return bad(c, 'Not found', 404);
+  if (!(await rateLimit(c.env.DB, `dgo:poll:${id}`, 400, 600))) return bad(c, 'Too many checks. Wait a moment.', 429);
+  let o = await guestDocOrderOf(c.env.DB, id, c.req.header('X-Order-Token'));
+  if (!o) return bad(c, 'Not found', 404);
+  if (o.status === 'awaiting_payment') {
+    const p = await c.env.DB.prepare(`SELECT * FROM direct_payments WHERE purpose='document' AND target_id=? ORDER BY created_at DESC LIMIT 1`).bind(id).first<DirectRow>();
+    if (p && p.status === 'pending') { await refreshForViewer(c.env, p); o = (await guestDocOrderOf(c.env.DB, id, c.req.header('X-Order-Token')))!; }
+  }
+  if (o.status === 'paid' || o.status === 'issuing' || o.status === 'issued') return c.json(await issueDocOrder(c.env.DB, id));
+  return c.json({ status: o.status });
 });
 
 docRoutes.use('*', requireAuth);
