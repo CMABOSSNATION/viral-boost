@@ -7,9 +7,11 @@ import { btn, btn2, card, input } from '../lib/ui';
 import { PageTitle } from '../components/Ui';
 import { MusicWave, Plus } from '../components/Icons';
 import { TrackRow } from '../components/TrackRow';
+import { AlbumShelf } from '../components/AlbumCard';
+import type { AlbumBrief } from '../lib/library';
 import { SearchResults, type SearchData } from '../components/SearchResults';
 
-interface Home { trending: Track[]; newest: Track[]; topDownloads: Track[]; mostLiked: Track[]; recent: Track[]; fromFollowed: Track[]; genres: { genre: string; n: number }[]; forYou: { genre: string; tracks: Track[] } | null }
+interface Home { trending: Track[]; newest: Track[]; topDownloads: Track[]; mostLiked: Track[]; albums: AlbumBrief[]; recent: Track[]; fromFollowed: Track[]; genres: { genre: string; n: number }[]; forYou: { genre: string; tracks: Track[] } | null }
 
 function Section({ title, sub, tracks, ranked }: { title: string; sub?: string; tracks: Track[]; ranked?: boolean }) {
   if (!tracks.length) return null;
@@ -25,7 +27,7 @@ export default function Music() {
   const [q, setQ] = useState(''); const [term, setTerm] = useState(''); const [genre, setGenre] = useState('');
   const searching = !!term || !!genre;
   const home = useQuery({ queryKey: ['music-home'], queryFn: () => api<Home>('/music/home') });
-  const list = useQuery({ queryKey: ['music-list', term, genre], enabled: searching, queryFn: () => api<SearchData>(term ? `/music/search?q=${encodeURIComponent(term)}` : `/music?genre=${encodeURIComponent(genre)}`).then((d) => ({ tracks: d.tracks, artists: d.artists ?? [], playlists: d.playlists ?? [] })) });
+  const list = useQuery({ queryKey: ['music-list', term, genre], enabled: searching, queryFn: () => api<SearchData>(term ? `/music/search?q=${encodeURIComponent(term)}` : `/music?genre=${encodeURIComponent(genre)}`).then((d) => ({ tracks: d.tracks, artists: d.artists ?? [], playlists: d.playlists ?? [], albums: d.albums ?? [] })) });
   const h = home.data; const empty = h && !h.trending.length && !h.newest.length;
   return (
     <div className="space-y-4 px-4">
@@ -50,6 +52,7 @@ export default function Music() {
         {h && <Section title="Jump back in" sub="Songs you played lately" tracks={h.recent} />}
         {h && <Section title="New from artists you follow" tracks={h.fromFollowed} />}
         {h?.forYou && <Section title="Picked for you" sub={`More ${h.forYou.genre}, based on what you play`} tracks={h.forYou.tracks} />}
+        {h && <AlbumShelf title="New albums" albums={h.albums ?? []} />}
         {h && <Section title="Trending this week" tracks={h.trending} ranked />}
         {h && <Section title="New releases" tracks={h.newest} />}
         {h && <Section title="Most liked this month" tracks={h.mostLiked} />}

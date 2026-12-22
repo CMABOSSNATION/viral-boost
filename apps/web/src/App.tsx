@@ -55,6 +55,9 @@ const StampPage = page(() => import('./pages/public/Docs'), 'StampPage'), Invoic
 const StampPageInApp = page(() => import('./pages/public/Docs'), 'StampPageInApp'), InvoicePageInApp = page(() => import('./pages/public/Docs'), 'InvoicePageInApp'), QuotationPageInApp = page(() => import('./pages/public/Docs'), 'QuotationPageInApp'), CertificatePageInApp = page(() => import('./pages/public/Docs'), 'CertificatePageInApp');
 const CardReturn = page(() => import('./pages/CardReturn'), 'default');
 const ReceiptsPage = page(() => import('./pages/public/Receipts'), 'default'), ReceiptVerify = page(() => import('./pages/public/Receipts'), 'ReceiptVerify'), ReceiptsInApp = page(() => import('./pages/public/Receipts'), 'ReceiptsInApp');
+const AlbumPage = page(() => import('./pages/AlbumPage'));
+const MusicShell = page(() => import('./components/MusicShell'), 'MusicShell');
+const MusicAppHome = page(() => import('./pages/MusicApp'), 'MusicAppHome'), MusicAppSearch = page(() => import('./pages/MusicApp'), 'MusicAppSearch'), MusicAppYou = page(() => import('./pages/MusicApp'), 'MusicAppYou'), MusicAppStudio = page(() => import('./pages/MusicApp'), 'MusicAppStudio'), MusicAppLogin = page(() => import('./pages/MusicApp'), 'MusicAppLogin'), MusicAppRegister = page(() => import('./pages/MusicApp'), 'MusicAppRegister');
 const Library = page(() => import('./pages/Library'));
 const PlaylistPage = page(() => import('./pages/PlaylistPage'));
 const Tools = page(() => import('./pages/public/Tools'));
@@ -83,6 +86,7 @@ export default function App() {
           {FEATURES.socialPromos && <><Route path="/business" element={<BusinessPage />} /><Route path="/creators" element={<Creators />} /></>}
           <Route path="/tools" element={<Tools />} />
           <Route path="/playlist/:id" element={<PlaylistPage />} />
+          <Route path="/album/:id" element={<AlbumPage />} />
           <Route path="/faq" element={<Faq />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/terms" element={<Terms />} />
@@ -121,6 +125,20 @@ export default function App() {
           <Route path="/song/:id" element={<PublicSong />} />
           <Route path="/item/:id" element={<PublicItem />} />
           <Route path="*" element={<NotFound />} />
+        </Route>
+        <Route path="/m" element={<MusicShell />}>
+          <Route index element={<MusicAppHome />} />
+          <Route path="search" element={<MusicAppSearch />} />
+          <Route path="library" element={<Library />} />
+          <Route path="library/playlist/:id" element={<PlaylistPage />} />
+          <Route path="playlist/:id" element={<PlaylistPage />} />
+          <Route path="album/:id" element={<AlbumPage />} />
+          <Route path="artist/:key" element={<PublicArtist />} />
+          <Route path="you" element={<MusicAppYou />} />
+          <Route path="studio" element={<MusicAppStudio />} />
+          <Route path="login" element={<MusicAppLogin />} />
+          <Route path="register" element={<MusicAppRegister />} />
+          <Route path="*" element={<Navigate to="/m" replace />} />
         </Route>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />

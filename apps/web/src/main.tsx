@@ -11,3 +11,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={qc}><BrowserRouter><App /></BrowserRouter></QueryClientProvider>
   </React.StrictMode>,
 );
+
+// Lets phones install the music app. The worker only handles page loads, never songs or API calls.
+if ('serviceWorker' in navigator && import.meta.env.PROD) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => { /* installing is optional */ }); });

@@ -1,4 +1,6 @@
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { BLink } from '../components/BLink';
+import { useBase } from '../lib/base';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import type { Track } from '../lib/player';
@@ -12,15 +14,15 @@ interface Playlist { id: string; name: string; isPublic: boolean; mine: boolean;
 
 /** One playlist. Its owner can rename it, make it public, remove songs or delete it; anyone with the link can play a public one. */
 export default function PlaylistPage() {
-  const { id = '' } = useParams(); const nav = useNavigate(); const qc = useQueryClient();
+  const { id = '' } = useParams(); const nav = useNavigate(); const base = useBase(); const qc = useQueryClient();
   const q = useQuery({ queryKey: ['playlist', id], retry: false, queryFn: () => api<Playlist>(`/library/playlists/${id}`) });
   const p = q.data;
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['playlist', id] }); void qc.invalidateQueries({ queryKey: ['playlists'] }); };
   if (q.isLoading) return <p className="px-4 py-8 text-sm text-slate-500">Loading…</p>;
-  if (!p) return <div className="space-y-3 px-4 py-10 text-center"><h1 className="text-xl font-bold">Playlist not found</h1><p className="text-sm text-slate-600 dark:text-slate-300">It may be private or deleted.</p><Link to="/songs" className="font-semibold underline">Browse music</Link></div>;
+  if (!p) return <div className="space-y-3 px-4 py-10 text-center"><h1 className="text-xl font-bold">Playlist not found</h1><p className="text-sm text-slate-600 dark:text-slate-300">It may be private or deleted.</p><BLink to="/songs" className="font-semibold underline">Browse music</BLink></div>;
   const rename = async () => { const n = window.prompt('Playlist name', p.name); if (n && n.trim() && n.trim() !== p.name) { await api(`/library/playlists/${id}`, { method: 'PATCH', body: { name: n.trim() } }); refresh(); } };
   const toggle = async () => { await api(`/library/playlists/${id}`, { method: 'PATCH', body: { isPublic: !p.isPublic } }); refresh(); };
-  const del = async () => { if (!window.confirm('Delete this playlist? The songs themselves stay.')) return; await api(`/library/playlists/${id}`, { method: 'DELETE', body: {} }); void qc.invalidateQueries({ queryKey: ['playlists'] }); nav('/library'); };
+  const del = async () => { if (!window.confirm('Delete this playlist? The songs themselves stay.')) return; await api(`/library/playlists/${id}`, { method: 'DELETE', body: {} }); void qc.invalidateQueries({ queryKey: ['playlists'] }); nav(`${base}/library`); };
   const remove = async (tid: string) => { await api(`/library/playlists/${id}/tracks/${tid}`, { method: 'DELETE', body: {} }); refresh(); };
   return (
     <div className="space-y-4 px-4 sm:px-6">

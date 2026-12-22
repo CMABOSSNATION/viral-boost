@@ -34,10 +34,12 @@ function sniffAudio(b: Uint8Array): { mime: string; ext: string } | null {
 export const view = (r: any) => ({
   id: r.id, title: r.title, artist: r.artist_name, genre: r.genre, duration: r.duration_sec ?? null,
   plays: r.plays, downloads: r.downloads, createdAt: r.created_at, owner: r.owner_username ?? null,
-  cover: r.cover_key ? `/api/music/${r.id}/cover` : null, audio: `/api/music/${r.id}/audio`,
+  cover: r.cover_key ? `/api/music/${r.id}/cover` : r.album_cover_id ? `/api/albums/${r.album_cover_id}/cover` : null, albumId: r.album_id ?? null, trackNo: r.track_no ?? null, audio: `/api/music/${r.id}/audio`,
   artistKey: r.owner_id ? artistKey(r.artist_name, r.owner_id) : null,
 });
-export const SELECT = `SELECT t.*, u.username AS owner_username FROM tracks t JOIN users u ON u.id = t.owner_id`;
+export const SELECT = `SELECT t.*, u.username AS owner_username, (SELECT a.id FROM albums a WHERE a.id=t.album_id AND a.cover_key IS NOT NULL AND a.status='live') AS album_cover_id FROM tracks t JOIN users u ON u.id = t.owner_id`;
+/** A short album card for lists: title, cover, artist and size. */
+const albumBriefLite = (a: any) => ({ id: a.id, title: a.title, kind: a.kind, year: a.year ?? null, cover: a.cover_key ? `/api/albums/${a.id}/cover` : null, artist: a.artist_name || a.owner_username, artistKey: artistKey(a.artist_name || a.owner_username, a.owner_id), count: a.n });
 const isId = (s: string) => /^[0-9a-f-]{36}$/.test(s);
 
 // ── browse ──
@@ -48,7 +50,7 @@ musicRoutes.get('/home', async (c) => {
   const db = c.env.DB; const me = c.get('user');
   const weekAgo = new Date(Date.now() - 7 * 86400_000).toISOString();
   const [trending, newest, topDl, genres] = await Promise.all([
-    db.prepare(`SELECT t.*, u.username AS owner_username, COUNT(p.id) AS wk FROM tracks t JOIN users u ON u.id=t.owner_id
+    db.prepare(`SELECT t.*, u.username AS owner_username, (SELECT a.id FROM albums a WHERE a.id=t.album_id AND a.cover_key IS NOT NULL AND a.status='live') AS album_cover_id, COUNT(p.id) AS wk FROM tracks t JOIN users u ON u.id=t.owner_id
                 LEFT JOIN track_plays p ON p.track_id=t.id AND p.created_at >= ?1 WHERE t.status='live'
                 GROUP BY t.id ORDER BY wk DESC, t.plays DESC, t.created_at DESC LIMIT 15`).bind(weekAgo).all(),
     db.prepare(`${SELECT} WHERE t.status='live' ORDER BY t.created_at DESC LIMIT 15`).all(),
@@ -63,6 +65,7 @@ musicRoutes.get('/home', async (c) => {
       if (results.length) forYou = { genre: top.genre, tracks: results.map(view) };
     }
   }
+  const newAlbums = await db.prepare(`SELECT a.*, u.username AS owner_username, u.artist_name AS artist_name, (SELECT COUNT(*) FROM tracks t WHERE t.album_id=a.id AND t.status='live') AS n FROM albums a JOIN users u ON u.id=a.owner_id WHERE a.status='live' ORDER BY a.created_at DESC LIMIT 20`).all<any>();
   const monthAgo = new Date(Date.now() - 30 * 86400_000).toISOString();
   const liked = await db.prepare(`SELECT t.*, u.username AS owner_username, COUNT(l.user_id) AS likes FROM tracks t JOIN users u ON u.id=t.owner_id JOIN track_likes l ON l.track_id=t.id
                                   WHERE t.status='live' AND l.created_at >= ?1 GROUP BY t.id ORDER BY likes DESC, t.plays DESC LIMIT 10`).bind(monthAgo).all();
@@ -74,7 +77,7 @@ musicRoutes.get('/home', async (c) => {
     ]);
     recent = r.results.map(view); fromFollowed = f.results.map(view);
   }
-  return c.json({ trending: trending.results.map(view), newest: newest.results.map(view), topDownloads: topDl.results.map(view), mostLiked: liked.results.map(view), recent, fromFollowed, genres: genres.results, forYou });
+  return c.json({ trending: trending.results.map(view), newest: newest.results.map(view), topDownloads: topDl.results.map(view), mostLiked: liked.results.map(view), albums: newAlbums.results.filter((a) => a.n > 0).slice(0, 10).map(albumBriefLite), recent, fromFollowed, genres: genres.results, forYou });
 });
 
 musicRoutes.get('/', async (c) => {
@@ -90,20 +93,23 @@ musicRoutes.get('/', async (c) => {
 /** One search box: songs, artists and public playlists that match. Artists are matched by their artist name or username. */
 musicRoutes.get('/search', async (c) => {
   const q = (c.req.query('q') ?? '').replace(/[%_]/g, '').trim().slice(0, 60);
-  if (q.length < 2) return c.json({ tracks: [], artists: [], playlists: [] });
+  if (q.length < 2) return c.json({ tracks: [], artists: [], playlists: [], albums: [] });
   if (!(await rateLimit(c.env.DB, `msearch:${await ipHash(c)}`, 120, 60))) return c.json({ error: 'Too many searches. Wait a moment.' }, 429);
   const like = `%${q}%`; const db = c.env.DB;
-  const [tracks, artists, lists] = await Promise.all([
+  const albumsQ = db.prepare(`SELECT a.*, u.username AS owner_username, u.artist_name AS artist_name, (SELECT COUNT(*) FROM tracks t WHERE t.album_id=a.id AND t.status='live') AS n FROM albums a JOIN users u ON u.id=a.owner_id WHERE a.status='live' AND (a.title LIKE ?1 OR u.artist_name LIKE ?1 OR u.username LIKE ?1) ORDER BY a.created_at DESC LIMIT 6`).bind(like).all<any>();
+  const [tracks, artists, lists, albumRes] = await Promise.all([
     db.prepare(`${SELECT} WHERE t.status='live' AND (t.title LIKE ?1 OR t.artist_name LIKE ?1) ORDER BY t.plays DESC, t.created_at DESC LIMIT 20`).bind(like).all(),
     db.prepare(`SELECT u.id, u.username, u.artist_name, (SELECT COUNT(*) FROM tracks t WHERE t.owner_id=u.id AND t.status='live') AS songs
                   FROM users u WHERE u.artist_status='approved' AND u.status='active' AND (u.artist_name LIKE ?1 OR u.username LIKE ?1) ORDER BY songs DESC LIMIT 6`).bind(like).all<any>(),
     db.prepare(`SELECT p.id, p.name, u.username AS by_user, (SELECT COUNT(*) FROM playlist_tracks x WHERE x.playlist_id=p.id) AS n
                   FROM playlists p JOIN users u ON u.id=p.owner_id WHERE p.is_public=1 AND p.name LIKE ?1 ORDER BY n DESC LIMIT 6`).bind(like).all<any>(),
+    albumsQ,
   ]);
   return c.json({
     tracks: tracks.results.map(view),
     artists: artists.results.filter((a) => a.songs > 0).map((a) => ({ key: artistKey(a.artist_name || a.username, a.id), name: a.artist_name || a.username, songs: a.songs })),
     playlists: lists.results.filter((p) => p.n > 0).map((p) => ({ id: p.id, name: p.name, by: p.by_user, count: p.n })),
+    albums: albumRes.results.filter((a) => a.n > 0).map(albumBriefLite),
   });
 });
 
@@ -166,9 +172,10 @@ musicRoutes.get('/artist/:key', async (c) => {
   const name = a.artist_name || a.username;
   const weekAgo = new Date(Date.now() - 7 * 86400_000).toISOString();
   const wk = await db.prepare(`SELECT COUNT(*) n FROM track_plays p JOIN tracks t ON t.id=p.track_id WHERE t.owner_id=? AND p.created_at>?`).bind(a.id, weekAgo).first<{ n: number }>();
+  const albumRows = await db.prepare(`SELECT a.*, ?2 AS owner_username, ?3 AS artist_name, (SELECT COUNT(*) FROM tracks t WHERE t.album_id=a.id AND t.status='live') AS n FROM albums a WHERE a.owner_id=?1 AND a.status='live' ORDER BY COALESCE(a.year,0) DESC, a.created_at DESC LIMIT 30`).bind(a.id, a.username, a.artist_name).all<any>();
   const fol = await db.prepare(`SELECT COUNT(*) n FROM artist_follows WHERE artist_key=?`).bind(prefix).first<{ n: number }>();
   const me = c.get('user'); const amFollowing = me ? await db.prepare(`SELECT 1 x FROM artist_follows WHERE user_id=? AND artist_key=?`).bind(me.id, prefix).first() : null;
-  return c.json({ followers: fol?.n ?? 0, following: !!amFollowing, key: artistKey(name, a.id), name, bio: a.artist_bio ?? null, link: /^https?:\/\//i.test(a.artist_link ?? '') ? a.artist_link : null, since: a.created_at, songs: songs.results.map(view), totals: { songs: tot?.n ?? 0, plays: tot?.plays ?? 0, downloads: tot?.downloads ?? 0, playsThisWeek: wk?.n ?? 0 } });
+  return c.json({ albums: albumRows.results.filter((x) => x.n > 0).map((x) => ({ id: x.id, title: x.title, kind: x.kind, year: x.year ?? null, cover: x.cover_key ? `/api/albums/${x.id}/cover` : null, count: x.n })), followers: fol?.n ?? 0, following: !!amFollowing, key: artistKey(name, a.id), name, bio: a.artist_bio ?? null, link: /^https?:\/\//i.test(a.artist_link ?? '') ? a.artist_link : null, since: a.created_at, songs: songs.results.map(view), totals: { songs: tot?.n ?? 0, plays: tot?.plays ?? 0, downloads: tot?.downloads ?? 0, playsThisWeek: wk?.n ?? 0 } });
 });
 
 /** Public weekly chart: the most-played songs and artists of the last 7 days. */
@@ -262,6 +269,12 @@ musicRoutes.post('/', requireAuth, requireVerified, async (c) => {
   await db.prepare(`INSERT INTO tracks (id,owner_id,title,artist_name,genre,audio_key,audio_mime,audio_bytes,audio_sha256,cover_key,cover_mime,duration_sec,created_at,updated_at)
                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     .bind(id, me.id, meta.data.title, meta.data.artist, meta.data.genre, audioKey, kind.mime, bytes.length, sha, coverKey, cover?.mime ?? null, meta.data.duration ?? null, now, now).run();
+  const albumId = String(form.get('albumId') ?? '');
+  if (/^[0-9a-f-]{36}$/.test(albumId)) {            // put the new song at the end of one of the artist's own albums
+    const alb = await db.prepare(`SELECT id FROM albums WHERE id=? AND owner_id=? AND status<>'removed'`).bind(albumId, me.id).first();
+    const m = await db.prepare(`SELECT COALESCE(MAX(track_no),0) m, COUNT(*) n FROM tracks WHERE album_id=?`).bind(albumId).first<{ m: number; n: number }>();
+    if (alb && (m?.n ?? 0) < 40) await db.prepare(`UPDATE tracks SET album_id=?, track_no=? WHERE id=?`).bind(albumId, (m?.m ?? 0) + 1, id).run();
+  }
   return c.json({ id }, 201);
 });
 

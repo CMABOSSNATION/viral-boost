@@ -55,3 +55,16 @@ export function shuffled(list: Track[]): Track[] {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j]!, a[i]!]; }
   return a;
 }
+
+export interface AlbumBrief { id: string; title: string; kind: 'album' | 'ep' | 'single'; year: number | null; cover: string | null; artist?: string; artistKey?: string; count?: number }
+export const KIND_LABEL: Record<AlbumBrief['kind'], string> = { album: 'Album', ep: 'EP', single: 'Single' };
+
+/** Save an album to your library. People without an account are sent to log in. */
+export function useSaveAlbum(id: string, saved: boolean) {
+  const me = useMe().data; const nav = useNavigate(); const qc = useQueryClient();
+  const toggle = async () => {
+    if (!me) { nav('/login'); return; }
+    try { await api(`/albums/${id}/save`, { method: saved ? 'DELETE' : 'PUT', body: {} }); void qc.invalidateQueries({ queryKey: ['album', id] }); void qc.invalidateQueries({ queryKey: ['library-albums'] }); } catch { /* the page keeps its old state */ }
+  };
+  return toggle;
+}

@@ -5,7 +5,7 @@ export interface Track {
   id: string; title: string; artist: string; genre: string; duration: number | null; plays: number; downloads: number;
   createdAt: string; owner: string | null; cover: string | null; audio: string; status?: string; reports?: number; artistKey?: string | null; weekPlays?: number; rank?: number;
   /** Not one of our songs (a free-to-share file): no play count is sent, and `download` is its own download link. */
-  external?: boolean; hasVideo?: boolean; download?: string;
+  external?: boolean; hasVideo?: boolean; download?: string; albumId?: string | null; trackNo?: number | null;
 }
 export type PlayMode = 'audio' | 'video';
 export type Repeat = 'off' | 'all' | 'one';

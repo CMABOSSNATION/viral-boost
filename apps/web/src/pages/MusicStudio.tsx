@@ -1,4 +1,6 @@
 import { ArtistStats } from '../components/ArtistStats';
+import { AlbumManager } from '../components/AlbumManager';
+import type { AlbumBrief } from '../lib/library';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -46,6 +48,8 @@ export default function MusicStudio() {
   const me = useMe().data; const qc = useQueryClient();
   const art = useQuery({ queryKey: ['artist-me'], queryFn: () => api<ArtistMe>('/music/artist/me') });
   const mine = useQuery({ queryKey: ['music-mine'], queryFn: () => api<{ tracks: Track[] }>('/music/mine') });
+  const myAlbums = useQuery({ queryKey: ['my-albums'], queryFn: () => api<{ albums: AlbumBrief[] }>('/albums/mine') });
+  const [albumId, setAlbumId] = useState('');
   const [f, setF] = useState({ title: '', artist: '', genre: 'Afrobeat', rights: false });
   const [audio, setAudio] = useState<File | null>(null); const [cover, setCover] = useState<File | null>(null); const [duration, setDuration] = useState('');
   const [err, setErr] = useState(''); const [ok, setOk] = useState(''); const [busy, setBusy] = useState(false);
@@ -68,12 +72,12 @@ export default function MusicStudio() {
     try {
       const fd = new FormData();
       fd.append('file', audio); if (cover) fd.append('cover', cover);
-      fd.append('title', f.title); fd.append('artist', artist); fd.append('genre', f.genre); fd.append('rights', String(f.rights)); if (duration) fd.append('duration', duration);
+      fd.append('title', f.title); fd.append('artist', artist); fd.append('genre', f.genre); fd.append('rights', String(f.rights)); if (duration) fd.append('duration', duration); if (albumId) fd.append('albumId', albumId);
       const res = await fetch('/api/music', { method: 'POST', body: fd, credentials: 'same-origin' });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) return setErr(d.error ?? 'Upload failed. Please try again.');
       setOk('Your song is live!'); setAudio(null); setCover(null); setDuration(''); setF({ title: '', artist: '', genre: f.genre, rights: false });
-      qc.invalidateQueries({ queryKey: ['music-mine'] }); qc.invalidateQueries({ queryKey: ['music-home'] });
+      qc.invalidateQueries({ queryKey: ['music-mine'] }); qc.invalidateQueries({ queryKey: ['music-home'] }); qc.invalidateQueries({ queryKey: ['my-albums'] }); if (albumId) qc.invalidateQueries({ queryKey: ['album', albumId] });
     } catch { setErr('Network error. Check your connection and try again.'); } finally { setBusy(false); }
   };
   const remove = async (t: Track) => {
@@ -94,11 +98,13 @@ export default function MusicStudio() {
           <ul className="mt-2 divide-y divide-slate-100 dark:divide-white/10">{art.data.gifts.slice(0, 5).map((g, i) => <li key={i} className="py-2 text-sm"><b className="tabular-nums">{ugx(g.amount)}</b> from @{g.from} for “{g.track}”{g.message ? <span className="block text-xs text-slate-500">“{g.message}”</span> : null}<span className="block text-xs text-slate-400">{when(g.createdAt)}</span></li>)}</ul>
         </section>
       )}
+      <AlbumManager />
       <Section title="Song details">
         <Field label="Audio file" hint="MP3, M4A or OGG, up to 15 MB"><input type="file" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-500/10 file:px-3 file:py-2 file:font-semibold file:text-brand-600 dark:file:text-brand-400" onChange={(e) => pickAudio(e.target.files?.[0] ?? null)} /></Field>
         <Field label="Cover art (optional)" hint="JPG, PNG or WEBP, up to 2 MB"><input type="file" accept="image/*" className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-500/10 file:px-3 file:py-2 file:font-semibold file:text-brand-600 dark:file:text-brand-400" onChange={async (e) => { const x = e.target.files?.[0]; setCover(x ? await compressImage(x, 800) : null); }} /></Field>
         <Field label="Song title"><input className={input} value={f.title} maxLength={80} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
         <Field label="Artist name"><input className={input} value={artist} maxLength={60} onChange={(e) => setF({ ...f, artist: e.target.value })} /></Field>
+        {(myAlbums.data?.albums.length ?? 0) > 0 && <Field label="Album (optional)"><select className={input} value={albumId} onChange={(e) => setAlbumId(e.target.value)}><option value="">Single (no album)</option>{myAlbums.data!.albums.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></Field>}
         <Field label="Genre"><select className={input} value={f.genre} onChange={(e) => setF({ ...f, genre: e.target.value })}>{GENRES.map((g) => <option key={g}>{g}</option>)}</select></Field>
         <label className="flex items-start gap-2.5 text-sm"><input type="checkbox" className="mt-1 h-4 w-4" checked={f.rights} onChange={(e) => setF({ ...f, rights: e.target.checked })} />
           <span>I own this song or have permission to share it, and I understand anyone can stream and download it for free.</span></label>

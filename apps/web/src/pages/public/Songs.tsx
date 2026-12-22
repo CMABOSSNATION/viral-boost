@@ -27,7 +27,7 @@ function Library() {
   const [q, setQ] = useState((() => { try { return new URLSearchParams(window.location.search).get('q') ?? ''; } catch { return ''; } })()); const [term, setTerm] = useState((() => { try { return new URLSearchParams(window.location.search).get('q') ?? ''; } catch { return ''; } })()); const [genre, setGenre] = useState('');
   const searching = !!term || !!genre;
   const home = useQuery({ queryKey: ['music-home-public'], queryFn: () => api<Home>('/music/home') });
-  const list = useQuery({ queryKey: ['music-list-public', term, genre], enabled: searching, queryFn: () => api<SearchData>(term ? `/music/search?q=${encodeURIComponent(term)}` : `/music?genre=${encodeURIComponent(genre)}`).then((d) => ({ tracks: d.tracks, artists: d.artists ?? [], playlists: d.playlists ?? [] })) });
+  const list = useQuery({ queryKey: ['music-list-public', term, genre], enabled: searching, queryFn: () => api<SearchData>(term ? `/music/search?q=${encodeURIComponent(term)}` : `/music?genre=${encodeURIComponent(genre)}`).then((d) => ({ tracks: d.tracks, artists: d.artists ?? [], playlists: d.playlists ?? [], albums: d.albums ?? [] })) });
   const h = home.data; const empty = h && !h.trending.length && !h.newest.length;
   return (
     <main className="wrap max-w-2xl space-y-4 pb-36 pt-8">

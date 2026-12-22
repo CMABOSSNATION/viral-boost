@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { BLink } from './BLink';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import { useMe } from '../lib/auth';
@@ -49,7 +50,7 @@ export function TrackMenu({ t, onClose }: { t: Track; onClose: () => void }) {
             <button className={row} onClick={() => (me ? setView('lists') : needLogin())}><Plus />Add to a playlist</button>
             {current && <button className={row} onClick={() => { playNext(t); setNote('It will play next'); }}><Queue />Play next</button>}
             <button className={row} onClick={() => { addToQueue(t); setNote(current ? 'Added to the queue' : 'Playing'); }}><Queue />{current ? 'Add to queue' : 'Play'}</button>
-            {t.artistKey && <Link to={`/artist/${t.artistKey}`} onClick={onClose} className={row}><Users />Go to the artist</Link>}
+            {t.artistKey && <BLink to={`/artist/${t.artistKey}`} onClick={onClose} className={row}><Users />Go to the artist</BLink>}
             <ShareButton path={`/song/${t.id}`} title={`${t.title} by ${t.artist}`} text="Listen free on VIRAL BOOST" className={row} />
             <a className={row} href={t.download ?? `/api/music/${t.id}/download`} download><Download />Download free</a>
             {!t.external && me?.username !== t.owner && <button className={row} onClick={() => setGifting(true)}><Gift />Gift the artist</button>}

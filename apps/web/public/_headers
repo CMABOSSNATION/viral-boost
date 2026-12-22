@@ -15,3 +15,9 @@
   Cache-Control: public, max-age=604800
 /theme-init.js
   Cache-Control: public, max-age=3600
+
+/sw.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /
+/music.webmanifest
+  Cache-Control: public, max-age=3600
