@@ -98,7 +98,7 @@ test('search finds songs, artists and public playlists, and ignores private ones
   let r = await search(); assert.equal(r.tracks.length, 1); assert.equal(r.artists.length, 1); assert.equal(r.playlists.length, 0);   // the playlist is private
   await pl(`/playlists/${made.id}`, 'PATCH', { isPublic: true });
   r = await search(); assert.equal(r.playlists.length, 1);
-  assert.deepEqual(await (await app.request('/search?q=z', {}, { DB: d1 } as any)).json(), { tracks: [], artists: [], playlists: [] });   // too short to search
+  assert.deepEqual(await (await app.request('/search?q=z', {}, { DB: d1 } as any)).json(), { tracks: [], artists: [], playlists: [], albums: [] });   // too short to search
 });
 
 test('an artist sees their own numbers', async () => {
