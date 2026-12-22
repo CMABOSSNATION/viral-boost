@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { BLink } from '../../components/BLink';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -7,9 +7,8 @@ import { fmtCount, usePlayer, type Track } from '../../lib/player';
 import { shuffled, useFollow, type AlbumBrief } from '../../lib/library';
 import { AlbumShelf } from '../../components/AlbumCard';
 import { TrackRow } from '../../components/TrackRow';
-import { btn, btn2, card } from '../../lib/ui';
+import { btn, btn2 } from '../../lib/ui';
 import { useSeo } from '../../seo/useSeo';
-import { Cover } from '../../components/PlayerBar';
 import { GiftSheet } from '../../components/GiftSheet';
 import { ShareButton } from '../../components/ShareButton';
 import { MusicIcon } from '../../components/MusicIcon';
@@ -24,7 +23,7 @@ export default function PublicArtist() {
   const a = q.data; const { play } = usePlayer(); const fol = useFollow(a?.key);
   useSeo(`/artist/${key}`, a ? { title: `${a.name}: songs, downloads and gifts`, description: `${a.name}${a.bio ? `: ${a.bio.slice(0, 120)}` : ''} Listen free and gift ${a.name} on VIRAL BOOST.` } : { title: 'Artist', noindex: true });
   if (q.isLoading) return <main className="wrap max-w-lg py-16 text-sm text-slate-500">Loading…</main>;
-  if (!a) return <main className="wrap max-w-lg space-y-4 py-16 text-center"><h1 className="font-display text-2xl font-extrabold">Artist not found</h1><p className="text-slate-500">This page is not available.</p><BLink to=\"/songs\" className={btn}>Browse music</BLink></main>;
+  if (!a) return <main className="wrap max-w-lg space-y-4 py-16 text-center"><h1 className="font-display text-2xl font-extrabold">Artist not found</h1><p className="text-slate-500">This page is not available.</p><BLink to="/songs" className={btn}>Browse music</BLink></main>;
   const top = a.songs[0];
   return (
     <main className="wrap max-w-2xl space-y-5 py-8">

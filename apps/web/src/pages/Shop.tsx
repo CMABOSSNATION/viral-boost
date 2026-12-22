@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useMe } from '../lib/auth';
-import { card, ugx } from '../lib/ui';
+import { ugx } from '../lib/ui';
 import { PageTitle } from '../components/Ui';
 import { PaymentSheet } from '../components/PaymentSheet';
 import { CardTopUp } from '../components/CardTopUp';
